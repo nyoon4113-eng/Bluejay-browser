@@ -1,0 +1,45 @@
+[package]
+name = "blue-jay"
+description = "Blue Jay, the premium AI browser. Its window, with every page drawn by PRISM."
+version = "0.1.0"
+edition = "2024"
+authors = ["Nathan Yoon"]
+license-file = "LICENSE"
+publish = false
+
+[features]
+default = ["window"]
+# The desktop window. Without it only `--serve` is left, for the tests.
+window = ["dep:tao", "dep:wry"]
+# `blue-jay --serve 8123` shows the window's page in any browser instead.
+# For the tests only: releases are built without it.
+serve = []
+
+[dependencies]
+include_dir = "0.7"
+serde_json = "1"
+prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
+prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
+prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
+prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
+prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
+tao = { version = "0.38", optional = true }
+wry = { version = "0.58", features = ["linux-body"], optional = true }
+
+# For Jay: the same HTTP client PRISM fetches pages with.
+[dependencies.ureq]
+version = "3.6"
+default-features = false
+features = ["gzip", "platform-verifier", "rustls-no-provider"]
+
+[dependencies.rustls]
+version = "0.23"
+default-features = false
+features = ["aws_lc_rs", "std", "tls12"]
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+lto = "thin"
+strip = true

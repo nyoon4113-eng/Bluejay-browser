@@ -1,0 +1,21 @@
+/* Blue Jay look for Jay's own pages (search, research, map, store) and the apps (Drive, Docs, Slides, Teams, Calendar, Notes, Study, Forms).
+   Only colors, type and surfaces change; every page keeps its own layout. */
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-tight.woff2) format("woff2-variations")}
+:root,[data-theme="dark"]{
+  --f-u:"Inter Tight","Segoe UI",system-ui,sans-serif;--f-m:"Inter Tight","Segoe UI",system-ui,sans-serif;--f-ui:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --bg:#0F1D52;--card:#18296A;--card-2:#1E3178;--raise:#253A86;--panel:#18296A;--panel-2:#1E3178;
+  --line:rgba(190,210,255,.14);--line-2:rgba(190,210,255,.26);
+  --ink:#EEF2FF;--ink-2:#C9D3F2;--mute:#9AA8D0;
+  --sh:inset 0 1px 0 rgba(255,255,255,.12),0 14px 36px -20px rgba(2,6,24,.8);--sh-2:0 30px 80px -20px rgba(2,6,24,.85);
+  --out:cubic-bezier(.32,.72,0,1);--ease:cubic-bezier(.32,.72,0,1);--spring:cubic-bezier(.32,.72,0,1);color-scheme:dark;
+}
+[data-theme="light"]{
+  --f-u:"Inter Tight","Segoe UI",system-ui,sans-serif;--f-m:"Inter Tight","Segoe UI",system-ui,sans-serif;--f-ui:"Inter Tight","Segoe UI",system-ui,sans-serif;
+  --bg:#EEF2FF;--card:#FFFFFF;--card-2:#F3F6FF;--raise:#E3EAFF;--panel:#fff;--panel-2:#F3F6FF;
+  --line:rgba(30,60,150,.10);--line-2:rgba(30,60,150,.20);--ink:#0E1B45;--ink-2:#33406B;--mute:#5D6A94;
+}
+html[data-theme="dark"] body,html:not([data-theme]) body{background:linear-gradient(180deg,#0D1A4A 0%,#182C70 48%,#2A3B7A 82%,#3A3F78 100%) fixed}
+html[data-theme="light"] body{background:linear-gradient(180deg,#F3F6FF,#DCE4FF) fixed}
+.btn,.ib,.field,.chip,button,input,select,textarea{border-radius:12px}
+.btn.pri,.primary{background:linear-gradient(180deg,#5B8CFF,#2457E6)!important;color:#fff!important;border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.grain,.dots{display:none!important}

@@ -1,0 +1,11 @@
+Blue Jay
+Copyright (c) 2026 Nathan Yoon. All rights reserved.
+
+This code and artwork may be read here, but not copied, changed, shared or used without written permission.
+
+Parts that keep their own licenses:
+- PRISM, the engine that draws every page: Mozilla Public License 2.0,
+  https://github.com/nyoon4113-eng/PRISM-Browser-Engine
+- ui/fonts/: SIL Open Font License 1.1
+- ui/qr.js: QR Code Generator by Kazuhiko Arase, MIT (notice inside the file)
+- The Rust libraries named in Cargo.lock, each under its own license

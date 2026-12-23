@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Can’t open this page</title>
+<style>
+@font-face{font-family:"Instrument Sans Variable";font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans.woff2) format("woff2-variations")}
+@font-face{font-family:"Fraunces Variable";font-weight:100 900;font-display:swap;src:url(fonts/fraunces.woff2) format("woff2-variations")}
+:root{color-scheme:dark;--blue:#2f6bff;--f-d:"Fraunces Variable",Georgia,serif;--f-u:"Instrument Sans Variable",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{color:#fff;font:13px/1.4 var(--f-u);-webkit-font-smoothing:antialiased;overflow:hidden;background:radial-gradient(80% 60% at 50% 115%,rgba(40,80,220,.5),transparent 70%),linear-gradient(rgba(26,38,96,.34),rgba(8,12,34,.5)),#060a1c}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,8px);opacity:0;transition:opacity .4s,transform .4s;font-size:12px;color:#c3cbef;background:rgba(14,20,48,.8);border:1px solid rgba(130,160,255,.18);border-radius:14px;padding:7px 14px;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.orb{border-radius:50%;position:relative;display:grid;place-items:center;--c:#2f6bff;background:radial-gradient(120% 90% at 50% 115%,color-mix(in srgb,var(--c) 55%,#5a8cff) 0,color-mix(in srgb,var(--c) 38%,#0a1338) 38%,#060a1c 78%);box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 -10px 18px -8px color-mix(in srgb,var(--c) 70%,#6f9bff),0 10px 30px -8px color-mix(in srgb,var(--c) 75%,transparent)}
+.orb svg{width:56%;height:56%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* error pages from the approved design */
+.er{height:100%;display:grid;place-items:center start;text-align:left;padding:40px 90px}
+.er .in{max-width:560px;display:grid;justify-items:start}
+.er .em{position:relative;width:84px;height:84px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(160deg,#fff,#dfe7ff)}
+.er .em svg{width:54px;height:54px}
+.er .em i{position:absolute;right:-8px;top:-8px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 17px var(--f-u);font-style:normal;color:#fff;background:var(--ek,#f2a33a);box-shadow:0 0 0 3px #0b1236}
+.er h2{margin:28px 0 10px;font:400 42px/1.08 var(--f-d)}
+.er p{margin:0;font-size:15px;line-height:1.6;color:#b9c2e8}
+.er code{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:10px;background:rgba(4,7,22,.5);border:1px solid rgba(160,185,255,.16);font:12.5px ui-monospace,Consolas,monospace;color:#cfd8f6;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.er .acts{display:flex;gap:10px;margin-top:26px}
+.er .acts button{height:42px;padding:0 22px;border-radius:21px;font-size:13.5px;color:#dfe5ff;border:1px solid rgba(160,185,255,.25);background:rgba(255,255,255,.05)}
+.er .acts button:first-child{color:#fff;border-color:transparent;background:#2f6bff}
+.er .det{margin-top:16px;font-size:12px;color:#9da7cf}
+body.bad{background:radial-gradient(70% 55% at 50% 115%,rgba(220,60,90,.35),transparent 70%),linear-gradient(rgba(40,14,30,.55),rgba(14,6,16,.75)),#0b0610}
+body.bad .er .acts button:first-child{background:#e0455f}
+
+/* Dec 9: Apple-clean dark glass, light mode follows the browser setting */
+:root{color-scheme:dark light}
+body{background:radial-gradient(70% 45% at 50% 112%,rgba(50,95,255,.18),transparent 72%),linear-gradient(180deg,#1b1b1f,#141417)!important;color:#f2f2f4}
+.er p{color:#a1a1a6}
+.er code{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.10);color:#d8d8dc}
+.er .acts button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.10);color:#f2f2f4}
+.er .acts button:first-child{background:#0a84ff;border-color:transparent;color:#fff}
+@media (prefers-color-scheme: light){
+ body{background:radial-gradient(70% 45% at 50% 112%,rgba(60,110,255,.14),transparent 72%),linear-gradient(180deg,#fbfbfd,#f4f4f7)!important;color:#1d1d1f}
+ .er p{color:#6e6e73}
+ .er code{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.08);color:#3a3a3c}
+ .er .acts button{background:rgba(255,255,255,.8);border-color:rgba(0,0,0,.08);color:#1d1d1f}
+ .er .acts button:first-child{background:#0a84ff;color:#fff}
+ .toast{background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.08);color:#1d1d1f}
+}
+</style>
+</head>
+<body>
+<main class="er"><div class="in"><div class="em"><svg viewBox="0 0 124 128" aria-hidden="true"><path d="M116 46 C108 45 101 44 96 42 C92 30 82 17 60 5 C67 17 69 28 64 37 C52 45 42 57 36 72 C30 86 20 99 4 106 C15 107 23 105 30 101 C30 108 28 114 23 120 C34 114 41 106 45 97 C64 99 84 91 94 74 C99 66 101 59 101 54 C106 51 111 48 116 46 Z" fill="#2457e6"/><path d="M90 62 C76 58 58 64 46 76 C42 82 39 88 37 95 C52 92 76 82 90 62 Z" fill="#8fb0ff"/><circle cx="85" cy="43" r="4" fill="#fff"/></svg><i id="i">!</i></div><h2 id="h"></h2><p id="p"></p><code id="u" hidden></code><div class="acts" id="acts"></div><div class="det" id="det" hidden></div></div></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="page-bridge.js"></script>
+<script>
+const SOON='Coming in the next engine update';function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search);
+const u = q.get("u") || "", desc = q.get("desc") || "ERR_FAILED";
+let host = ""; try { host = new URL(u).host; } catch (e) {}
+const web = (x) => (/^https?:\/\//i.test(x || "") ? x : "");      // only ever navigate to http(s) addresses
+const KIND = { ERR_INTERNET_DISCONNECTED: "offline", ERR_NAME_NOT_RESOLVED: "notfound", ERR_CERT_INVALID: "private", ERR_SSL_VERSION_OR_CIPHER_MISMATCH: "private", ERR_INSECURE_HTTP: "insecure" };
+const ERR = {
+  offline: { k: "#f2a33a", i: "!", h: "You're offline", p: "Blue Jay can’t reach the internet. Check your Wi-Fi or cable, then try again.", a: [["retry", "Try again"]] },
+  notfound: { k: "#8fb0ff", i: "?", h: "We couldn’t find that site", p: "The address might have a typo, or the site might be down.", c: 1, a: [["search", "Search the web for it"], ["back", "Go back"]] },
+  down: { k: "#8fb0ff", i: "!", h: "This site isn’t answering", p: "It took too long or refused to connect. It may be down for a moment.", c: 1, a: [["retry", "Try again"], ["back", "Go back"]] },
+  private: { k: "#e0455f", i: "!", bad: 1, h: "This connection isn’t private", p: "Someone could be trying to read what you send to this site, like passwords or messages. Blue Jay stopped before loading it.", c: 1, a: [["back", "Go back to safety"], ["details", "Show details"]] },
+  insecure: { k: "#e0455f", i: "!", bad: 1, h: "This site isn’t secure", p: "It doesn’t use a secure connection, so anything you send could be read on the way. Blue Jay stopped before loading it.", c: 1, a: [["back", "Go back to safety"], ["details", "Show details"]] },
+};
+const e = ERR[KIND[desc] || (desc === "ERR_FAILED" ? "down" : "down")];
+document.body.classList.toggle("bad", !!e.bad); document.body.style.setProperty("--ek", e.k);
+document.title = e.h; $("i").textContent = e.i; $("h").textContent = e.h; $("p").textContent = e.p;
+if (e.c && u) { $("u").hidden = false; $("u").textContent = u; }
+$("acts").innerHTML = e.a.map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("");
+const back = () => (history.length > 1 ? history.back() : location.replace("newtab.html"));
+$("acts").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b) return; const k = b.dataset.k;
+  if (k === "retry") location.replace(web(u) || "newtab.html");
+  else if (k === "back") back();
+  else if (k === "search") window.cipherPage.go(host || u);
+  else if (k === "details") {
+    $("det").hidden = false; $("det").textContent = "Error code: " + desc;
+    b.dataset.k = "risky"; b.textContent = "Continue anyway";
+  } else if (k === "risky") {
+    window.cipherPage.allowRisky(u, desc === "ERR_INSECURE_HTTP").then((r) => { const to = web((r && r.url) || u); if (r && r.error) toast(r.error); else if (to) location.replace(to); else toast("Blue Jay only opens web addresses from here."); });
+  }
+});
+</script>
+</body>
+</html>

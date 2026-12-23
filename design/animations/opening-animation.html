@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay · Opening animation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&amp;family=Inter+Tight:wght@400;500;600&amp;display=swap">
+<style>body{margin:0}
+@keyframes o1fade{0%{opacity:1}4%{opacity:1;animation-timing-function:cubic-bezier(.4,0,.2,1)}10.667%{opacity:0}89.333%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}97.333%{opacity:1}100%{opacity:1}}
+@keyframes o1glow{0%{opacity:0;transform:scale(.8)}35.333%{opacity:0;transform:scale(.8);animation-timing-function:cubic-bezier(.2,.8,.2,1)}48.667%{opacity:.9;transform:scale(1);animation-timing-function:cubic-bezier(.4,0,.2,1)}61.333%{opacity:.55;transform:scale(1.08)}100%{opacity:.55;transform:scale(1.08)}}
+@keyframes o1land{0%{opacity:0;transform:scale(.4)}36.667%{opacity:0;transform:scale(.4);animation-timing-function:cubic-bezier(.1,.6,.3,1)}37.333%{opacity:.75;transform:scale(.4);animation-timing-function:cubic-bezier(.1,.6,.3,1)}54%{opacity:0;transform:scale(4)}100%{opacity:0;transform:scale(4)}}
+@keyframes o1bx{0%{transform:translateX(-260px)}12%{transform:translateX(-260px);animation-timing-function:cubic-bezier(.3,.25,.35,1)}36.667%{transform:translateX(806px)}100%{transform:translateX(806px)}}
+@keyframes o1by{0%{transform:translateY(90px)}12%{transform:translateY(90px);animation-timing-function:cubic-bezier(.45,0,.6,1)}23.333%{transform:translateY(770px);animation-timing-function:cubic-bezier(.25,.55,.3,1)}36.667%{transform:translateY(500px)}39.067%{transform:translateY(507px);animation-timing-function:cubic-bezier(.4,0,.2,1)}43.333%{transform:translateY(500px)}100%{transform:translateY(500px)}}
+@keyframes o1br{0%{transform:rotate(16deg) scale(1.5);opacity:0}11.333%{transform:rotate(16deg) scale(1.5);opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}13.333%{transform:rotate(16deg) scale(1.5);opacity:1;animation-timing-function:cubic-bezier(.4,0,.2,1)}23.333%{transform:rotate(2deg) scale(1.1);animation-timing-function:cubic-bezier(.3,.2,.3,1)}33.333%{transform:rotate(-28deg) scale(.95);animation-timing-function:cubic-bezier(.4,0,.2,1)}41.333%{transform:rotate(-14deg) scale(.86)}100%{transform:rotate(-14deg) scale(.86)}}
+@keyframes o1wing{0%{transform:rotate(10deg)}12%{transform:rotate(-34deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}13.867%{transform:rotate(24deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}15.733%{transform:rotate(-34deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}17.6%{transform:rotate(24deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}19.467%{transform:rotate(-34deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}21.333%{transform:rotate(24deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}23.2%{transform:rotate(-34deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}25.067%{transform:rotate(24deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}26.933%{transform:rotate(-34deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}28.8%{transform:rotate(24deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}30.667%{transform:rotate(-34deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}32.533%{transform:rotate(24deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}32.667%{transform:rotate(-46deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}38.667%{transform:rotate(-30deg);animation-timing-function:cubic-bezier(.4,0,.2,1)}46%{transform:rotate(14deg)}100%{transform:rotate(14deg)}}
+@keyframes o1bglow{0%{opacity:0}36.667%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}46%{opacity:.9;animation-timing-function:cubic-bezier(.4,0,.2,1)}64%{opacity:.55}100%{opacity:.55}}
+@keyframes o1gh{0%{opacity:0}12%{opacity:0;animation-timing-function:cubic-bezier(.4,0,.2,1)}15.333%{opacity:var(--o)}31.333%{opacity:var(--o);animation-timing-function:cubic-bezier(.4,0,.2,1)}36%{opacity:0}100%{opacity:0}}
+@keyframes o1let{0%{opacity:0;transform:translateY(14px)}4%{opacity:0;transform:translateY(14px);animation-timing-function:cubic-bezier(.32,.72,0,1)}26.667%{opacity:.72;transform:none}36.667%{opacity:.72;animation-timing-function:cubic-bezier(.4,0,.2,1)}52.667%{opacity:1}100%{opacity:1}}
+@keyframes o1bob{0%{transform:none}36.667%{transform:none;animation-timing-function:cubic-bezier(.4,0,.2,1)}38.8%{transform:translateY(7px);animation-timing-function:cubic-bezier(.2,1.25,.3,1)}44.667%{transform:none}100%{transform:none}}
+@keyframes o1tag{0%{opacity:0;transform:translateY(10px)}46.667%{opacity:0;transform:translateY(10px);animation-timing-function:cubic-bezier(.2,.8,.2,1)}57.333%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes o1head{0%{left:0%}100%{left:100%}}
+
+.o1-fade{animation:o1fade 7.5s linear infinite}
+.o1-glow{opacity:0;animation:o1glow 7.5s linear infinite}
+.o1-bx,.o1-by,.o1-br{position:absolute;left:0;top:0}
+.o1-bx{animation:o1bx 7.5s linear infinite}
+.o1-by{animation:o1by 7.5s linear infinite}
+.o1-br{width:0;height:0;animation:o1br 7.5s linear infinite}
+.o1-br svg{position:absolute;left:-120px;top:-120px}
+.o1-bg{position:absolute;left:-170px;top:-170px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,rgba(90,140,255,.6),rgba(90,140,255,.2) 50%,transparent);opacity:0;animation:o1bglow 7.5s linear infinite}
+.o1-bx,.o1-by,.o1-br,.o1-let,.o1-bob{will-change:transform,opacity}
+.o1-wingg{transform-box:fill-box;transform-origin:92% 8%;animation:o1wing 7.5s linear infinite}
+.o1-gh{animation:o1gh 7.5s linear infinite}
+.o1-gh svg{filter:blur(2px)!important;animation:none!important}
+.o1-let{display:inline-block;opacity:0;animation:o1let 7.5s linear infinite;animation-delay:0s}
+.o1-bob{display:inline-block}
+.o1-tag{opacity:0;animation:o1tag 7.5s linear infinite}
+.o1-head{position:absolute;top:-6px;width:2px;height:60px;background:#9DB6FF;box-shadow:0 0 12px #2F6BFF;animation:o1head 7.5s linear infinite}
+@media (prefers-reduced-motion: reduce){
+  .o1-fade,.o1-head,.o1-gh{animation:none;opacity:0}
+  .o1-bx{animation:none;transform:translateX(806px)}
+  .o1-by{animation:none;transform:translateY(500px)}
+  .o1-br{animation:none;opacity:1;transform:rotate(-14deg) scale(.86)}
+  .o1-bob,.o1-wingg{animation:none}
+  .o1-bg{animation:none;opacity:.55}
+  .o1-wingg{transform:rotate(14deg)}
+  .o1-let,.o1-tag{animation:none;opacity:1;transform:none}
+  .o1-glow{animation:none;opacity:.55}
+}
+
+</style></helmet>
+<div id="bjroot" style="position:relative;width:1440px;height:1080px;overflow:hidden;font-family:'Inter Tight', sans-serif;color:#FFFFFF;background:#03050C"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="bjg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FB0FF"/><stop offset=".55" stop-color="#3F72F0"/><stop offset="1" stop-color="#1B3FC0"/></linearGradient><linearGradient id="bjw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6EEFF"/><stop offset="1" stop-color="#9DB6FF"/></linearGradient></defs></svg>
+<div style="position:absolute;left:0;top:0;width:1440px;height:900px;overflow:hidden;background:radial-gradient(120% 90% at 50% 45%,#0B1640 0%,#060B22 55%,#03050C 100%)">
+  <div class="o1-glow" style="position:absolute;left:420px;top:330px;width:600px;height:420px;border-radius:50%;background:radial-gradient(closest-side,rgba(47,107,255,.5),rgba(47,107,255,.16) 55%,transparent)"></div>
+  <div style="position:absolute;left:0;right:0;top:545px;text-align:center;font-family:'Fraunces', serif;font-size:132px;font-weight:400;letter-spacing:-.025em;line-height:1;color:#FFFFFF"><span class="o1-bob" style="--i:0"><span class="o1-let" style="--i:0">B</span></span><span class="o1-bob" style="--i:1"><span class="o1-let" style="--i:1">l</span></span><span class="o1-bob" style="--i:2"><span class="o1-let" style="--i:2">u</span></span><span class="o1-bob" style="--i:3"><span class="o1-let" style="--i:3">e</span></span><span class="o1-bob" style="--i:4"><span class="o1-let" style="--i:4">&nbsp;</span></span><span class="o1-bob" style="--i:5"><span class="o1-let" style="--i:5">J</span></span><span class="o1-bob" style="--i:6"><span class="o1-let" style="--i:6">a</span></span><span class="o1-bob" style="--i:7"><span class="o1-let" style="--i:7">y</span></span></div>
+  <div class="o1-tag" style="position:absolute;left:0;right:0;top:716px;text-align:center;font-family:'Inter Tight', sans-serif;font-size:20px;letter-spacing:.02em;color:#9AA8D0">The luxury AI browser</div>
+  <div style="position:absolute;left:0;top:0;width:1440px;height:900px" class="o1-flight">
+    <div class="o1-bx " style=""><div class="o1-by"><div class="o1-br"><div class="o1-bg"></div><svg viewBox="0 0 128 128" width="240" height="240" aria-hidden="true"><g transform="translate(64 64) scale(.84) translate(-60 -62)"><path d="M116 46 C108 45 101 44 96 42 C92 30 82 17 60 5 C67 17 69 28 64 37 C52 45 42 57 36 72 C30 86 20 99 4 106 C15 107 23 105 30 101 C30 108 28 114 23 120 C34 114 41 106 45 97 C64 99 84 91 94 74 C99 66 101 59 101 54 C106 51 111 48 116 46 Z" fill="url(#bjg)" stroke="#CFE0FF" stroke-width=".8" stroke-linejoin="round"/><g class="o1-wingg"><path d="M90 62 C76 58 58 64 46 76 C42 82 39 88 37 95 C52 92 76 82 90 62 Z" fill="url(#bjw)"/></g><circle cx="85" cy="43" r="4" fill="#FFFFFF"/></g></svg></div></div></div>
+  </div>
+  <div class="o1-fade" style="position:absolute;inset:0;background:#03050C"></div>
+</div>
+
+<div style="position:absolute;left:0;top:900px;width:1440px;height:180px;background:#05081A">
+  <div style="position:absolute;left:60px;top:34px;width:1320px;height:46px;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(157,182,255,.14)">
+    <div style="position:absolute;left:70px;top:0;width:1px;height:46px;background:rgba(157,182,255,.35)"></div><div style="position:absolute;left:78px;top:5px;font-size:13px;color:#C9D3F2;white-space:nowrap">Name rises<span style="color:#7F8DB8"> · 0.4s</span></div><div style="position:absolute;left:158px;top:0;width:1px;height:46px;background:rgba(157,182,255,.35)"></div><div style="position:absolute;left:166px;top:25px;font-size:13px;color:#C9D3F2;white-space:nowrap">Bird swoops in<span style="color:#7F8DB8"> · 0.9s</span></div><div style="position:absolute;left:308px;top:0;width:1px;height:46px;background:rgba(157,182,255,.35)"></div><div style="position:absolute;left:316px;top:5px;font-size:13px;color:#C9D3F2;white-space:nowrap">Dips, then climbs<span style="color:#7F8DB8"> · 1.75s</span></div><div style="position:absolute;left:484px;top:0;width:1px;height:46px;background:rgba(157,182,255,.35)"></div><div style="position:absolute;left:492px;top:25px;font-size:13px;color:#C9D3F2;white-space:nowrap">Lands on the J<span style="color:#7F8DB8"> · 2.75s</span></div><div style="position:absolute;left:634px;top:0;width:1px;height:46px;background:rgba(157,182,255,.35)"></div><div style="position:absolute;left:642px;top:5px;font-size:13px;color:#C9D3F2;white-space:nowrap">Tagline<span style="color:#7F8DB8"> · 3.6s</span></div><div style="position:absolute;left:845px;top:0;width:1px;height:46px;background:rgba(157,182,255,.35)"></div><div style="position:absolute;left:853px;top:25px;font-size:13px;color:#C9D3F2;white-space:nowrap">Hands off to your homepage<span style="color:#7F8DB8"> · 4.8s</span></div><div class="o1-head"></div>
+  </div>
+  <div style="position:absolute;left:60px;top:104px;width:1320px;font-size:14px;line-height:1.55;color:#9AA8D0;font-family:'Inter Tight', sans-serif">
+    Cold start plays once, about 5 seconds, and any key skips it. The name rises, a blue jay swoops in from the left, dips low, climbs and lands on the J. The letters give a small bounce when it touches down. If Blue Jay is already running it only does a 0.6 second fade and shows the homepage. With Reduce motion on, it shows the landed bird and the finished title and nothing moves. Replays on a loop here so you can watch it.
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

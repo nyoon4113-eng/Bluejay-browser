@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Jay Space Transitions</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter-tight@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/fraunces@5/index.css">
+<style>
+/* VOICE  calm, slow, luxurious; Nathan liked Mist, Drift, Settle and Card ink
+   IDEA   a screening room: six small Blue Jay windows, each playing one way of changing Space, side by side
+   PICTURE the windows themselves, playing on a loop
+   COLOUR obsidian navy, cobalt, Space inks; TYPE Fraunces + Inter Tight
+   LAYOUT a grid of six windows, names and a one-line note under each */
+:root{color-scheme:dark;--ink:#e9edff;--dim:#a5b0d6;--f-d:"Fraunces Variable",Georgia,serif;--f-u:"Inter Tight Variable",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{background:#05081a}body{margin:0;min-height:100vh;background:radial-gradient(110% 80% at 60% 115%,#132a78 0,#0a1338 40%,#05081a 75%) fixed;color:var(--ink);font:15px/1.5 var(--f-u);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid #8fb0ff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:28px max(5vw,16px) 8px;max-width:1500px;margin:0 auto;display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.top h1{margin:0;font:400 clamp(26px,3.4vw,40px)/1.08 var(--f-d);letter-spacing:-.01em}
+.top p{margin:6px 0 0;color:var(--dim);max-width:64ch}
+.top .all{margin-left:auto;height:44px;padding:0 18px;border-radius:14px;border:1px solid rgba(170,195,255,.22);background:rgba(10,14,36,.6);font-size:14px}
+.grid{max-width:1500px;margin:0 auto;padding:16px max(5vw,16px) 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:34px 28px}
+.it h2{margin:14px 2px 2px;font:400 21px var(--f-d)}.it h2 span{font:400 12px var(--f-u);color:#8fb0ff;margin-left:8px}
+.it p{margin:0 2px;color:var(--dim);font-size:14px}
+.tbtn{margin-left:auto;display:flex;gap:8px}.top .tbtn .all{margin-left:0}
+.sum{color:#cfd7f5!important;font-size:14px}
+.rate{display:flex;gap:8px;margin:12px 2px 0}
+.rate button{height:44px;min-width:96px;padding:0 18px;border-radius:14px;font-size:14px;border:1px solid rgba(170,195,255,.22);background:rgba(10,14,36,.6);color:#cfd7f5;transition:background .4s,border-color .4s,color .4s}
+.rate button[data-v=pass][aria-pressed=true]{background:rgba(52,195,138,.18);border-color:#34c38a;color:#bff2db}
+.rate button[data-v=no][aria-pressed=true]{background:rgba(240,90,110,.14);border-color:#e0607a;color:#ffd0d8}
+</style>
+<header class="top"><div><h1>How should a Space change? Rate all ten</h1><p>Each window plays on its own. Click a window to play it again, then press Pass or No under it. Your picks show up here.</p><p class="sum" id="sum">Nothing rated yet.</p></div><div class="tbtn"><button class="all" id="copy">Copy my ratings</button><button class="all" id="all">Play all together</button></div></header>
+<main class="grid" id="grid"></main>
+
+<style>
+/* a small Blue Jay window */
+.win{position:relative;aspect-ratio:1366/768;border-radius:16px;overflow:hidden;cursor:pointer;background:radial-gradient(120% 90% at 60% 110%,#132a78 0,#0a1338 38%,#060a1c 70%);box-shadow:0 30px 70px -30px rgba(0,0,0,.8),0 0 0 1px rgba(170,195,255,.14)}
+.inner{position:absolute;left:0;top:0;width:1366px;height:768px;transform-origin:0 0}
+.sbar{position:absolute;left:12px;top:16px;width:234px;height:736px;border-radius:24px;border:1px solid rgba(190,210,255,.28);background:linear-gradient(180deg,rgba(26,36,82,.5),rgba(9,13,34,.7));z-index:3;overflow:hidden}
+.sbar::before{content:"";position:absolute;inset:0 0 auto;height:300px;background:radial-gradient(60% 55% at 50% 42%,color-mix(in srgb,var(--sp) 30%,transparent),transparent 72%);transition:background 1.4s}
+.sbar .bn{position:relative;margin:24px 22px;font:400 20px var(--f-d)}
+.orb{border-radius:50%;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 70%,#000) 0,#05070f 72%);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 30px -6px color-mix(in srgb,var(--c) 70%,transparent);position:relative;display:grid;place-items:center;transition:background 1.4s,box-shadow 1.4s}
+.orb::before{content:"";position:absolute;top:8%;left:28%;width:44%;height:16%;border-radius:50%;background:linear-gradient(#fff,rgba(255,255,255,.1));opacity:.75}
+.orb svg{width:42%;height:42%}
+.sbar .hero{width:70px;height:70px;margin:40px auto 18px}
+.sbar .row{display:flex;justify-content:space-around;position:relative;font-size:12px;color:#9aa5cf}
+.sbar .row div{display:grid;justify-items:center;gap:7px}.sbar .row .orb{width:24px;height:24px}.sbar .row .on{color:#fff}
+.sbar h3{position:relative;text-align:center;margin:22px 0 0;font:400 24px var(--f-d)}
+.view{position:absolute;left:260px;top:14px;width:1094px;height:740px;border-radius:22px;overflow:hidden;z-index:1;border:1px solid rgba(140,170,255,.18)}
+.layer{position:absolute;inset:0;border-radius:22px;overflow:hidden}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:3}
+.pg{position:absolute;inset:0}
+</style>
+
+<style>
+/* mini pages, drawn at the real page size */
+.nt{background:radial-gradient(80% 60% at 50% 115%,#16307e,transparent 70%),linear-gradient(#070b1c,#0a1436);color:#fff;text-align:center}
+.nt .ed{position:absolute;top:58px;width:100%;font-size:11px;color:#b9c2e6}
+.nt h1{position:absolute;top:66px;width:100%;margin:0;font:400 82px/1.1 var(--f-d);letter-spacing:-.02em}
+.nt .let{position:absolute;left:300px;top:276px;width:494px;height:207px;border-radius:22px;border:1px solid rgba(120,150,255,.3);background:linear-gradient(rgba(40,60,140,.35),rgba(10,16,50,.5));text-align:left;padding:44px 38px;box-shadow:0 20px 60px -20px rgba(47,107,255,.35)}
+.nt .let .orb{position:absolute;left:26px;top:-24px;width:46px;height:46px}
+.nt .let small{font-size:10.5px;color:#b5bfe4}.nt .let b{display:block;font:400 32px var(--f-d);margin:10px 0 8px}.nt .let p{margin:0;font:15px var(--f-d);color:#dfe4ff}
+.nt .ask{position:absolute;left:300px;top:602px;width:494px;height:46px;border-radius:23px;border:1px solid rgba(120,150,255,.25);background:rgba(10,16,45,.6);text-align:left;padding:0 0 0 44px;line-height:46px;color:#aeb7dc;font-size:13px}
+.nt .ask i{position:absolute;right:4px;top:4px;height:38px;padding:0 18px;border-radius:19px;background:var(--blue);color:#fff;line-height:38px;font-style:normal;font-size:12.5px}
+.nt .pills{position:absolute;top:666px;width:100%;display:flex;justify-content:center;gap:8px}
+.nt .pills span{height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(120,150,255,.2);background:rgba(15,22,60,.6);line-height:34px;font-size:12px}
+.ex{background:#f0f0f2;color:#222;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center}
+.ex div{width:600px;background:#fdfdff;border-radius:8px;padding:48px 52px;box-shadow:2px 3px 7px rgba(0,0,0,.05)}.ex h2{margin:0 0 16px;font-size:30px}.ex a{color:#38488f}
+.rd{background:linear-gradient(160deg,#0d1f2b,#06121a);color:#e8f4f2;padding:110px 120px}
+.rd small{color:#7fb6ad;font-size:15px}.rd h2{font:300 80px/1 var(--f-u);margin:14px 0 30px;letter-spacing:-.03em}.rd .bars{display:flex;align-items:flex-end;gap:7px;height:180px}.rd .bars i{flex:1;border-radius:4px;background:linear-gradient(#5fd3bf,#1d6b62)}
+.rd p{color:#9fc5be;font-size:17px;max-width:520px}
+.rc{background:#fff;color:#1c1b19;display:grid;grid-template-columns:1fr 1fr}
+.rc .ph{background:radial-gradient(circle at 50% 55%,#f6d7a8 0 28%,#e2a24c 29% 33%,#fff3e0 34% 40%,#2a2522 41%);}
+.rc .tx{padding:90px 64px}.rc small{color:#d2582a;font-weight:600;font-size:14px}.rc h2{font:500 52px/1.05 var(--f-d);margin:12px 0 18px}.rc li{margin:6px 0;font-size:16px;color:#444}
+.doc{background:#f7f8fb;color:#1d2433;padding:0}.doc .bar{height:58px;background:#fff;border-bottom:1px solid #e4e7ef;display:flex;align-items:center;padding:0 28px;font-weight:600;gap:12px}
+.doc .bar i{width:26px;height:26px;border-radius:6px;background:var(--c);display:inline-block}
+.doc .sh{width:640px;margin:34px auto;background:#fff;border:1px solid #e4e7ef;border-radius:6px;padding:56px 64px;min-height:600px}
+.doc h2{font:600 30px/1.2 var(--f-u);margin:0 0 6px}.doc h3{font-size:17px;margin:26px 0 8px}.doc p,.doc li{font-size:15px;line-height:1.65;color:#3a4256;margin:0 0 8px}
+.dk{background:#0b0f1e;color:#e6e9f5;padding:90px 120px}.dk small{color:#7d88b3;font-size:15px}.dk h2{font:400 58px/1.05 var(--f-d);margin:10px 0 36px}
+.dk ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}.dk li{display:flex;gap:16px;align-items:center;font-size:19px}.dk li i{width:24px;height:24px;border-radius:7px;border:2px solid #3f4a7a;flex:none}.dk li.d i{background:#34c38a;border-color:#34c38a}.dk li.d{color:#7d88b3;text-decoration:line-through}
+.pq{background:#101317;color:#eef0f3;padding:80px 90px}.pq h2{font:600 44px var(--f-u);margin:0 0 34px;letter-spacing:-.02em}.pq .g{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.pq .g div{background:#1a1f26;border-radius:16px;height:380px;padding:24px;display:flex;flex-direction:column;justify-content:flex-end;font-size:17px}.pq .g div span{color:#8f99a8;font-size:14px}
+.pq .g b{flex:1;display:grid;place-items:center}.pq .g b i{display:block;width:150px;height:150px;background:var(--k);border-radius:var(--r)}
+
+</style>
+<script>
+{
+const $=id=>document.getElementById(id);
+const WAVE='M0 20 Q12.5 12 25 20 T50 20 T75 20 T100 20 T125 20 T150 20 T175 20 T200 20 V100 H0Z';
+const LIQ=`<i class="liq"><b><svg class="back" viewBox="0 0 200 100" preserveAspectRatio="none"><path d="${WAVE}"/></svg><svg class="front" viewBox="0 0 200 100" preserveAspectRatio="none"><path d="${WAVE}"/></svg></b></i>`;
+const BIRD0='<svg viewBox="0 0 24 24"><path d="M5 17c5-1 8-4 9-10 1 3 3 4 5 4-2 1-3 3-3 6-3-1-7-1-11 0z" fill="#e8eeff"/></svg>',BIRD=BIRD0;
+const now=new Date(),DAY=now.toLocaleDateString('en-US',{weekday:'long'}),DATE=now.toLocaleDateString('en-US',{month:'long',day:'numeric'});
+const T=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const S=[
+ {id:'home',name:'Home',c:'#2f6bff',tabs:[
+  {t:'New tab',u:'',f:['#fff','bj'],pg:'nt'},
+  {t:'Example Domain',u:'example.com',f:['#2f6bff','e'],pg:'ex'},
+  {t:'Focus radio',u:'radio.example/groove-salad',f:['#1d8f7e','♪'],pg:'rd'},
+  {t:'Weeknight miso ramen',u:'cooking.example/miso-ramen',f:['#d2582a','R'],pg:'rc'}]},
+ {id:'school',name:'School',c:'#d9468f',tabs:[
+  {t:'Chemistry · Unit 4 notes',u:'docs.example/chem-unit-4',f:['#4a7cf0','D'],pg:'chem'},
+  {t:'English essay draft',u:'docs.example/essay-draft',f:['#4a7cf0','D'],pg:'essay'},
+  {t:'Algebra II practice',u:'practice.example/algebra-2',f:['#d9468f','∑'],pg:'alg'}]},
+ {id:'projects',name:'Projects',c:'#2fbf7a',tabs:[
+  {t:'Demo day checklist',u:'notes.example/demo-day',f:['#2fbf7a','✓'],pg:'dk'},
+  {t:'3D print queue',u:'print.example/queue',f:['#f2a33a','P'],pg:'pq'},
+  {t:'Pitch notes',u:'docs.example/pitch-notes',f:['#4a7cf0','D'],pg:'pitch'}]}];
+const doc=(c,title,body)=>`<div class="pg doc" style="--c:${c}"><div class="bar"><i></i>${title}</div><div class="sh">${body}</div></div>`;
+const PG={
+ nt:()=>`<div class="pg nt"><div class="ed">${DAY} edition · ${DATE}</div><h1>${DAY}</h1><div class="let"><div class="orb" style="--c:#2f6bff">${BIRD}</div><small>A note from Jay · ${T}</small><b>Dear Nathan,</b><p>Trackers get stopped as you browse.</p></div><div class="ask">Ask Jay, or go anywhere<i>Ask Jay</i></div><div class="pills">${S.map(s=>`<span>${s.name} · ${s.tabs.length} tabs</span>`).join('')}</div></div>`,
+ ex:()=>`<div class="pg ex"><div><h2>Example Domain</h2><p>This domain is kept for use in documentation and examples. You can use it in your own writing without asking.</p><a>More information…</a></div></div>`,
+ rd:()=>`<div class="pg rd"><small>Now playing · focus radio</small><h2>Groove Salad</h2><div class="bars">${Array.from({length:44},(_,i)=>`<i style="height:${30+Math.round(60*Math.abs(Math.sin(i*1.7)*Math.cos(i*.45)))}%"></i>`).join('')}</div><p>A slow mix of ambient beats for reading and homework.</p></div>`,
+ rc:()=>`<div class="pg rc"><div class="ph"></div><div class="tx"><small>25 minutes · serves 2</small><h2>Weeknight miso ramen</h2><ul><li>2 portions fresh noodles</li><li>3 tbsp white miso</li><li>2 soft-boiled eggs</li><li>Scallions, sesame, chili oil</li></ul></div></div>`,
+ chem:()=>doc('#4a7cf0','Chemistry · Unit 4 notes','<h2>Unit 4: Reaction rates</h2><p>What makes a reaction go faster, and how we measure it.</p><h3>Four things that speed it up</h3><ul><li>Higher temperature: particles move and collide more</li><li>Higher concentration: more particles in the same space</li><li>More surface area: grind a solid into powder</li><li>A catalyst: lowers the energy needed to react</li></ul><h3>Lab on Thursday</h3><p>Bring goggles. Time how long the tablet takes to dissolve at three temperatures.</p>'),
+ essay:()=>doc('#4a7cf0','English essay draft','<h2>What the green light means</h2><p>Draft 2 · 640 words</p><h3>Opening</h3><p>The light at the end of the dock is small, but Gatsby builds his whole life around reaching it. It stands for a future he can see and never quite touch.</p><h3>Point one</h3><p>Every time he gets closer to Daisy, the light means a little less to him…</p>'),
+ alg:()=>`<div class="pg dk" style="background:#140b17"><small>Practice set 7 · 6 of 10 done</small><h2>Systems of three equations</h2><ul><li class="d"><i></i>x + y + z = 6</li><li class="d"><i></i>2x − y + z = 3</li><li><i></i>x + 2y − z = 2</li><li><i></i>Check your answer by substitution</li></ul></div>`,
+ dk:()=>`<div class="pg dk"><small>December demo · 4 of 7 done</small><h2>Demo day checklist</h2><ul><li class="d"><i></i>Opening bird animation</li><li class="d"><i></i>Blue obsidian look</li><li class="d"><i></i>Beats radio works</li><li class="d"><i></i>Tab previews</li><li><i></i>Canvas zoom-out</li><li><i></i>Jay scam warning chip</li><li><i></i>Package the Windows app</li></ul></div>`,
+ pq:()=>`<div class="pg pq"><h2>Print queue</h2><div class="g"><div><b><i style="--k:#3a7bff;--r:50%"></i></b>Rover camera mount<span>PLA · 1 h 40 min</span></div><div><b><i style="--k:#f2a33a;--r:24px"></i></b>Desk cable clip ×4<span>PETG · 35 min</span></div><div><b><i style="--k:#2fbf7a;--r:6px 60px"></i></b>Phone stand<span>PLA · 2 h 10 min</span></div></div></div>`,
+ pitch:()=>doc('#4a7cf0','Pitch notes','<h2>Blue Jay in one minute</h2><p>For the class demo.</p><h3>The problem</h3><p>Browsers are busy, cluttered and full of trackers.</p><h3>What Blue Jay does</h3><ul><li>Calm Spaces for home, school and projects</li><li>Jay writes you a short note and warns about scams</li><li>Zoom out to see every tab on one canvas</li></ul>')};
+
+
+const TR=[
+ ['Mist','The page softens into mist, and the next Space comes into focus out of it. The calmest of the six.'],
+ ['Drift','The page drifts up and fades while the next one rises gently into place. Your Drift card arrival, for the whole page.'],
+ ['Depth','The page steps back into the dark, and the next Space comes forward from behind the glass.'],
+ ['Ink','The new Space’s color blooms from its marble like ink in water and carries the next page in with it. Built on Card ink.'],
+ ['Light sweep','A soft band of light passes across the glass, and the next page is waiting behind it.'],
+ ['Dusk','The lights lower for a moment, the Space changes in the dark, and the light comes back up.'],
+ ['Frosted pane','A pane of frosted glass glides across, and when it passes the new Space is there.'],
+ ['Bloom','The next page opens from the center like a flower, soft and rounded.'],
+ ['Settle','The next page lands gently on top of the old one, a touch larger, then settles into place.'],
+ ['Curtain','The next page lowers from the top like a velvet curtain, with a soft shadow at its edge.']];
+const PAGES=[['nt',S[0].c,0],['chem',S[1].c,1]];
+const grid=document.getElementById('grid');
+grid.innerHTML=TR.map((t,i)=>`<section class="it"><div class="win" data-k="${i}" role="button" tabindex="0" aria-label="Play ${t[0]}"><div class="inner">
+<aside class="sbar"><div class="bn">Blue Jay</div><div class="orb hero"></div><div class="row">${S.map((x,j)=>`<div data-j="${j}"><span class="orb" style="--c:${x.c}">${BIRD}</span>${x.name}</div>`).join('')}</div><h3></h3></aside>
+<div class="view"><div class="layer a"></div><div class="layer b"></div><div class="fx"></div></div></div></div>
+<h2>${t[0]}<span>${i+1} of 10</span></h2><p>${t[1]}</p><div class="rate" data-k="${i}"><button data-v="pass">Pass</button><button data-v="no">No</button></div></section>`).join('');
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const W=[...document.querySelectorAll('.win')].map(w=>({w,a:w.querySelector('.a'),b:w.querySelector('.b'),fx:w.querySelector('.fx'),sb:w.querySelector('.sbar'),hero:w.querySelector('.hero'),h3:w.querySelector('h3'),inner:w.querySelector('.inner'),cur:0,busy:false}));
+function setSide(o,j){const s=S[PAGES[j][2]];o.sb.style.setProperty('--sp',s.c);o.hero.style.setProperty('--c',s.c);o.hero.innerHTML=BIRD;o.h3.textContent=s.name;
+ o.sb.querySelectorAll('.row div').forEach(d=>d.classList.toggle('on',+d.dataset.j===PAGES[j][2]))}
+function fit(){W.forEach(o=>{o.inner.style.transform=`scale(${o.w.clientWidth/1366})`})}
+W.forEach(o=>{o.a.innerHTML=PG[PAGES[0][0]]();setSide(o,0)});
+const E='cubic-bezier(.4,0,.2,1)',EO='cubic-bezier(.16,.84,.24,1)';
+function play(i){const o=W[i];if(o.busy)return;o.busy=true;const nx=1-o.cur,col=PAGES[nx][1],D=RM?1:1;
+ o.b.innerHTML=PG[PAGES[nx][0]]();o.b.style.opacity='0';o.b.style.zIndex=2;o.a.style.zIndex=1;
+ const A=(el,k,opt)=>el.animate(k,{fill:'forwards',...opt}).finished;let p;
+ switch(i){
+ case 0: p=Promise.all([A(o.a,[{opacity:1,filter:'blur(0) brightness(1)'},{opacity:0,filter:'blur(18px) brightness(.8)'}],{duration:1100,easing:E}),
+   A(o.b,[{opacity:0,filter:'blur(18px)',transform:'scale(1.015)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:1500,delay:500,easing:EO})]);break;
+ case 1: p=Promise.all([A(o.a,[{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(-28px)'}],{duration:1000,easing:E}),
+   A(o.b,[{opacity:0,transform:'translateY(36px)'},{opacity:1,transform:'translateY(0)'}],{duration:1500,delay:450,easing:EO})]);break;
+ case 2: p=Promise.all([A(o.a,[{opacity:1,transform:'scale(1)',filter:'brightness(1)'},{opacity:0,transform:'scale(.92)',filter:'brightness(.4)'}],{duration:1200,easing:E}),
+   A(o.b,[{opacity:0,transform:'scale(1.06)'},{opacity:1,transform:'scale(1)'}],{duration:1500,delay:350,easing:EO})]);break;
+ case 3: o.fx.style.background=`radial-gradient(circle at 0% 30%,color-mix(in srgb,${col} 85%,#fff 5%),color-mix(in srgb,${col} 60%,#000) 60%,transparent 61%)`;
+   o.b.style.opacity='1';
+   p=Promise.all([A(o.fx,[{clipPath:'circle(0% at 0% 30%)',opacity:.9},{clipPath:'circle(140% at 0% 30%)',opacity:.9,offset:.55},{clipPath:'circle(140% at 0% 30%)',opacity:0}],{duration:2000,easing:E}),
+   A(o.b,[{clipPath:'circle(0% at 0% 30%)'},{clipPath:'circle(0% at 0% 30%)',offset:.32},{clipPath:'circle(150% at 0% 30%)'}],{duration:2000,easing:E})]).then(()=>{o.fx.style.background='';o.fx.getAnimations().forEach(a=>a.cancel())});break;
+ case 4: o.fx.style.background='linear-gradient(100deg,transparent 0,rgba(190,210,255,.0) 35%,rgba(210,225,255,.55) 49%,rgba(255,255,255,.9) 50%,rgba(210,225,255,.55) 51%,rgba(190,210,255,0) 65%,transparent 100%)';
+   o.fx.style.filter='blur(6px)';o.b.style.opacity='1';
+   p=Promise.all([A(o.fx,[{transform:'translateX(-110%)'},{transform:'translateX(110%)'}],{duration:1800,easing:E}),
+   A(o.b,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],{duration:1800,easing:E})]).then(()=>{o.fx.style.background='';o.fx.style.filter=''});break;
+ case 6: o.fx.style.background='rgba(160,180,230,.16)';o.fx.style.backdropFilter='blur(22px) saturate(140%)';o.fx.style.borderLeft='1px solid rgba(230,238,255,.5)';o.fx.style.borderRight='1px solid rgba(230,238,255,.3)';o.fx.style.width='46%';
+   setTimeout(()=>{o.a.style.opacity='0';o.b.style.opacity='1'},RM?0:900);
+   p=A(o.fx,[{transform:'translateX(-110%)'},{transform:'translateX(230%)'}],{duration:1900,easing:'cubic-bezier(.45,0,.25,1)'}).then(()=>{['background','backdropFilter','borderLeft','borderRight','width'].forEach(k=>o.fx.style[k]='')});break;
+ case 7: o.b.style.opacity='1';
+   p=Promise.all([A(o.b,[{clipPath:'inset(46% 46% round 40px)',opacity:0},{clipPath:'inset(0% 0% round 22px)',opacity:1}],{duration:1600,easing:EO}),
+   A(o.a,[{filter:'brightness(1)'},{filter:'brightness(.55)'}],{duration:1400,easing:E})]);break;
+ case 8: p=A(o.b,[{opacity:0,transform:'scale(1.045)',filter:'blur(4px)'},{opacity:1,transform:'scale(1)',filter:'blur(0)'}],{duration:1500,easing:EO});break;
+ case 9: o.b.style.opacity='1';o.b.style.boxShadow='0 30px 60px rgba(0,0,0,.6)';
+   p=Promise.all([A(o.b,[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0 0 0% 0)'}],{duration:1700,easing:'cubic-bezier(.65,0,.25,1)'}),
+   A(o.a,[{filter:'brightness(1)',transform:'translateY(0)'},{filter:'brightness(.5)',transform:'translateY(14px)'}],{duration:1700,easing:E})]).then(()=>{o.b.style.boxShadow=''});break;
+ case 5: o.fx.style.background='#03050d';
+   p=A(o.fx,[{opacity:0},{opacity:1,offset:.42},{opacity:1,offset:.55},{opacity:0}],{duration:2200,easing:'ease-in-out'}).then(()=>{o.fx.style.background=''});
+   setTimeout(()=>{o.a.style.opacity='0';o.b.style.opacity='1'},RM?0:1000);break;}
+ setTimeout(()=>setSide(o,nx),RM?0:(i==5?1000:500));
+ p.then(()=>{o.a.getAnimations().forEach(a=>a.cancel());o.b.getAnimations().forEach(a=>a.cancel());
+  o.a.innerHTML=o.b.innerHTML;o.a.style.opacity='1';o.b.innerHTML='';o.b.style.opacity='0';o.cur=nx;o.busy=false})}
+W.forEach((o,i)=>{o.w.addEventListener('click',()=>play(i));o.w.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();play(i)}})});
+document.getElementById('all').onclick=()=>W.forEach((o,i)=>play(i));
+addEventListener('resize',fit);fit();
+let tick=0;setInterval(()=>{if(RM)return;W.forEach((o,i)=>{if((tick+i)%2===0)play(i)});tick++},2800);
+let R={};try{R=JSON.parse(localStorage.getItem('bj-trans')||'{}')}catch(e){}
+function paintR(){document.querySelectorAll('.rate').forEach(r=>r.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',R[r.dataset.k]===b.dataset.v)));
+ const ps=TR.filter((t,i)=>R[i]=='pass').map(t=>t[0]),ns=TR.filter((t,i)=>R[i]=='no').map(t=>t[0]);
+ document.getElementById('sum').textContent=ps.length||ns.length?`Pass: ${ps.join(', ')||'none yet'}. No: ${ns.join(', ')||'none yet'}.`:'Nothing rated yet.'}
+document.getElementById('grid').addEventListener('click',e=>{const b=e.target.closest('.rate button');if(!b)return;const k=b.closest('.rate').dataset.k;R[k]=R[k]===b.dataset.v?undefined:b.dataset.v;try{localStorage.setItem('bj-trans',JSON.stringify(R))}catch(e){}paintR()});
+document.getElementById('copy').onclick=async e=>{try{await navigator.clipboard.writeText(document.getElementById('sum').textContent);e.target.textContent='Copied'}catch(x){e.target.textContent='Select the line above to copy'}setTimeout(()=>e.target.textContent='Copy my ratings',2000)};
+paintR();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* What the host draws in Blue Jay's window: the page box, the glass over it, and the window's own buttons. */
+@font-face{font-family:"BJ Inter Tight";src:url(fonts/inter-tight.woff2) format("woff2-variations");font-weight:100 900}
+#bj-page{position:absolute;z-index:2;border-radius:15px;overflow:hidden;background:#151518;box-shadow:0 0 0 1px rgba(255,255,255,.07)}
+[bj-light] #bj-page{background:#f7f7fa;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 20px 50px -24px rgba(0,0,0,.25)}
+html.cv #bj-page,html.cv #bj-top{visibility:hidden}
+#bj-page canvas{position:absolute;inset:0;width:100%;height:100%;outline:0;display:block}
+#bj-page iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
+#bj-page.own iframe{display:block}#bj-page.own canvas,#bj-page.own .boxes,#bj-page.own .bar,#bj-page.own .under{display:none}
+#bj-page .boxes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#bj-page .boxes>*{position:absolute;box-sizing:border-box;margin:0;padding:0 8px;border:0;background:none;outline:0;resize:none;pointer-events:auto;font-family:Arial,"Segoe UI",sans-serif;border-radius:4px}
+#bj-page .boxes>textarea{padding:6px 8px}#bj-page .boxes>*:focus{box-shadow:0 0 0 2px rgba(47,107,255,.75)}
+#bj-page .boxes>*::placeholder{color:currentColor;opacity:.55}
+#bj-page .bar{position:absolute;right:3px;width:6px;border-radius:3px;background:rgba(127,135,160,.55);pointer-events:none}
+#bj-page .load{position:absolute;left:0;top:0;height:2px;width:35%;background:linear-gradient(90deg,transparent,#5a8cff,transparent);opacity:0;pointer-events:none}
+#bj-page.loading .load{opacity:1;animation:bjload 1.3s linear infinite}
+@keyframes bjload{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+#bj-page .under{position:absolute;left:10px;bottom:10px;max-width:60%;padding:5px 11px;border-radius:12px;font:400 11.5px "BJ Inter Tight","Segoe UI",sans-serif;color:#dfe5ff;background:rgba(24,24,29,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s;pointer-events:none}
+#bj-page .under.on{opacity:1}
+
+#bj-top{position:absolute;inset:0;z-index:3;pointer-events:none}#bj-top>*{pointer-events:auto}
+/* Solid, like the sidebar's buttons. */
+#bj-url,#bj-tools>button{box-sizing:border-box;color:#eef2fb;border:1px solid rgba(255,255,255,.1);background:#2a2a2e;box-shadow:0 6px 18px -10px rgba(0,0,0,.7);font:400 13px "BJ Inter Tight","Segoe UI",system-ui,sans-serif;transition:opacity .4s,transform .4s,background-color .2s}
+#bj-url{position:absolute;top:40px;height:38px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:0 6px 0 14px;border-radius:19px;cursor:text;white-space:nowrap;overflow:hidden}
+#bj-url b{font-weight:500;color:#fff;flex:none;max-width:70%;overflow:hidden;text-overflow:ellipsis}#bj-url span{color:#b3b9cc;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#bj-url .keep{flex:none;margin-left:auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;cursor:pointer}#bj-url .keep:hover{background:rgba(255,255,255,.12)}
+#bj-url .keep svg{width:13px;fill:none;stroke:#a9b0c4;stroke-width:2;stroke-linejoin:round}#bj-url .keep.on svg{fill:#ffd36a;stroke:#ffd36a}
+#bj-url.off,#bj-url.hid{opacity:0;transform:translate(-50%,-8px);pointer-events:none}
+#bj-tools{position:absolute;top:44px;right:184px;display:flex;gap:20px;transition:opacity .4s,transform .4s}#bj-tools.off{opacity:0;transform:translateY(-8px);pointer-events:none}
+#bj-tools>button{height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px 0 11px;cursor:pointer}#bj-tools>.m{width:32px;padding:0}#bj-tools svg{width:14px}
+#bj-url:hover,#bj-tools>button:hover{background:#343439}#bj-tools>button:active{transform:scale(.97)}
+#bj-tools>button:focus-visible,#bj-url:focus-visible,#bj-win button:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+[bj-light] #bj-url,[bj-light] #bj-tools>button{color:#1d1d1f;border-color:rgba(0,0,0,.08);background:#fff;box-shadow:0 4px 12px -8px rgba(30,40,80,.35)}
+[bj-light] #bj-url:hover,[bj-light] #bj-tools>button:hover{background:#f1f1f4}
+[bj-light] #bj-url b{color:#1d1d1f}[bj-light] #bj-url span{color:#86868b}
+
+#bj-win{position:fixed;top:4px;right:11px;z-index:60;display:flex}
+#bj-win button{width:20px;height:22px;padding:0;border:0;border-radius:6px;background:none;display:grid;place-items:center;color:#aeb4c6;cursor:default}
+#bj-win button:hover{background:rgba(255,255,255,.12);color:#fff}#bj-win button[data-w=close]:hover{background:#c42b1c;color:#fff}
+#bj-win svg{width:10px;fill:none;stroke:currentColor;stroke-width:1.6}[bj-light] #bj-win button{color:#5c6070}[bj-light] #bj-win button:hover{background:rgba(0,0,0,.08);color:#000}
+#bj-drag{position:absolute;inset:0;z-index:1;pointer-events:none}#bj-drag i{position:absolute;pointer-events:auto}
+.bj-edge{position:fixed;z-index:70}.bj-edge.to-n,.bj-edge.to-s{left:8px;right:8px;height:4px;cursor:ns-resize}.bj-edge.to-n{top:0}.bj-edge.to-s{bottom:0}.bj-edge.to-e,.bj-edge.to-w{top:8px;bottom:8px;width:4px;cursor:ew-resize}.bj-edge.to-e{right:0}.bj-edge.to-w{left:0}
+.bj-edge.to-ne,.bj-edge.to-nw,.bj-edge.to-se,.bj-edge.to-sw{width:8px;height:8px}.bj-edge.to-ne{top:0;right:0;cursor:nesw-resize}.bj-edge.to-sw{bottom:0;left:0;cursor:nesw-resize}.bj-edge.to-nw{top:0;left:0;cursor:nwse-resize}.bj-edge.to-se{bottom:0;right:0;cursor:nwse-resize}
+#bj-open{position:fixed;inset:0;z-index:55;border:0;width:100%;height:100%;transition:opacity .6s}
+
+/* The music card shows only while something plays; the note by the settings starts it. */
+html:not(.bj-music) .side .beats{display:none}html:not(.bj-music) .side .hr{margin-top:auto}
+.side .me em{display:none}.side .me #bj-note{margin-left:auto}html.bj-music .side #bj-note{color:#8fb0ff}
+
+/* The canvas's bar, to match. */
+html #crumbs.crumbs{background:#1c1c20!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:0 6px 18px -10px rgba(0,0,0,.7)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html #crumbs.crumbs::before,html #crumbs.crumbs::after{display:none!important}
+html #crumbs.crumbs button{background:#2a2a2e!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:none!important;color:#eef2fb!important}html #crumbs.crumbs button:hover{background:#343439!important}
+html[bj-light] #crumbs.crumbs{background:#f7f7fa!important;border-color:rgba(0,0,0,.08)!important}html[bj-light] #crumbs.crumbs button{background:#fff!important;border-color:rgba(0,0,0,.08)!important;color:#1d1d1f!important}html[bj-light] #crumbs.crumbs button:hover{background:#f1f1f4!important}
+
+/* Jay's cursor, while he works on a page. */
+#bj-jay{position:absolute;left:0;top:0;z-index:4;display:flex;align-items:flex-start;pointer-events:none;opacity:0;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .3s}
+#bj-jay.on{opacity:1}#bj-jay b{margin:13px 0 0 -3px;padding:3px 9px;border-radius:8px;background:#2f6bff;color:#fff;font:500 11.5px "BJ Inter Tight","Segoe UI",sans-serif}
+#bj-jay svg{transition:transform .15s}#bj-jay.tap svg{transform:scale(.8)}

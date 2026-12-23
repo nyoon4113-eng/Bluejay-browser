@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New tab</title>
+<style>
+@font-face{font-family:"Instrument Sans Variable";font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans.woff2) format("woff2-variations")}
+@font-face{font-family:"Fraunces Variable";font-weight:100 900;font-display:swap;src:url(fonts/fraunces.woff2) format("woff2-variations")}
+:root{color-scheme:dark;--blue:#2f6bff;--f-d:"Fraunces Variable",Georgia,serif;--f-u:"Instrument Sans Variable",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{color:#fff;font:13px/1.4 var(--f-u);-webkit-font-smoothing:antialiased;overflow:hidden;background:radial-gradient(80% 60% at 50% 115%,rgba(40,80,220,.5),transparent 70%),linear-gradient(rgba(26,38,96,.34),rgba(8,12,34,.5)),#060a1c}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,8px);opacity:0;transition:opacity .4s,transform .4s;font-size:12px;color:#c3cbef;background:rgba(14,20,48,.8);border:1px solid rgba(130,160,255,.18);border-radius:14px;padding:7px 14px;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.orb{border-radius:50%;position:relative;display:grid;place-items:center;--c:#2f6bff;background:radial-gradient(120% 90% at 50% 115%,color-mix(in srgb,var(--c) 55%,#5a8cff) 0,color-mix(in srgb,var(--c) 38%,#0a1338) 38%,#060a1c 78%);box-shadow:0 0 0 1px rgba(255,255,255,.1),inset 0 -10px 18px -8px color-mix(in srgb,var(--c) 70%,#6f9bff),0 10px 30px -8px color-mix(in srgb,var(--c) 75%,transparent)}
+.orb svg{width:56%;height:56%}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* the "Monday" new tab page from the approved design */
+.nt{height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:max(40px,8vh)}
+.ed{font-size:12px;color:#b9c2e6}
+h1{margin:0;font:400 clamp(56px,11vh,82px)/1.1 var(--f-d);letter-spacing:-.02em}
+.let{position:relative;margin-top:clamp(40px,10vh,110px);width:494px;max-width:calc(100% - 48px);border-radius:22px;border:1px solid rgba(120,150,255,.3);background:rgba(10,16,45,.55);text-align:left;padding:44px 38px 34px;box-shadow:0 20px 60px -20px rgba(0,0,0,.6)}
+.let .orb{position:absolute;left:26px;top:-24px;width:46px;height:46px}
+.let small{font-size:11.5px;color:#b5bfe4}.let b{display:block;font:400 26px/1.2 var(--f-d);margin:10px 0 8px}.let p{margin:0;font:15px var(--f-d);color:#dfe4ff}
+form{position:relative;margin:clamp(32px,9vh,100px) 0 0;width:494px;max-width:calc(100% - 48px);height:46px;border-radius:23px;border:1px solid rgba(120,150,255,.25);background:rgba(10,16,45,.6)}
+form input{position:absolute;inset:0;width:100%;height:100%;border:0;background:none;outline:0;padding:0 130px 0 44px;color:#e9edff;font:13px var(--f-u);border-radius:inherit}
+form input::placeholder{color:#aeb7dc}
+form svg.s{position:absolute;left:18px;top:16px;width:13px;color:#aeb7dc}
+form button{position:absolute;right:4px;top:4px;height:38px;padding:0 18px;border-radius:19px;background:var(--blue);color:#fff;font-size:12.5px}
+.pills{margin-top:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px}
+.pills button{height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(120,150,255,.2);background:rgba(15,22,60,.6);font-size:12px}
+.pills button:hover{background:rgba(47,107,255,.3)}
+
+/* Dec 9: Apple-clean dark glass, light mode follows the browser setting */
+:root{color-scheme:dark light}
+body{background:radial-gradient(70% 45% at 50% 112%,rgba(50,95,255,.18),transparent 72%),linear-gradient(180deg,#1b1b1f,#141417)!important;color:#f2f2f4}
+.ed,.let small{color:#8e8e93}
+.let{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.10)!important;backdrop-filter:blur(30px) saturate(180%)}
+.let p{color:#d8d8dc}
+form{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.10)!important}
+form input{color:#f2f2f4}form input::placeholder,form svg.s{color:#8e8e93}
+form button{background:#0a84ff}
+.pills button{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.10)!important}
+.pills button:hover{background:rgba(255,255,255,.12)!important}
+.toast{background:rgba(30,30,34,.85);border-color:rgba(255,255,255,.1);color:#d8d8dc}
+@media (prefers-color-scheme: light){
+ body{background:radial-gradient(70% 45% at 50% 112%,rgba(60,110,255,.14),transparent 72%),linear-gradient(180deg,#fbfbfd,#f4f4f7)!important;color:#1d1d1f}
+ .ed,.let small{color:#86868b}
+ .let{background:rgba(255,255,255,.7)!important;border:1px solid rgba(255,255,255,.95)!important;box-shadow:0 0 0 1px rgba(0,0,0,.05),0 20px 50px -26px rgba(30,40,80,.3)}
+ .let p{color:#3a3a3c}
+ form{background:rgba(255,255,255,.75)!important;border:1px solid rgba(0,0,0,.06)!important;box-shadow:0 6px 16px -10px rgba(30,40,80,.25)}
+ form input{color:#1d1d1f}form input::placeholder,form svg.s{color:#86868b}
+ .pills button{background:rgba(255,255,255,.75)!important;border:1px solid rgba(0,0,0,.06)!important;color:#1d1d1f}
+ .pills button:hover{background:#fff!important}
+ .toast{background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.08);color:#1d1d1f}
+}
+</style>
+</head>
+<body>
+<main class="nt">
+ <div class="ed" id="ed"></div>
+ <h1 id="day"></h1>
+ <div class="let"><small id="from"></small><b id="msg">Good to see you.</b><p id="sub"></p></div>
+ <form id="f"><svg class="s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Ask Jay, or go anywhere" aria-label="Ask Jay, or go anywhere" autocomplete="off" autofocus><button>Ask Jay</button></form>
+ <div class="pills" id="pills"></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="page-bridge.js"></script>
+<script>
+const SOON='Coming in the next engine update';function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
+const P = window.cipherPage, $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const now = new Date(), DAY = now.toLocaleDateString("en-US", { weekday: "long" }), DATE = now.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+$("ed").textContent = DAY + " edition · " + DATE; $("day").textContent = DAY;
+$("from").textContent = "From Jay · " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+$("f").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q) P.go(q); });
+function draw(info) {
+  const sp = (info && info.spaces) || [], n = (info && info.tabCount) || 0, name = info && info.name;
+  $("msg").textContent = n > 1 ? `${n} tabs are open across your Spaces.` : `Good to see you${name ? ", " + name : ""}.`;
+  $("sub").textContent = sp.filter((s) => s.tabs).map((s) => `${s.name} · ${s.tabs}`).join(", ");
+  $("pills").innerHTML = sp.map((s) => `<button data-sp="${esc(s.id)}">${esc(s.name)} · ${s.tabs || 0} tabs</button>`).join("") + '<button data-soon>Apps</button><button data-soon>Bookmarks</button>';
+}
+$("pills").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.sp) P.switchSpace(b.dataset.sp); else toast(SOON);
+});
+draw(null);
+if (P && P.info) P.info().then((i) => { if (i && !i.error) draw(i); });
+</script>
+</body>
+</html>

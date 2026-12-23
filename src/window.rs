@@ -50,16 +50,26 @@ fn obey(window: &Window, what: &str) -> bool {
 
 pub fn open(api: Api) -> Result<(), Box<dyn std::error::Error>> {
     let events = EventLoopBuilder::<String>::with_user_event().build();
+    // As large as the design, or as much of the screen as there is.
+    let screen = events.primary_monitor();
+    let screen = screen.map(|m| m.size().to_logical::<f64>(m.scale_factor()));
+    let fits = |s: &LogicalSize<f64>| s.width >= 1440.0 && s.height >= 960.0;
     let make = WindowBuilder::new()
         .with_title("Blue Jay")
         .with_decorations(false)
-        .with_inner_size(LogicalSize::new(1400.0, 900.0))
+        .with_maximized(screen.is_some_and(|s| !fits(&s)))
+        .with_inner_size(match screen {
+            Some(s) if !fits(&s) => LogicalSize::new(s.width * 0.9, s.height * 0.85),
+            _ => LogicalSize::new(1400.0, 900.0),
+        })
         .with_min_inner_size(LogicalSize::new(760.0, 520.0));
     #[cfg(windows)]
     let make = {
         use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
         let icon = tao::window::Icon::from_resource(1, None).ok();
-        make.with_window_icon(icon).with_undecorated_shadow(true)
+        make.with_window_icon(icon.clone())
+            .with_taskbar_icon(icon)
+            .with_undecorated_shadow(true)
     };
     let window = make.build(&events)?;
     let proxy = events.create_proxy();

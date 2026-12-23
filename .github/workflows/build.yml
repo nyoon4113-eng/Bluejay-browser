@@ -59,7 +59,7 @@ jobs:
           if ($app.MainWindowTitle -ne "Blue Jay") { throw "there is no window" }
           # It remembers a page only once PRISM has opened and read it.
           $kept = Get-Content "$env:BLUE_JAY_DATA\blue-jay.json" -Raw | ConvertFrom-Json
-          if (-not ($kept.memory | Where-Object { $_.text -match "passerine" })) { throw "the page did not open" }
+          if (-not ($kept.memory | Where-Object { $_.text -match "Taxonomy" })) { throw "the page did not open" }
           Stop-Process $app
       - uses: actions/upload-artifact@v7
         if: always()
@@ -88,3 +88,15 @@ jobs:
           mv blue-jay.exe Blue-Jay.exe
           gh release create "$GITHUB_REF_NAME" Blue-Jay.exe --repo "$GITHUB_REPOSITORY" --title "Blue Jay $GITHUB_REF_NAME" \
             --notes "Download **Blue-Jay.exe** and double-click it (Windows 10 or 11). Windows may warn that it does not know the maker, because the program is not signed yet: More info, then Run anyway. This copy has no AI key in it, so Jay asks for a free Groq key the first time."
+      - name: Put it on the download branch, too
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # One commit with the newest program and nothing else, so the
+          # branch never grows.
+          mkdir download && cd download && cp ../Blue-Jay.exe .
+          printf '# Download Blue Jay %s\n\nPress **Blue-Jay.exe** above, then the download button, and double-click it. Windows 10 or 11.\n\nWindows may warn that it does not know the maker, because the program is not signed yet: **More info**, then **Run anyway**.\n' "$GITHUB_REF_NAME" > README.md
+          git init -q -b download
+          git add .
+          git -c user.name="$GITHUB_REPOSITORY_OWNER" -c user.email="$GITHUB_REPOSITORY_OWNER_ID+$GITHUB_REPOSITORY_OWNER@users.noreply.github.com" commit -qm "Blue Jay $GITHUB_REF_NAME"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" download

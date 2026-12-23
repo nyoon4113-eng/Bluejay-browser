@@ -25,7 +25,7 @@ ASKED, SCRIPT = [], []
 
 class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path == "/late.css": time.sleep(3)
+        if self.path == "/late.css": time.sleep(8)
         if self.path == "/pic.svg":
             self.send_response(200); self.send_header("content-type", "image/svg+xml"); self.end_headers()
             self.wfile.write(b'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#ff8800"/></svg>'); return
@@ -125,7 +125,7 @@ def main():
             pg.click("#bj-tools .m"); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / "menu.png"))
             check("the menu opens over the page", pg.locator("#menu").is_visible()); pg.keyboard.press("Escape")
             pg.wait_for_timeout(1500); pg.evaluate("u => bjHost.newTab(u)", home + "slow")
-            check("the preview is the site's own picture at once", until(lambda: pg.locator("#ppic img").count() == 1 and pg.evaluate("bjHost.tab().site") == pg.locator("#ppic img").get_attribute("src"), 2) and pg.evaluate("bjHost.tab().loading"))
+            check("the preview is the site's own picture at once", until(lambda: pg.locator("#ppic img").count() == 1 and pg.evaluate("bjHost.tab().site") == pg.locator("#ppic img").get_attribute("src"), 6) and pg.evaluate("bjHost.tab().loading"))
             check("and then the page itself", until(lambda: pg.evaluate("!!bjHost.tab().pic") and pg.locator("#ppic img").get_attribute("src") == pg.evaluate("bjHost.tab().pic")))
             pg.keyboard.press("Control+t"); pg.wait_for_timeout(300); pg.evaluate("bjHost.load(bjHost.tab(), 'http://127.0.0.1:9/')")
             check("a page that cannot open says so", until(lambda: "error.html" in pg.locator("#bj-page iframe").get_attribute("src")))

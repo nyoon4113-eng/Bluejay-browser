@@ -6,7 +6,7 @@
 
 ## Get it
 
-Download **Blue-Jay.exe** from [Releases](https://github.com/nyoon4113-eng/Bluejay-browser/releases) and double-click it. Windows 10 or 11.
+Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon4113-eng/Bluejay-browser/tree/download) or [Releases](https://github.com/nyoon4113-eng/Bluejay-browser/releases) and double-click it. Windows 10 or 11.
 
 ## What works
 

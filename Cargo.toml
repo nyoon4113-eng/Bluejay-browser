@@ -18,11 +18,11 @@ serve = []
 [dependencies]
 include_dir = "0.7"
 serde_json = "1"
-prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
-prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
-prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
-prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
-prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f64e57bf1b4f127009f0e95b7246ae46d5639632" }
+prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f91abffb46ffe30dff2f8525f09c77a5a9b543da" }
+prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f91abffb46ffe30dff2f8525f09c77a5a9b543da" }
+prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f91abffb46ffe30dff2f8525f09c77a5a9b543da" }
+prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f91abffb46ffe30dff2f8525f09c77a5a9b543da" }
+prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f91abffb46ffe30dff2f8525f09c77a5a9b543da" }
 tao = { version = "0.38", optional = true }
 wry = { version = "0.58", features = ["linux-body"], optional = true }
 

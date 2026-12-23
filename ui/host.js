@@ -238,7 +238,7 @@ function placeBoxes(t, z) {
       boxes.append(e);
     } else if (document.activeElement !== e && e.value !== f.value) e.value = f.value;
     const [x, , w, h] = f.rect;
-    Object.assign(e.style, { left: x * z + "px", top: y + "px", width: w * z + "px", height: h * z + "px", fontSize: Math.min(16, Math.max(11, h * 0.5)) * z + "px" });
+    Object.assign(e.style, { left: x * z + "px", top: y + "px", width: w * z + "px", height: h * z + "px", paddingLeft: Math.max(f.pad[0], 3) * z + "px", paddingRight: Math.max(f.pad[1], 3) * z + "px", fontSize: Math.min(16, Math.max(11, h * 0.5)) * z + "px" });
     const at = (n, m) => Math.min(m - 1, Math.max(0, Math.round(n * (devicePixelRatio || 1)))), p = paint.getImageData(at((x + w / 2) * z, canvas.width), at(y + (h * z) / 2, canvas.height), 1, 1).data;
     if (y > -h && y < box.h) e.style.color = e.style.caretColor = p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 < 128 ? "#fff" : "#111";
   }
@@ -307,8 +307,9 @@ function pill() {
   const t = tab(), web = t && t.url; url.classList.toggle("off", !web); if (!web) return;
   let host = t.url, rest = ""; try { const u = new URL(t.url); host = u.host.replace(/^www\./, ""); rest = (u.pathname === "/" ? "" : u.pathname) + u.search; } catch { /* shown as it is */ }
   const k = host + rest; if (url.dataset.k !== k) { url.dataset.k = k; url.querySelector("b").textContent = host; url.querySelector("span").textContent = rest; }
-  const r = page.getBoundingClientRect(), mid = r.left + r.width / 2, end = tools.getBoundingClientRect().left - 24, half = Math.max(110, Math.min(184, end - mid));
-  url.style.left = mid + "px"; url.style.width = half * 2 + "px";
+  // In the middle, as wide as the design; where the window is narrow, whatever fits before the buttons.
+  const r = page.getBoundingClientRect(), left = r.left + 16, end = tools.getBoundingClientRect().left - 14, w = Math.max(90, Math.min(368, end - left)), mid = Math.min(r.left + r.width / 2, end - w / 2);
+  url.style.left = mid + "px"; url.style.width = w + "px";
 }
 const buttons = document.createElement("div"); buttons.id = "bj-win";
 buttons.innerHTML = [["min", "Minimize", '<path d="M1.5 8h7"/>'], ["max", "Maximize", '<rect x="1.5" y="1.5" width="7" height="7"/>'], ["close", "Close", '<path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/>']]

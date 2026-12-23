@@ -58,7 +58,7 @@ pub struct Tab {
 impl Tab {
     fn json(&self, id: u32) -> Value {
         let fields = self.fields.iter().map(|f| {
-            json!({"node": f.node, "rect": f.rect, "kind": f.kind, "value": f.value, "hint": f.hint})
+            json!({"node": f.node, "rect": f.rect, "pad": f.pad, "kind": f.kind, "value": f.value, "hint": f.hint})
         });
         json!({
             "id": id, "url": self.url, "title": self.title, "loading": self.loading,

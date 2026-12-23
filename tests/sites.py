@@ -23,7 +23,8 @@ def main():
     app = subprocess.Popen([exe, "--serve", "8432"], env={**os.environ, "BLUE_JAY_DATA": tempfile.mkdtemp()}); time.sleep(2); rows, bad = [], 0
     try:
         with sync_playwright() as p:
-            pg = p.chromium.launch(channel="chrome").new_page(viewport={"width": 1400, "height": 900}); pg.goto("http://127.0.0.1:8432/"); pg.wait_for_function("window.__bj && bjHost.tab()")
+            pg = p.chromium.launch(channel="chrome").new_page(viewport={"width": 1400, "height": 900}); pg.goto("http://127.0.0.1:8432/")
+            while not pg.evaluate("!!(window.__bj && window.bjHost && bjHost.tab())"): pg.wait_for_timeout(100)
             for i, url in enumerate(SITES):
                 pg.evaluate("u => { const t = bjHost.tab(); if (t.url) bjHost.newTab(u); else bjHost.load(t, u); }", url); start = time.time()
                 while time.time() - start < 45 and (pg.evaluate("bjHost.tab().loading") or pg.evaluate("bjHost.tab().page < 1 && !bjHost.tab().error")): pg.wait_for_timeout(200)

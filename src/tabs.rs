@@ -55,6 +55,8 @@ fn own_page(url: &Url) -> Option<Url> {
 
 /// What the window can ask of a page.
 pub enum Job {
+    /// Something came for the page's scripts.
+    Wake,
     Open(Url),
     Reload,
     Back,
@@ -416,11 +418,14 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
         moves: 0,
         replacing: false,
     };
+    let all = tabs.clone();
+    r.engine
+        .set_waker(Arc::new(move || all.send(id, Job::Wake)));
     loop {
         // Sleep until told something, until a timer of the page is due, or
         // for a moment while its pictures come.
         let due = r.engine.next_tick().map(|due| {
-            let wait = (due - r.clock()).clamp(4.0, 60_000.0) / 1000.0;
+            let wait = (due - r.clock()).clamp(0.0, 60_000.0) / 1000.0;
             Duration::from_secs_f64(wait)
         });
         let moment = r.coming.is_some().then_some(Duration::from_millis(12));
@@ -489,6 +494,7 @@ impl Runner<'_> {
 
     fn job(&mut self, job: Job) {
         match job {
+            Job::Wake => {}
             Job::Open(url) => self.go(url.into()),
             Job::Reload if !self.history.is_empty() => {
                 self.tabs.net.forget(&self.history[self.at].url);

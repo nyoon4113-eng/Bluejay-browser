@@ -463,6 +463,25 @@ mod tests {
             Command::new("cmd").arg("/c").spawn().is_err(),
             "it could start a program"
         );
+        // Pages still run, with code that is made as they go.
+        let mut page = prism_engine::Engine::new(
+            prism_engine::Parts {
+                shaper: std::sync::Arc::new(prism_text::TextShaper::default()),
+                beams: true,
+                script: Some(prism_engine::glow()),
+            },
+            [400.0, 300.0],
+        );
+        page.load(
+            "<p>x<canvas id=c></canvas><script>
+            const add = [0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,
+                10,9,1,7,0,32,0,32,1,106,11];
+            const m = new WebAssembly.Module(new Uint8Array(add));
+            c.getContext('2d').fillRect(0, 0, 9, 9);
+            let s = 0; for (let i = 0; i < 1e5; i++) s = (s ^ i) | 0;
+            console.log(new WebAssembly.Instance(m).exports.add(40, 2), s)</script>",
+        );
+        assert_eq!(page.take_console(), ["42 0"]);
         println!("rights are gone");
     }
 

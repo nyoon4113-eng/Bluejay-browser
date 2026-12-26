@@ -89,9 +89,16 @@ fn kind(path: &str) -> &'static str {
 
 impl Api {
     pub fn new() -> Api {
+        let artist = Artist::start();
+        // Get the graphics and the fonts ready while the opening plays. If
+        // it does not work out, the first page finds out and says so.
+        let warm = artist.clone();
+        std::thread::spawn(move || {
+            let _ = warm.draw(0, crate::tabs::first_page(), [1100, 800], 1.0, 0.0);
+        });
         Api {
             tabs: Tabs::new(),
-            artist: Artist::start(),
+            artist,
         }
     }
 

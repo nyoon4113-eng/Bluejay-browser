@@ -114,6 +114,8 @@ def main():
             tell("again", "Ready to press"); pg.click("#jt [data-agok='0']"); check("a no does not", until(lambda: "/join" in pg.evaluate("bjHost.tab().url") and not SCRIPT))
             SCRIPT[:] = [("recall", {"about": "tall words"}), ("", "You read the tall page.")]
             check("he remembers what was read", tell("what did I read?", "You read the tall page") and "Tall words" in json.dumps(ASKED[-1][1]["messages"][-1]), str(ASKED[-1][1]["messages"][-1]))
+            SCRIPT[:] = [("scroll", {"to": "top"}), ("scroll", {"to": "top"}), ("", ""), ("", "At the top now.")]
+            check("he does not repeat himself or go quiet", tell("go up", "At the top now") and "You just did exactly this" in json.dumps(ASKED[-1][1]) and "You said nothing" in json.dumps(ASKED[-1][1]), pg.inner_text("#jt"))
             check("but not pages with a password box", not any("/join" in u for u in pg.evaluate("bjHost.store().memory.map(m => m.url)")))
             pg.evaluate("u => bjHost.load(bjHost.tab(), u)", home + "tall"); until(lambda: pixel(700, 400) == [0, 255, 0]); pg.mouse.move(700, 500); pg.mouse.wheel(0, 9000); until(lambda: pixel(700, 800) == [255, 0, 255])
             pg.keyboard.press("Control+Shift+a")

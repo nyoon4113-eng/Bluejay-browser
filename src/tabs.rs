@@ -184,6 +184,25 @@ impl Tabs {
     }
 }
 
+/// A page with every common style of text, laid out and ready to draw. Making
+/// it loads the fonts, so the first real page does not wait for them.
+pub fn first_page() -> Tab {
+    let parts = Parts {
+        shaper: Arc::new(TextShaper::default()),
+        beams: false,
+        script: Some(prism_engine::glow()),
+    };
+    let mut engine = Engine::new(parts, [1100.0, 800.0]);
+    engine.load(
+        "<h1>Blue Jay</h1><p>The <b>premium</b> <i>AI</i> browser<p style='font-family: \
+         sans-serif'>The <b>premium</b> browser <code>1</code><script>var a = 1</script>",
+    );
+    Tab {
+        list: Arc::new(engine.frame()),
+        ..Tab::default()
+    }
+}
+
 /// Tells the window when a tab's thread ends by a crash.
 struct Crash<'a>(&'a Tabs, u32);
 
@@ -285,7 +304,10 @@ impl Runner<'_> {
     fn job(&mut self, job: Job) {
         match job {
             Job::Open(url) => self.go(url),
-            Job::Reload if !self.history.is_empty() => self.open(),
+            Job::Reload if !self.history.is_empty() => {
+                self.tabs.net.forget(&self.history[self.at]);
+                self.open();
+            }
             Job::Back if self.at > 0 => {
                 self.at -= 1;
                 self.open();

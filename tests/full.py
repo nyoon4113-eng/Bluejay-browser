@@ -8,6 +8,17 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXE = sys.argv[1] if len(sys.argv) > 1 else str(max(ROOT.glob("target/*/blue-jay"), key=lambda p: p.stat().st_mtime))
 SHOTS = pathlib.Path(os.environ.get("SHOTS", tempfile.mkdtemp())); SHOTS.mkdir(parents=True, exist_ok=True)
 WORDS = "<title>Birds</title><body style='font:16px sans-serif'><h1>Jays</h1><p>A blue jay is a bird. The Blue Jay eats nuts.</p><a href=/report style='display:block;height:40px'>report</a><div style='height:2000px'></div><p>One more blue jay down here.</p>"
+PARTS = """<title>…</title><body style='margin:0'><canvas id=c width=900 height=500></canvas><script>(async () => {
+  const code = `onmessage = async ({ data: { canvas, add } }) => {
+    const x = (await WebAssembly.instantiate(new Uint8Array(add))).instance.exports, g = canvas.getContext('2d');
+    g.fillStyle = 'rgb(0, 200, 80)'; g.fillRect(0, 0, 900, 500); postMessage(x.add(40, 2)); };`;
+  const w = new Worker(URL.createObjectURL(new Blob([code]))), canvas = c.transferControlToOffscreen();
+  const add = [0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,10,9,1,7,0,32,0,32,1,106,11];
+  w.postMessage({ canvas, add }, [canvas]); const sum = await new Promise((r) => { w.onmessage = (e) => r(e.data); });
+  const open = indexedDB.open('visits', 1); open.onupgradeneeded = () => open.result.createObjectStore('v', { autoIncrement: true });
+  await new Promise((r) => { open.onsuccess = r; }); const s = open.result.transaction('v', 'readwrite').objectStore('v'); s.add(1);
+  s.count().onsuccess = (e) => { document.title = `sum ${sum}, visit ${e.target.result}`; };
+})()</script>"""
 FILE = bytes(range(256)) * 400
 failed, cookies = [], []
 
@@ -18,7 +29,7 @@ class Site(http.server.BaseHTTPRequestHandler):
         if self.path == "/report":
             self.send_response(200); self.send_header("content-type", "application/zip"); self.send_header("content-disposition", 'attachment; filename="../jay report.zip"')
             self.send_header("content-length", str(len(FILE))); self.end_headers(); self.wfile.write(FILE); return
-        self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("set-cookie", "in=yes"); self.end_headers(); self.wfile.write(WORDS.encode())
+        self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("set-cookie", "in=yes"); self.end_headers(); self.wfile.write((PARTS if self.path == "/parts" else WORDS).encode())
     def log_message(self, *a): pass
 
 
@@ -73,6 +84,13 @@ def main():
             check("sites remember the person", cookies[-1] == "in=yes", cookies)
             pg.evaluate("cipher.clearHistory()"); pg.wait_for_timeout(300); pg.evaluate("bjHost.load(bjHost.tab(), bjHost.tab().url)"); pg.wait_for_timeout(1500)
             check("until browsing data is cleared", cookies[-1] == "", cookies)
+            for n in (1, 2):
+                pg.evaluate("u => bjHost.go(u)", home + "parts")
+                check(f"a worker, WebAssembly and a database, visit {n}", until(f"bjHost.tab().title === 'sum 42, visit {n}'"), pg.evaluate("bjHost.tab().title"))
+            pg.wait_for_timeout(700); shot = SHOTS / "parts.png"; box = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x + 300, r.y + 250]; })()"); pg.screenshot(path=shot)
+            from PIL import Image
+            seen = Image.open(shot).convert("RGB").getpixel(tuple(map(int, box))); check("and what the worker drew shows", seen == (0, 200, 80), seen)
+            pg.evaluate("u => bjHost.go(u)", home); until("bjHost.tab().title === 'Birds' && !bjHost.tab().loading")
             was = pages(); os.kill(was[0], signal.SIGKILL)
             check("a page that stops says so", until("bjHost.tab().error.startsWith('This page stopped')"), pg.evaluate("bjHost.tab().error"))
             pg.evaluate("bjHost.load(bjHost.tab(), bjHost.tab().url)")

@@ -25,7 +25,7 @@ jobs:
       - run: cargo build --features serve
       - name: Browse with it
         run: |
-          pip install -q playwright
+          pip install -q playwright pillow
           SHOTS=shots python3 tests/browse.py
           SHOTS=shots python3 tests/apps.py
           python3 tests/everyday.py

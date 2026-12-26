@@ -20,13 +20,14 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 - **Jay:** he sees the page you are on and works in the browser for you: opens sites, searches, presses, types, moves tabs and Spaces around, takes notes as he researches, and remembers what you read (on your computer only). He asks before he sends a form and never sees a password box. Anything he reads goes to Groq to be answered.
 
 - **Apps made of scripts:** YouTube's home and search, react.dev, BBC, CNN, ESPN and others run in PRISM's own JavaScript engine
-- **Signing in** with cookies, and sites' saved data, until Blue Jay closes. *Clear browsing data* ends both
+- **What bigger web apps are built from:** canvas drawing, web workers, WebSocket, databases (IndexedDB) and WebAssembly
+- **Signing in** with cookies, and sites' saved data and databases, until Blue Jay closes. *Clear browsing data* ends both
 - **Downloads** into your Downloads folder (Ctrl+J lists them), and **find on page** (Ctrl+F)
 - **Pages run apart:** websites run in a program of their own. On Windows it can write to no file of yours, start no other program and read no clipboard, and when a page crashes it the window stays
 
 ## What does not work yet
 
-- Canvas drawing, web workers, WebSocket, databases and WebAssembly, so Google Docs, maps and most games do not work. Video plays only for YouTube
+- 3D drawing (WebGL), so Google Maps and 3D games do not work; service workers and server-sent events. Video plays only for YouTube
 - Scripts run several times slower than in Chrome, so heavy sites take longer to settle
 - Passwords, extensions, translate and print
 - The pages' program can still read files a program of yours could, and all tabs share it. Blue Jay is young and nobody outside has checked its safety, so keep banking and the like in your usual browser

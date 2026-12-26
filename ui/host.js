@@ -320,7 +320,7 @@ async function pass(s) {
   const t = s.t; if (!t.url || isOwn(t.url) || t.error || t.page < 1 || !box.w || s !== shown) return;
   const z = zoom(), d = dots(), w = Math.round(box.w * d), look = [t.page, w, d * z].join(), key = look + "," + t.change + "," + (s.calm || 0);
   const tall = Math.max((t.height || 0) * z, box.h), n = Math.ceil((tall * d) / STRIP), fresh = s.look !== look, high = STRIP / d;
-  if (s.page !== t.page) { s.page = t.page; s.calm = 0; if (s.to == null) s.to = 0; }
+  const anew = s.page !== t.page; if (anew) { s.page = t.page; s.calm = 0; if (s.to == null) s.to = 0; }
   const y = Math.min(Math.max(0, tall - box.h), s.to != null ? s.to * z : s.look ? (s.el.scrollTop / s.z) * z : 0);
   const first = Math.max(0, Math.floor(y / high)), last = Math.min(n - 1, Math.floor((y + box.h - 0.5) / high));
   const draw = async (i) => {
@@ -339,12 +339,18 @@ async function pass(s) {
     s.long.style.background = `rgb(${f.ground})`;
   };
   const shows = []; for (let i = first; i <= last; i++) if (fresh || s.strips.get(i)?.key !== key) shows.push(i);
-  const got = await Promise.all(shows.map(draw));
+  const lay = () => {
+    if (fresh) { for (const e of s.strips.values()) e.c.remove(); s.strips.clear(); s.look = look; } s.long.style.height = tall + "px";
+  }, there = () => { if (fresh || s.to != null) { if (Math.abs(s.el.scrollTop - y) > 0.5) s.el.scrollTop = y; t.scroll = y / z; s.to = null; } };
+  // A page that just opened shows from the top as its strips come; anything else changes all at once.
+  let laid = false; const got = await Promise.all(shows.map(async (i) => {
+    const g = await draw(i);
+    if (anew && fresh && s.t.sheet === s && s.page === t.page && s === shown && (laid || i === first)) { if (!laid) { laid = true; lay(); } put(g); g.put = true; if (i === first) { there(); page.classList.remove("blank"); } }
+    return g;
+  }));
   if (s.t.sheet !== s) return;
   if (s.page !== t.page) { s.again = true; return; }
-  if (fresh) { for (const e of s.strips.values()) e.c.remove(); s.strips.clear(); s.look = look; }
-  s.long.style.height = tall + "px"; got.forEach(put);
-  if (fresh || s.to != null) { if (Math.abs(s.el.scrollTop - y) > 0.5) s.el.scrollTop = y; t.scroll = y / z; s.to = null; }
+  if (!laid) lay(); for (const g of got) if (!g.put) put(g); there();
   s.z = z; thumb(s); placeBoxes(s, z); overlay(s); page.classList.remove("blank");
   if (got.some((g) => g.f.image)) snapSoon(t);
   // Ahead: two screens the way it is going, one behind.

@@ -29,6 +29,7 @@ jobs:
           SHOTS=shots python3 tests/browse.py
           SHOTS=shots python3 tests/apps.py
           python3 tests/everyday.py
+          SHOTS=shots python3 tests/full.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -52,6 +53,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked
+      # Pages must not be able to write files or start programs.
+      - run: cargo test --release --locked sandbox
       - name: Open it, and take a picture of it with a website open
         shell: pwsh
         run: |

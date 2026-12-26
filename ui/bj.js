@@ -225,8 +225,10 @@ function histHTML(){const list=histCleared?[]:HX;
  ${DAYS.map((d,di)=>{const r=list.filter(x=>x.d===di);return r.length?`<div class="hday">${d}</div>`+r.map(x=>`<button class="hrow" data-hi="${HX.indexOf(x)}" data-s="${esc((x.t+' '+x.u).toLowerCase())}"><time>${esc(x.h)}</time>${ao(x.k,x.t)}<span class="tt">${esc(x.t)}</span><span class="u" style="--sc:${S[x.s].c}"><i></i>${esc(hostOf(x.u))}</span></button>`).join(''):''}).join('')||'<div class="none">No pages yet. Pages you visit show up here.</div>'}
  <div class="clr"><span>${clrAsk?'Clear every page? This cannot be undone.':'Mask, in Settings, keeps new pages out of it.'}</span><button data-hclr class="${clrAsk?'ok':''}">${clrAsk?'Yes, clear it':'Clear history'}</button></div>
  </div>`}
-/* Downloads: the engine has no downloads list yet */
-function dlHTML(){return`<h3>Downloads</h3><div class="sub">${SOON}</div><div class="body"></div>`}
+/* Downloads: files websites gave, newest first. They are in the Downloads folder. */
+const big=n=>n<1024?n+' bytes':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+let DLS=[];
+function dlHTML(){const l=DLS;return`<h3>Downloads</h3><div class="sub">${l.length?'Saved to your Downloads folder':'Files you download show up here.'}</div><div class="body">${l.map(d=>`<div class="dlrow" title="${esc(d.path)}"><b>${esc(d.name)}</b><span>${big(d.size)} · ${esc(d.host)}</span></div>`).join('')}</div>`}
 function openLib(v){libData();if(v)L.v=v;L.hov=-1;libDraw();$('lib').classList.remove('hide');$('hbApps').setAttribute('aria-expanded',L.v=='apps');$('hbBm').setAttribute('aria-expanded',L.v=='bm');$('menu').classList.add('hide')}
 function closeLib(){$('lib').classList.add('hide');$('hbApps').setAttribute('aria-expanded',false);$('hbBm').setAttribute('aria-expanded',false)}
 const libOpen=()=>!$('lib').classList.contains('hide');
@@ -297,7 +299,7 @@ function setBody(c){
  if(c=='shield')return[grp('SHIELD',[row('Block trackers','Stops sites following you around the web',sw('track')),row('Block ads','Blocks almost every ad, including in videos',sw('ads')),
    row('Mask','Hides your browser\'s name, takes tracking labels off links, and writes no history or memory while it is on',sw('disguise')),row('Always use secure connections','Upgrades sites to HTTPS',sw('https'))]),
   grp('PRIVATE NETWORK',[row('Hide where I am','Sends every website through the free Tor network, like a VPN. Pages are slower, and some sites turn Tor away. Jay\'s own answers and the radio still go direct',sw('vpn')),row('<span data-vpnsay>Private network</span>','While it connects, or if it fails, no page is opened the open way','')]),
-  grp('DATA',[row('Clear browsing data','The pages you visited, and what Jay remembers of them',`<button class="pill2" data-sopen="hist">Open History</button>`)])];
+  grp('DATA',[row('Clear browsing data','The pages you visited, what Jay remembers of them, and your sign-ins',`<button class="pill2" data-sopen="hist">Open History</button>`)])];
  if(c=='dl')return[grp('DOWNLOADS',[row('Save files to','Your Downloads folder',`<button class="pill2" disabled>Change</button>`),
    row('Check files with Shield','Stops files that look unsafe before they save',sw('dlshield'))])];
  if(c=='start')return[grp('WHEN BLUE JAY OPENS',[row('Open','What you see first',sg('startup',[['nt','New tab'],['last','Where I left off'],['canvas','Canvas']])),
@@ -345,7 +347,7 @@ const MI=[['Apps','apps','<svg width="14" viewBox="0 0 16 16" fill="currentColor
  ['Settings','set','<svg width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>','Ctrl ,']];
 for(const k of ['print','tr','read','pip'])delete MTI[k];
 const MTOOLS=`<div class="mz"><span>Zoom</span><button data-zm="-10" aria-label="Zoom out">−</button><b id="mzv">100%</b><button data-zm="10" aria-label="Zoom in">+</button><button data-zm="0" class="rs">Reset</button></div>`+Object.entries(MTI).map(([k,v])=>`<button role="menuitem" data-int="${k}"><span class="ic"><svg width="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${v[1]}</svg></span>${v[0]}<kbd>${{print:'Ctrl P',read:'Ctrl Alt R',share:'',shot:'Ctrl Shift S',tr:'',pip:''}[k]}</kbd></button>`).join('');
-const DEVI=[];MI.splice(0,MI.length,...MI.filter(m=>!['ob','err','pops','dl','ext','pw','find','priv'].includes(m[1])));
+const DEVI=[];MI.splice(0,MI.length,...MI.filter(m=>!['ob','err','pops','ext','pw','priv'].includes(m[1])));
 const WAYS=[['vpn','Private network','<path d="M8 1.8l5 2v3.7c0 3-2.1 5.6-5 6.5-2.9-.9-5-3.5-5-6.5V3.8z"/>'],['disguise','Mask','<path d="M2 6.5c2-2 10-2 12 0M3.5 6.5l1-3.5h7l1 3.5"/><circle cx="5" cy="10.5" r="2"/><circle cx="11" cy="10.5" r="2"/><path d="M7 10.5h2"/>']].map(([k,n,p])=>`<button data-way="${k}" role="menuitemcheckbox"><span class="ic"><svg width="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">${p}</svg></span>${n}<i class="sw"></i></button>`).join('');
 const waysDraw=()=>$('menu').querySelectorAll('[data-way]').forEach(b=>{const on=!!SP[b.dataset.way];b.setAttribute('aria-checked',on);b.querySelector('.sw').setAttribute('aria-checked',on)});
 $('menu').addEventListener('click',e=>{const b=e.target.closest('[data-way]');if(!b)return;e.stopImmediatePropagation();SP[b.dataset.way]=!SP[b.dataset.way];saveSP();waysDraw()},true);
@@ -400,18 +402,14 @@ $('si2').addEventListener('click',e=>{const b=e.target.closest('[data-perm]');if
  if(e.target.closest('[data-sset]')){$('si2').classList.add('hide');openSet('shield')}if(e.target.closest('[data-sclr]')){e.target.closest('[data-sclr]').textContent='Cleared'}});
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#si2,#lk'))$('si2').classList.add('hide')});
 /* find in page */
-let fM=[],fI=0;
-function fClear(){const t=cur();if(t&&t.el.querySelector('mark.fh'))paint(t);fM=[]}
-function fRun(){fClear();const q=$('fq').value.trim().toLowerCase(),t=cur();$('fn').textContent='';if(!q||!t)return;
- const w=document.createTreeWalker(t.el,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())if(!w.currentNode.parentNode.closest('.ag'))ns.push(w.currentNode);
- ns.forEach(n=>{const v=n.nodeValue,l=v.toLowerCase();let i=l.indexOf(q);if(i<0)return;const f=document.createDocumentFragment();let p=0;
-  while(i>=0){f.append(v.slice(p,i));const m=document.createElement('mark');m.className='fh';m.textContent=v.slice(i,i+q.length);f.append(m);fM.push(m);p=i+q.length;i=l.indexOf(q,p)}f.append(v.slice(p));n.replaceWith(f)});
- fI=0;fShow()}
-function fShow(){fM.forEach((m,i)=>m.classList.toggle('cur',i==fI));$('fn').textContent=fM.length?`${fI+1} of ${fM.length}`:'No matches'}
-function openFind(){if(st.lv!='tab')return;$('find').classList.remove('hide');$('fq').focus();$('fq').select();fRun()}
-function closeFind(){$('find').classList.add('hide');fClear();$('fn').textContent=''}
-$('fq').addEventListener('input',fRun);$('fq').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();if(fM.length){fI=(fI+(e.shiftKey?-1:1)+fM.length)%fM.length;fShow()}}if(e.key=='Escape')closeFind()});
-$('fx2').onclick=()=>{if(fM.length){fI=(fI+1)%fM.length;fShow()}};$('fp').onclick=()=>{if(fM.length){fI=(fI-1+fM.length)%fM.length;fShow()}};$('fc').onclick=closeFind;
+let fN=0,fI=0,fT=0;
+function fSay(){$('fn').textContent=!$('fq').value.trim()?'':fN?`${fI+1} of ${fN}`:'No matches'}
+function fRun(){clearTimeout(fT);const q=$('fq').value.trim();fT=setTimeout(async()=>{const n=await HOST.find(q);if($('fq').value.trim()!==q)return;fN=n||0;fI=0;if(fN)HOST.findShow(0);fSay()},q?120:0)}
+function fStep(by){if(!fN)return;fI=(fI+by+fN)%fN;HOST.findShow(fI);fSay()}
+async function openFind(){if(!await HOST.canFind()){toast('Open a website first');return}$('find').classList.remove('hide');$('fq').focus();$('fq').select();fRun()}
+function closeFind(){if($('find').classList.contains('hide'))return;$('find').classList.add('hide');clearTimeout(fT);fN=0;HOST.find('');$('fn').textContent=''}
+$('fq').addEventListener('input',fRun);$('fq').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();fStep(e.shiftKey?-1:1)}if(e.key=='Escape')closeFind()});
+$('fx2').onclick=()=>fStep(1);$('fp').onclick=()=>fStep(-1);$('fc').onclick=closeFind;
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#mbtn'))$('menu').classList.add('hide')});
 
 /* Jay texts you */
@@ -838,6 +836,7 @@ function zoomBy(d) {
 
 /* ---------- library: bookmarks, recent pages, downloads, extensions, apps ---------- */
 function libData() {
+  HOST.downloads().then((l) => { const was = DLS.length; DLS = Array.isArray(l) ? l : []; if (DLS.length !== was && libOpen() && L.v == "dl") libDraw(); });
   HOST.bmList().then((r) => {
     BMS = listOf(r, "items").filter((b) => b && typeof b.url == "string").map((b) => ({ f: 0, t: String(b.title || b.host || b.url), u: b.url, k: inkOf(b.host || b.url) }));
     if (libOpen() && L.v == "bm") libDraw(); starDraw();
@@ -965,7 +964,6 @@ setInterval(medPoll, 2000);
 function rdOpen() { HOST.reader(); }
 function trOpen() { toast(SOON); }
 function pipOpen() { toast(SOON); }
-function openFind() { toast(SOON); }
 function privOn() { toast(SOON); }
 function ssTake() {
   ssClose();

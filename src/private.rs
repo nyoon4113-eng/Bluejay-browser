@@ -8,6 +8,7 @@
 
 use arti_client::{TorClient, config::TorClientConfigBuilder};
 use prism_net::Route;
+use serde_json::{Value, json};
 use std::future::Future;
 use std::sync::{Mutex, MutexGuard};
 use std::time::Duration;
@@ -28,6 +29,29 @@ pub enum State {
     Starting(u8),
     On(String),
     Failed(String),
+}
+
+impl State {
+    pub fn json(&self) -> Value {
+        match self {
+            State::Off => json!({"is": "off"}),
+            State::Starting(done) => json!({"is": "starting", "more": done}),
+            State::On(at) => json!({"is": "on", "more": at}),
+            State::Failed(why) => json!({"is": "failed", "more": why}),
+        }
+    }
+}
+
+/// Takes over how far it is, in the program that runs pages: the network
+/// itself is kept by the window's, where its files are.
+pub fn told(v: &Value) {
+    let more = &v["more"];
+    *state() = match v["is"].as_str() {
+        Some("starting") => State::Starting(more.as_u64().unwrap_or(0) as u8),
+        Some("on") => State::On(more.as_str().unwrap_or("").to_owned()),
+        Some("failed") => State::Failed(more.as_str().unwrap_or("").to_owned()),
+        _ => State::Off,
+    };
 }
 
 static STATE: Mutex<State> = Mutex::new(State::Off);

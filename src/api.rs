@@ -3,8 +3,10 @@
 //! window, drawn by PRISM, so none of their code runs in it.
 
 use crate::draw::{Artist, Frame, Part};
+use crate::sandbox::Pages;
 use crate::tabs::{Job, OWN, Tabs};
 use include_dir::{Dir, include_dir};
+use prism_engine::Held;
 use prism_net::Url;
 use serde_json::{Value, json};
 use std::borrow::Cow;
@@ -27,7 +29,7 @@ pub struct Reply {
 }
 
 impl Reply {
-    fn new(kind: &'static str, body: impl Into<Cow<'static, [u8]>>) -> Reply {
+    pub fn new(kind: &'static str, body: impl Into<Cow<'static, [u8]>>) -> Reply {
         Reply {
             status: 200,
             kind,
@@ -36,21 +38,35 @@ impl Reply {
         }
     }
 
-    fn json(v: &Value) -> Reply {
+    pub fn json(v: &Value) -> Reply {
         Reply::new("application/json", v.to_string().into_bytes())
     }
 
-    fn fail(status: u16, why: &str) -> Reply {
+    pub fn fail(status: u16, why: &str) -> Reply {
         let mut r = Reply::new("text/plain", why.as_bytes().to_vec());
         r.status = status;
         r
     }
 }
 
+/// The window's side: its files, Jay and the private network. Everything
+/// about websites is asked of the program that runs pages.
 #[derive(Clone)]
-pub struct Api {
+pub struct Api(Side);
+
+#[derive(Clone)]
+enum Side {
+    Window(Pages),
+    Pages(Web),
+}
+
+/// The pages' side.
+#[derive(Clone)]
+struct Web {
     tabs: Tabs,
     artist: Artist,
+    /// Which program this is, counted by the window's side.
+    born: u32,
 }
 
 /// Where Blue Jay keeps its settings, bookmarks and history.
@@ -135,6 +151,16 @@ fn keep(name: &str, body: &[u8]) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
+/// Marks a file as one from the web, so Windows warns before it runs it.
+fn came_from_the_web(path: &std::path::Path) {
+    if cfg!(windows) {
+        let mut mark = path.as_os_str().to_owned();
+        mark.push(":Zone.Identifier");
+        // Some disks cannot keep such a mark.
+        let _ = std::fs::write(mark, "[ZoneTransfer]\r\nZoneId=3\r\n");
+    }
+}
+
 fn save(text: &[u8]) -> std::io::Result<()> {
     let dir = folder();
     std::fs::create_dir_all(&dir)?;
@@ -159,6 +185,23 @@ fn kind(path: &str) -> &'static str {
 
 impl Api {
     pub fn new() -> Api {
+        let pages = Pages::default();
+        // Before any page can be opened: whoever wants the private network
+        // must not be seen without it, not even once.
+        let kept = std::fs::read(folder().join("blue-jay.json")).unwrap_or_default();
+        let kept: Value = serde_json::from_slice(&kept).unwrap_or_default();
+        pages.keep("rules", &kept["settings"]);
+        let api = Api(Side::Window(pages.clone()));
+        // It starts while the opening plays.
+        std::thread::spawn({
+            let api = api.clone();
+            move || api.rules(&pages, &kept["settings"])
+        });
+        api
+    }
+
+    /// For the program that runs pages.
+    pub fn of_pages(born: u32) -> Api {
         let artist = Artist::start();
         // Get the graphics and the fonts ready while the opening plays. If
         // it does not work out, the first page finds out and says so.
@@ -170,12 +213,16 @@ impl Api {
             }
         });
         let tabs = Tabs::new();
-        // Before any page can be opened: whoever wants the private network
-        // must not be seen without it, not even once.
-        let kept = std::fs::read(folder().join("blue-jay.json")).unwrap_or_default();
-        let kept: Value = serde_json::from_slice(&kept).unwrap_or_default();
-        tabs.follow(&kept["settings"]);
-        Api { tabs, artist }
+        Api(Side::Pages(Web { tabs, artist, born }))
+    }
+
+    /// The person's settings, for how pages are fetched.
+    fn rules(&self, pages: &Pages, settings: &Value) {
+        pages.say("rules", settings);
+        if settings["vpn"].as_bool().unwrap_or(false) {
+            let pages = pages.clone();
+            crate::private::start(move || pages.say("way", &crate::private::now().json()));
+        }
     }
 
     /// Answers one request. `target` is its path and query.
@@ -187,11 +234,83 @@ impl Api {
             return file(url.path());
         };
         let query: HashMap<String, String> = url.query_pairs().into_owned().collect();
+        match &self.0 {
+            Side::Window(pages) => self.window(pages, call, &query, target, body),
+            Side::Pages(web) => web.answer(call, &query, body),
+        }
+    }
+
+    fn window(
+        &self,
+        pages: &Pages,
+        call: &str,
+        query: &HashMap<String, String>,
+        target: &str,
+        body: &[u8],
+    ) -> Reply {
+        let value = || serde_json::from_slice::<Value>(body).unwrap_or_default();
+        match call {
+            "file" => stored(query, body),
+            "save" => match keep(query.get("name").map_or("", String::as_str), body) {
+                Ok(path) => Reply::new("text/plain", path.display().to_string().into_bytes()),
+                Err(e) => Reply::fail(500, &format!("The file could not be saved: {e}")),
+            },
+            "warm" => {
+                std::thread::spawn(crate::jay::warm);
+                Reply::json(&Value::Null)
+            }
+            "store" if body.is_empty() => {
+                let text = std::fs::read(folder().join("blue-jay.json"));
+                Reply::new("application/json", text.unwrap_or_else(|_| b"{}".to_vec()))
+            }
+            "store" => match save(body) {
+                Ok(()) => Reply::json(&Value::Null),
+                Err(e) => Reply::fail(500, &e.to_string()),
+            },
+            "rules" => {
+                self.rules(pages, &value());
+                Reply::json(&Value::Null)
+            }
+            "size" => {
+                pages.say("size", &value());
+                Reply::json(&Value::Null)
+            }
+            // Only for the two programs to say to each other.
+            "way" | "bytes" => Reply::fail(404, "no such call"),
+            // A file a website gave, into the Downloads folder.
+            "keep" => {
+                let n = query.get("n").map_or("", String::as_str);
+                let file = pages.ask(&format!("/api/bytes?n={}", n.parse().unwrap_or(0_u32)), b"");
+                if file.status != 200 {
+                    return file;
+                }
+                match keep(query.get("name").map_or("", String::as_str), &file.body) {
+                    Ok(path) => {
+                        came_from_the_web(&path);
+                        Reply::new("text/plain", path.display().to_string().into_bytes())
+                    }
+                    Err(e) => Reply::fail(500, &format!("The file could not be saved: {e}")),
+                }
+            }
+            "jay" => {
+                let v = value();
+                let key = v["key"].as_str().unwrap_or("");
+                Reply::json(&crate::jay::ask(key, &v["messages"], &v["tools"]))
+            }
+            _ => pages.ask(target, body),
+        }
+    }
+}
+
+impl Web {
+    fn answer(&self, call: &str, query: &HashMap<String, String>, body: &[u8]) -> Reply {
         let number = |k: &str| query.get(k).and_then(|v| v.parse::<f32>().ok());
         match call {
             "news" => {
                 let count = query.get("count").and_then(|c| c.parse().ok());
-                Reply::json(&self.tabs.news(count.unwrap_or(0)))
+                let mut news = self.tabs.news(count.unwrap_or(0));
+                news["born"] = json!(self.born);
+                Reply::json(&news)
             }
             "frame" => {
                 let (Some(id), Some(w), Some(h)) = (number("tab"), number("w"), number("h")) else {
@@ -232,15 +351,14 @@ impl Api {
             }
             "icon" => self.icon(query.get("of").map_or("", String::as_str)),
             "preview" => self.preview(query.get("of").map_or("", String::as_str)),
-            "file" => stored(&query, body),
-            "save" => match keep(query.get("name").map_or("", String::as_str), body) {
-                Ok(path) => Reply::new("text/plain", path.display().to_string().into_bytes()),
-                Err(e) => Reply::fail(500, &format!("The file could not be saved: {e}")),
+            "bytes" => match self.tabs.file(number("n").unwrap_or(0.0) as u32) {
+                Some(bytes) => Reply::new("application/octet-stream", bytes),
+                None => Reply::fail(404, "no such file"),
             },
             // For Jay's apps: a picture or a calendar somebody gave the
             // address of, and free pictures to use.
-            "picture" => self.outside(&query, |r| r.mime.starts_with("image/")),
-            "calendar" => self.outside(&query, |r| {
+            "picture" => self.outside(query, |r| r.mime.starts_with("image/")),
+            "calendar" => self.outside(query, |r| {
                 String::from_utf8_lossy(&r.bytes).contains("BEGIN:VCALENDAR")
             }),
             "video" => {
@@ -266,18 +384,6 @@ impl Api {
                     None => Reply::json(&json!({"results": []})),
                 }
             }
-            "warm" => {
-                std::thread::spawn(crate::jay::warm);
-                Reply::json(&Value::Null)
-            }
-            "store" if body.is_empty() => {
-                let text = std::fs::read(folder().join("blue-jay.json"));
-                Reply::new("application/json", text.unwrap_or_else(|_| b"{}".to_vec()))
-            }
-            "store" => match save(body) {
-                Ok(()) => Reply::json(&Value::Null),
-                Err(e) => Reply::fail(500, &e.to_string()),
-            },
             _ => match serde_json::from_slice(body) {
                 Ok(v) => self.tell(call, &v),
                 Err(_) => Reply::fail(400, "not JSON"),
@@ -305,6 +411,17 @@ impl Api {
                 self.tabs.follow(v);
                 return Reply::json(&Value::Null);
             }
+            "way" => {
+                crate::private::told(v);
+                self.tabs.route();
+                return Reply::json(&Value::Null);
+            }
+            "find" => return Reply::json(&self.tabs.find(id, text("words"))),
+            // Out of every site, and what they kept here with it.
+            "forget" => {
+                self.tabs.net.sign_out();
+                return Reply::json(&Value::Null);
+            }
             "back" => Job::Back,
             "forward" => Job::Forward,
             "click" => {
@@ -312,13 +429,26 @@ impl Api {
                 Job::Click([n("x"), n("y")], n("scroll"), new)
             }
             "hover" => Job::Hover([n("x"), n("y")], n("scroll")),
+            "scroll" => Job::Scroll(n("y"), n("ratio").max(1.0)),
+            "key" => {
+                let on = |k: &str| v[k].as_bool().unwrap_or(false);
+                Job::Key {
+                    down: on("down"),
+                    node: v["node"].as_u64().map(|n| n as u32),
+                    key: text("key"),
+                    code: text("code"),
+                    held: Held {
+                        ctrl: on("ctrl"),
+                        shift: on("shift"),
+                        alt: on("alt"),
+                        meta: on("meta"),
+                    },
+                }
+            }
+            "choose" => Job::Choose(node, n("option") as usize),
             "type" => Job::Type(node, text("text")),
             "send" => Job::Send(node, text("text")),
             "look" => return Reply::json(&self.tabs.look(id).unwrap_or(Value::Null)),
-            "jay" => {
-                let (messages, tools) = (&v["messages"], &v["tools"]);
-                return Reply::json(&crate::jay::ask(&text("key"), messages, tools));
-            }
             "size" => {
                 let size = [n("w"), n("h")].map(|n| n.clamp(1.0, 16_384.0));
                 self.tabs.resize(size);

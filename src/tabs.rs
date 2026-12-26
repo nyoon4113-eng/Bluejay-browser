@@ -1,8 +1,8 @@
 //! The tabs: each page is a PRISM engine on its own thread, so a slow page
 //! never holds up another one or the window.
 
-use prism_engine::{Coming, Engine, Field, Parts};
-use prism_net::{Fetcher, Route, Rules, Url};
+use prism_engine::{Coming, Engine, Field, Held, Parts, Want};
+use prism_net::{Fetcher, Resource, Route, Rules, Url, Visit};
 use prism_paint::DisplayList;
 use prism_text::TextShaper;
 use serde_json::{Value, json};
@@ -15,13 +15,19 @@ use std::time::{Duration, Instant};
 const WORDS: usize = 6_000;
 const PRESSES: usize = 70;
 
+/// How many places find-in-page shows.
+const FOUND: usize = 1_000;
+
+/// A page may only send itself elsewhere again after this long.
+const LOOP: Duration = Duration::from_secs(2);
+
 /// The scheme of Blue Jay's own pages, like `bluejay://search?q=birds`. The
 /// window shows those itself; they are only kept here in the tab's history.
 pub const OWN: &str = "bluejay";
 
-/// The page a website is shown on by Blue Jay itself. YouTube is made of
-/// scripts and video PRISM does not know, so its videos play in YouTube's
-/// own player for other sites, on `bluejay://watch`.
+/// The page a website is shown on by Blue Jay itself. PRISM runs YouTube but
+/// does not play video, so its videos play in YouTube's own player for other
+/// sites, on `bluejay://watch`.
 fn own_page(url: &Url) -> Option<Url> {
     let host = url.host_str()?;
     let host = host.trim_start_matches("www.").trim_start_matches("m.");
@@ -32,11 +38,6 @@ fn own_page(url: &Url) -> Option<Url> {
         ("youtu.be", id) => id.to_owned(),
         ("youtube.com", "watch") => asked("v")?.into_owned(),
         ("youtube.com", "shorts" | "embed" | "live") => second.to_owned(),
-        ("youtube.com", "") => return Url::parse("bluejay://watch").ok(),
-        ("youtube.com", "results") => {
-            let words = asked("search_query")?;
-            return Url::parse_with_params("bluejay://watch", [("q", words)]).ok();
-        }
         _ => return None,
     };
     let plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
@@ -62,12 +63,26 @@ pub enum Job {
     /// `true` a link opens in a new tab.
     Click([f32; 2], f32, bool),
     Hover([f32; 2], f32),
+    /// The page is shown from this far down, at so many pixels to one.
+    Scroll(f32, f32),
+    /// A key went down (or up) in the page, or in a box on it.
+    Key {
+        down: bool,
+        node: Option<u32>,
+        key: String,
+        code: String,
+        held: Held,
+    },
+    /// An option of a `<select>`, by its number.
+    Choose(u32, usize),
     Type(u32, String),
     /// Enter in a text box, holding this text.
     Send(u32, String),
     Resize([f32; 2]),
     /// Says what is on the page, for Jay.
     Look(Sender<Value>),
+    /// Says where these words are on the page.
+    Find(String, Sender<Vec<Vec<[f32; 4]>>>),
 }
 
 /// What the window knows of a tab.
@@ -86,6 +101,11 @@ pub struct Tab {
     /// Where the page asks to be scrolled to, counted so the window can
     /// tell a new wish from an old one.
     jump: (u64, f32),
+    /// What the page says to the person, and the box it wants keys to go
+    /// to, counted the same way.
+    says: (u64, String),
+    copies: (u64, String),
+    focus: (u64, Option<u32>),
     /// Counts the pages opened, and the changes to what they show.
     pub page: u64,
     pub change: u64,
@@ -109,12 +129,13 @@ impl Tab {
 
     fn json(&self, id: u32) -> Value {
         let fields = self.fields.iter().map(|f| {
-            json!({"node": f.node, "rect": f.rect, "pad": f.pad, "kind": f.kind, "value": f.value, "hint": f.hint})
+            json!({"node": f.node, "rect": f.rect, "pad": f.pad, "kind": f.kind, "value": f.value, "hint": f.hint, "options": f.options, "chosen": f.chosen})
         });
         json!({
             "id": id, "url": self.url, "title": self.title, "loading": self.loading,
             "error": self.error, "back": self.back, "forward": self.forward,
             "hover": self.hover, "fields": fields.collect::<Vec<_>>(),
+            "says": self.says, "copies": self.copies, "focus": self.focus,
             "jumps": self.jump.0, "jump": self.jump.1, "page": self.page,
             "change": self.change, "height": self.list.size[1], "over": self.over(),
         })
@@ -128,6 +149,9 @@ struct Board {
     tabs: BTreeMap<u32, (Tab, Sender<Job>)>,
     /// Links to open in new tabs.
     links: Vec<String>,
+    /// Files that came where a page was asked for, until they are saved.
+    files: Vec<(u32, String, Resource)>,
+    filed: u32,
 }
 
 /// Every open tab. Copies share the same tabs.
@@ -155,14 +179,10 @@ impl Tabs {
         };
         *self.rules.lock().unwrap_or_else(|e| e.into_inner()) = (private, rules);
         self.route();
-        if private {
-            let tabs = self.clone();
-            crate::private::start(move || tabs.route());
-        }
     }
 
     /// Sets the fetcher to the rules, by the way that is open now.
-    fn route(&self) {
+    pub fn route(&self) {
         let (private, mut rules) = (self.rules.lock().unwrap_or_else(|e| e.into_inner())).clone();
         if private {
             rules.route = crate::private::route();
@@ -283,7 +303,26 @@ impl Tabs {
             .map_or_else(|e| e.into_inner().0, |w| w.0);
         let links = std::mem::take(&mut board.links);
         let tabs: Vec<Value> = board.tabs.iter().map(|(&id, t)| t.0.json(id)).collect();
-        json!({"count": board.count, "tabs": tabs, "links": links, "shield": self.shield()})
+        let files = board.files.iter().map(|(n, name, file)| {
+            json!({"n": n, "name": name, "size": file.bytes.len(), "from": file.url.as_str()})
+        });
+        let files: Vec<Value> = files.collect();
+        json!({"count": board.count, "tabs": tabs, "links": links, "files": files, "shield": self.shield()})
+    }
+
+    /// Hands over a file for saving, once.
+    pub fn file(&self, n: u32) -> Option<Vec<u8>> {
+        let mut board = self.lock();
+        let at = board.files.iter().position(|f| f.0 == n)?;
+        Some(board.files.remove(at).2.bytes)
+    }
+
+    /// Where words show on a tab's page: the boxes of each place.
+    pub fn find(&self, id: u32, words: String) -> Value {
+        let (tx, rx) = channel();
+        self.send(id, Job::Find(words, tx));
+        let found = rx.recv_timeout(Duration::from_secs(10));
+        found.map_or(Value::Null, |f| json!(f))
     }
 }
 
@@ -347,7 +386,7 @@ struct Runner<'a> {
     id: u32,
     engine: Engine,
     /// The pages before and after the open one.
-    history: Vec<Url>,
+    history: Vec<Visit>,
     at: usize,
     opened: Instant,
     /// Its pictures that are still on their way.
@@ -356,6 +395,10 @@ struct Runner<'a> {
     waiting: bool,
     /// When the page was last drawn anew, and how long that took.
     shown: (Instant, Duration),
+    /// How often the page wrote itself another address since it opened.
+    moves: usize,
+    /// The next page takes the place of this one.
+    replacing: bool,
 }
 
 fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
@@ -370,6 +413,8 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
         coming: None,
         waiting: false,
         shown: (Instant::now(), Duration::ZERO),
+        moves: 0,
+        replacing: false,
     };
     loop {
         // Sleep until told something, until a timer of the page is due, or
@@ -379,7 +424,10 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
             Duration::from_secs_f64(wait)
         });
         let moment = r.coming.is_some().then_some(Duration::from_millis(12));
-        let first = match due.into_iter().chain(moment).min() {
+        // A change that is held back a little (see `rest`) must still show.
+        let held = r.engine.is_open() && r.engine.changed();
+        let held = held.then(|| r.rest().max(Duration::from_millis(1)));
+        let first = match due.into_iter().chain(moment).chain(held).min() {
             Some(wait) => rx.recv_timeout(wait),
             None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
@@ -391,11 +439,13 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
                 let size = last(|j| matches!(j, Job::Resize(_)));
                 let hover = last(|j| matches!(j, Job::Hover(..)));
                 let open = last(|j| matches!(j, Job::Open(_)));
+                let scroll = last(|j| matches!(j, Job::Scroll(..)));
                 for (i, job) in jobs.drain(..).enumerate() {
                     let stale = match job {
                         Job::Resize(_) => size != Some(i),
                         Job::Hover(..) => hover != Some(i),
                         Job::Open(_) => open != Some(i),
+                        Job::Scroll(..) => scroll != Some(i),
                         _ => false,
                     };
                     if !stale {
@@ -403,18 +453,22 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
                     }
                 }
             }
-            Err(RecvTimeoutError::Timeout) => {
-                let now = r.clock();
-                if r.engine.next_tick().is_some_and(|due| due <= now) {
-                    r.engine.tick(now);
-                }
-                r.pictures();
-            }
+            Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
+        let now = r.clock();
+        if r.engine.next_tick().is_some_and(|due| due <= now) {
+            r.engine.tick(now);
+        }
+        r.wants();
+        r.pictures();
         r.engine.take_console();
-        if r.engine.is_open() && r.engine.changed() {
+        if r.engine.is_open() && r.engine.changed() && r.rest().is_zero() {
             r.show();
+            // It may show pictures it did not before.
+            if r.coming.is_none() {
+                r.coming = r.engine.fetch_pictures(&tabs.net);
+            }
         }
     }
 }
@@ -435,27 +489,33 @@ impl Runner<'_> {
 
     fn job(&mut self, job: Job) {
         match job {
-            Job::Open(url) => self.go(url),
+            Job::Open(url) => self.go(url.into()),
             Job::Reload if !self.history.is_empty() => {
-                self.tabs.net.forget(&self.history[self.at]);
+                self.tabs.net.forget(&self.history[self.at].url);
                 self.open();
             }
-            Job::Back if self.at > 0 => {
-                self.at -= 1;
-                self.open();
-            }
-            Job::Forward if self.at + 1 < self.history.len() => {
-                self.at += 1;
-                self.open();
-            }
-            Job::Reload | Job::Back | Job::Forward => {}
+            Job::Reload => {}
+            Job::Back => self.step(-1),
+            Job::Forward => self.step(1),
             Job::Click([x, y], scroll, new) => {
                 let link = self.engine.click(x, y, scroll);
                 if let Some(url) = link.and_then(|l| self.engine.resolve(&l)) {
                     self.follow(url, new);
                 }
             }
+            Job::Scroll(y, ratio) => self.engine.scrolled(y, ratio),
+            Job::Key {
+                down,
+                node,
+                key,
+                code,
+                held,
+            } => {
+                self.engine.key(down, node, &key, &code, held);
+            }
+            Job::Choose(node, option) => self.engine.choose(node, option),
             Job::Hover([x, y], scroll) => {
+                self.engine.hover(x, y - scroll, scroll);
                 let link = self.engine.link_at(x, y, scroll);
                 let link = link.and_then(|l| self.engine.resolve(&l));
                 let link = link.map_or(String::new(), String::from);
@@ -472,6 +532,9 @@ impl Runner<'_> {
                 }
             }
             Job::Resize(size) => self.engine.resize(size),
+            Job::Find(words, to) => {
+                let _ = to.send(self.engine.find(&words, FOUND));
+            }
             Job::Look(to) => {
                 let look = self.look();
                 // Whoever asked may have stopped waiting.
@@ -511,19 +574,103 @@ impl Runner<'_> {
             here.set_fragment(Some(part));
             if here == url {
                 if let Some(y) = self.engine.part_at(part) {
-                    self.tell(|t| t.jump = (t.jump.0 + 1, y));
+                    self.jump(y);
                 }
                 return;
             }
         }
-        self.go(url);
+        let from = self.engine.url();
+        let form = self.engine.take_form();
+        self.go(Visit { url, form, from });
+    }
+
+    fn jump(&mut self, y: f32) {
+        self.engine.scrolled(y, 1.0);
+        self.tell(|t| t.jump = (t.jump.0 + 1, y));
+    }
+
+    /// So many pages back, or on.
+    fn step(&mut self, steps: isize) {
+        // Pages made of scripts keep steps of their own.
+        let within = match steps {
+            -1 => self.moves > 0,
+            _ => true,
+        };
+        if within && self.engine.step(steps as i32) {
+            self.moves = self.moves.saturating_add_signed(steps);
+            return;
+        }
+        let to = self.at.checked_add_signed(steps);
+        if let Some(to) = to.filter(|&to| to < self.history.len()) {
+            self.at = to;
+            self.open();
+        }
+    }
+
+    /// Does what the page's scripts asked for.
+    fn wants(&mut self) {
+        for want in self.engine.take_wants() {
+            match want {
+                Want::Go(ref to) | Want::Replace(ref to) => {
+                    let again = self.engine.url().is_some_and(|u| u.as_str() == to);
+                    if again && self.opened.elapsed() < LOOP {
+                        continue;
+                    }
+                    if let Ok(url) = Url::parse(to) {
+                        self.replacing = matches!(want, Want::Replace(_));
+                        self.follow(url, false);
+                        self.replacing = false;
+                    }
+                }
+                Want::Open(to) => self.tabs.change(|b| b.links.push(to)),
+                // One that reloads itself at once would never stop.
+                Want::Reload if self.opened.elapsed() > LOOP => self.job(Job::Reload),
+                Want::Reload => {}
+                Want::Back(n) => self.step(n as isize),
+                Want::Scroll(y) => self.tell(|t| t.jump = (t.jump.0 + 1, y)),
+                Want::Say(text) => {
+                    let text = text.chars().take(300).collect();
+                    self.tell(|t| t.says = (t.says.0 + 1, text));
+                }
+                Want::Copy(text) => self.tell(|t| t.copies = (t.copies.0 + 1, text)),
+                Want::Focus(node) => self.tell(|t| t.focus = (t.focus.0 + 1, node)),
+                Want::Moved(pushed) => self.renamed(pushed),
+            }
+        }
+    }
+
+    /// The page has another address now, though it is the same page.
+    fn renamed(&mut self, pushed: bool) {
+        let Some(url) = self.engine.url() else { return };
+        // A video pressed on YouTube: its player is a page of Blue Jay's.
+        if own_page(&url).is_some() {
+            return self.go(url.into());
+        }
+        self.moves += usize::from(pushed);
+        self.history[self.at] = url.clone().into();
+        let (title, back) = (self.engine.title(), self.at > 0 || self.moves > 0);
+        self.tell(|t| {
+            t.url = url.into();
+            t.title = title.unwrap_or(std::mem::take(&mut t.title));
+            t.back = back;
+        });
+    }
+
+    /// How long to wait before the page is drawn anew: one that changes all
+    /// the time should not keep the computer busy with nothing else.
+    fn rest(&self) -> Duration {
+        let rest = (self.shown.1 * 2).clamp(Duration::from_millis(14), Duration::from_millis(400));
+        rest.saturating_sub(self.shown.0.elapsed())
     }
 
     /// Opens a page after this one.
-    fn go(&mut self, url: Url) {
-        let url = own_page(&url).unwrap_or(url);
-        self.history.truncate(self.at + 1);
-        self.history.push(url);
+    fn go(&mut self, mut visit: Visit) {
+        if let Some(own) = own_page(&visit.url) {
+            visit = own.into();
+        }
+        self.history
+            .truncate(self.at + usize::from(!self.replacing));
+        self.history.push(visit);
         self.at = self.history.len() - 1;
         self.open();
     }
@@ -532,7 +679,9 @@ impl Runner<'_> {
     fn open(&mut self) {
         // Of the page before, nothing more is needed.
         self.coming = None;
-        let url = self.history[self.at].clone();
+        self.moves = 0;
+        let visit = self.history[self.at].clone();
+        let url = visit.url.clone();
         let (back, forward) = (self.at > 0, self.at + 1 < self.history.len());
         self.tell(|t| {
             t.url = url.to_string();
@@ -562,22 +711,53 @@ impl Runner<'_> {
             return;
         }
         let net = self.tabs.net.clone();
-        let opened = self.engine.open(&net, &url);
-        self.opened = Instant::now();
-        if let Err(e) = opened {
-            self.engine.load("");
-            self.tell(|t| {
-                t.loading = false;
-                t.title = url.host_str().unwrap_or("").to_owned();
-                t.error = e;
-            });
-            return;
+        let early = match net.visit(&visit) {
+            Ok(file) if !Engine::can_show(&file) => return self.save(file),
+            Ok(page) => {
+                self.opened = Instant::now();
+                // The page as it was sent is there to read while its
+                // scripts come and run.
+                let early = self.engine.begin(&net, &page);
+                if early {
+                    self.arrived(&url);
+                    self.show();
+                    self.coming = self.engine.fetch_pictures(&net);
+                }
+                self.engine.finish();
+                early
+            }
+            Err(e) => {
+                self.engine.load("");
+                self.tell(|t| {
+                    t.loading = false;
+                    t.title = url.host_str().unwrap_or("").to_owned();
+                    t.error = e;
+                });
+                return;
+            }
+        };
+        if !early {
+            self.arrived(&url);
         }
+        self.show();
+        // Those that are on their way go on; the rest is asked for then.
+        if self.coming.is_none() {
+            self.coming = self.engine.fetch_pictures(&net);
+        }
+        if self.coming.is_none() {
+            self.tell(|t| t.loading = false);
+        }
+    }
+
+    /// Tells of the page that opened, asked for at `url`.
+    fn arrived(&mut self, url: &Url) {
         // Where it ended up, if it was sent on.
-        let url = self.engine.url().unwrap_or(url);
+        let url = self.engine.url().unwrap_or_else(|| url.clone());
         let title = self.engine.title().unwrap_or_else(|| url.to_string());
         let part = url.fragment().and_then(|p| self.engine.part_at(p));
-        self.history[self.at] = url.clone();
+        self.engine.scrolled(part.unwrap_or(0.0), 1.0);
+        // A form is not sent again by going back to where it led.
+        self.history[self.at] = url.clone().into();
         self.tell(|t| {
             t.url = url.into();
             t.title = title;
@@ -585,11 +765,37 @@ impl Runner<'_> {
             t.page += 1;
             t.jump = (t.jump.0 + 1, part.unwrap_or(0.0));
         });
-        self.show();
-        self.coming = self.engine.fetch_pictures(&net);
-        if self.coming.is_none() {
-            self.tell(|t| t.loading = false);
+    }
+
+    /// A file came, and not a page: it is for saving, and the page before it
+    /// stays.
+    fn save(&mut self, file: Resource) {
+        let last = file.url.path_segments().and_then(|mut p| p.next_back());
+        let name = file.save_as.clone().filter(|n| !n.is_empty());
+        let name = name.unwrap_or_else(|| last.unwrap_or("").to_owned());
+        self.tabs.change(|b| {
+            b.filed += 1;
+            b.files.push((b.filed, name, file));
+        });
+        if self.history.len() > 1 && self.engine.is_open() {
+            self.history.remove(self.at);
+            self.at = self.at.saturating_sub(1).min(self.history.len() - 1);
+            let url = self.history[self.at].url.to_string();
+            let (back, forward) = (self.at > 0, self.at + 1 < self.history.len());
+            self.tell(|t| {
+                t.url = url;
+                t.loading = false;
+                (t.back, t.forward) = (back, forward);
+            });
+            self.coming = self.engine.fetch_pictures(&self.tabs.net.clone());
+            return;
         }
+        self.engine.load("");
+        self.tell(|t| {
+            t.loading = false;
+            t.title = "Download".into();
+            t.error = "This was a file, so Blue Jay saved it to your Downloads folder.".into();
+        });
     }
 
     /// Puts the pictures that came into the page. It is drawn anew when all
@@ -620,8 +826,10 @@ impl Runner<'_> {
         self.waiting = false;
         let list = Arc::new(self.engine.frame());
         let fields = self.engine.fields();
+        let title = self.engine.title();
         self.tell(|t| {
             t.list = list;
+            t.title = title.unwrap_or(std::mem::take(&mut t.title));
             t.fields = fields;
             t.change += 1;
         });
@@ -646,11 +854,11 @@ mod tests {
         }
         let later = at("https://youtu.be/dQw4w9WgXcQ?t=42s");
         assert_eq!(later.as_deref(), Some("bluejay://watch?v=dQw4w9WgXcQ&t=42"));
-        let found = at("https://www.youtube.com/results?search_query=blue+jays");
-        assert_eq!(found.as_deref(), Some("bluejay://watch?q=blue+jays"));
         for other in [
             "https://www.youtube.com/watch?v=<script>x",
             "https://www.youtube.com/about",
+            "https://www.youtube.com/",
+            "https://www.youtube.com/results?search_query=blue+jays",
             "https://a.org/watch?v=dQw4w9WgXcQ",
         ] {
             assert_eq!(at(other), None, "{other}");

@@ -97,12 +97,52 @@ async function listen() {
   for (let count = 0; ;) {
     const news = await ask("news?count=" + count);
     if (!news) { await new Promise((r) => setTimeout(r, 500)); continue; }
-    count = news.count;
+    count = news.count; if (news.born !== born) reborn(news.born); for (const f of news.files) got(f);
     shielded(news.shield); for (const n of news.tabs) heard(n);
     for (const url of news.links) { const t = newTab(url); t.behind = true; }
     push();
   }
 }
+/* The program that runs pages stopped and is a new one now, with no pages in it: the one in front says so, the others
+   open again when they are chosen. */
+let born = 0;
+function reborn(n) {
+  const first = !born; born = n; if (first) return;
+  taken.clear();
+  for (const t of tabs) { if (!t.url || t.asleep) continue; t.page = t.change = -1; t.loading = false; if (t.id === active) t.error = "This page stopped working. Reload to open it again."; else { t.asleep = true; t.jump = t.scroll; dropSheet(t); } }
+  show();
+}
+/* A file a website gave goes into the Downloads folder. */
+const taken = new Set();
+async function got(f) {
+  if (taken.has(f.n)) return; taken.add(f.n);
+  const r = await fetch("/api/keep?" + new URLSearchParams({ n: f.n, name: f.name }), { method: "POST" }), path = await r.text();
+  if (!r.ok) { toast(path); return; }
+  const name = path.split(/[\\/]/).pop(); (store.downloads ||= []).unshift({ name, path, size: f.size, host: hostOf(f.from), at: Date.now() }); store.downloads.length = Math.min(store.downloads.length, 200); keep();
+  toast(`Saved “${name}” to your Downloads folder`);
+}
+/* Words on the page: every place they are at gets a mark, and one of them is the one looked at. */
+let looked = { words: "", places: [], at: 0 };
+async function find(words) {
+  const t = tab(); looked = { words, places: [], at: 0, tab: t?.id, change: t?.change };
+  const mine = looked; if (words && canFind()) mine.places = (await ask("find", { tab: t.id, words })) || [];
+  if (mine === looked) marks(); return mine.places.length;
+}
+const canFind = () => { const t = tab(); return !!(t && t.url && !isOwn(t.url) && !t.error); };
+function marks() {
+  document.querySelectorAll("#bj-page .finds").forEach((e) => e.remove());
+  const s = shown, z = zoom(); if (!s || s.t.id !== looked.tab || !looked.places.length) return;
+  const on = document.createElement("div"); on.className = "finds";
+  const joined = (boxes) => boxes.reduce((l, [x, y, w, h]) => { const p = l.at(-1); if (p && Math.abs(p[1] - y) < 2 && x >= p[0] && x - p[0] - p[2] < h) p[2] = x + w - p[0]; else l.push([x, y, w, h]); return l; }, []);
+  looked.places.forEach((boxes, i) => { for (const [x, y, w, h] of joined(boxes)) { const m = document.createElement("i"); m.style.cssText = `left:${x * z}px;top:${y * z}px;width:${w * z}px;height:${h * z}px`; if (i === looked.at) m.className = "at"; on.append(m); } });
+  s.long.append(on);
+}
+function findShow(i) {
+  looked.at = i; marks(); const s = shown, b = looked.places[i]?.[0]; if (!s || !b) return;
+  const y = b[1] * zoom(), top = s.el.scrollTop, high = s.el.clientHeight; if (y < top + 60 || y > top + high - 80) s.el.scrollTo({ top: Math.max(0, y - high / 3), behavior: still ? "auto" : "smooth" });
+}
+/* The page changed under the marks: look again, but stay at the same place. */
+const findAgain = later(async () => { const { words, at } = looked; if (words && (await find(words))) { looked.at = Math.min(at, looked.places.length - 1); marks(); } }, 500);
 /* The private network: a shield by the address, and a word when it changes. */
 let shield = { private: "off", barred: 0 };
 function shielded(s) {
@@ -126,9 +166,13 @@ function heard(n) {
   if (n.page !== was.page) { t.icon = ""; if (!own) iconOf(t); if (!n.error && !own) remember(t); }
   if (was.loading && !n.loading && !n.error && !own && !settings().disguise) jay.remember(t);
   if (n.jumps !== was.jumps) { t.jump = n.jump; if (t.sheet) t.sheet.to = n.jump; }
+  if (n.says[0] !== (t.said || 0)) { t.said = n.says[0]; if (t.id === active) toast(n.says[1]); }
+  if (n.copies[0] !== (t.copied || 0)) { t.copied = n.copies[0]; if (t.id === active) navigator.clipboard.writeText(n.copies[1]).catch(() => {}); }
+  if (n.focus[0] !== (t.focused || 0)) { t.focused = n.focus[0]; t.wantsFocus = t.id === active ? n.focus[1] : null; if (t.sheet) placeBoxes(t.sheet, zoom()); }
   if (t.id !== active) { if (!n.loading && (was.loading || n.change !== was.change)) snapSoon(t); return; }
   page.classList.toggle("loading", n.loading);
   if (n.error !== was.error || n.page !== was.page) show();
+  if (looked.words && n.change !== was.change) findAgain();
   if (n.change !== was.change || n.jumps !== was.jumps || n.loading !== was.loading) wake();
   const s = t.sheet; if (s) s.el.style.cursor = n.hover ? "pointer" : ""; under.textContent = n.hover || ""; under.classList.toggle("on", !!n.hover);
 }
@@ -202,6 +246,11 @@ function why(e) {
    for nothing. What stays put or moves on the page (a fixed bar, an animation) is one more picture over them. */
 const STRIP = 512, KEEP = 8;                 // pixels in a strip; sheets kept at hand
 const dots = () => devicePixelRatio || 1;
+/* The page's own scripts hear where it is, for lists that go on as one scrolls. */
+let toldAt = 0, tellLater = 0;
+function told(t) { const tell = () => { toldAt = performance.now(); ask("scroll", { tab: t.id, y: t.scroll, ratio: dots() * zoom() }); }; clearTimeout(tellLater); if (performance.now() - toldAt > 90) tell(); else tellLater = setTimeout(tell, 95); }
+/* And the keys, but never what is typed in a password box. */
+function keyed(t, e, node) { ask("key", { tab: t.id, down: e.type === "keydown", node, key: e.key, code: e.code, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey }); }
 let shown = null;                            // the sheet in front
 function sheetOf(t) {
   if (t.sheet) return t.sheet;
@@ -210,7 +259,7 @@ function sheetOf(t) {
   const long = el.firstChild, s = t.sheet = { t, el, long, over: el.querySelector("canvas"), boxes: el.querySelector(".boxes"), strips: new Map(), look: "", to: t.jump ?? t.scroll ?? null, dir: 1, busy: false, again: false, used: 0 };
   el.addEventListener("scroll", () => {
     thumb(s, true); const y = el.scrollTop / zoom(); if (y === t.scroll) return;
-    s.dir = y > t.scroll ? 1 : -1; t.scroll = y; paint(s); if (t.over === "both" || t.over === "scrolls") overlay(s);
+    s.dir = y > t.scroll ? 1 : -1; t.scroll = y; told(t); paint(s); if (t.over === "both" || t.over === "scrolls") overlay(s);
     snapSoon(t);
   }, { passive: true });
   el.addEventListener("click", (e) => { if (onPage(e)) { el.focus({ preventScroll: true }); ask("click", { ...spot(e), new: e.ctrlKey || e.metaKey }); } });
@@ -218,6 +267,7 @@ function sheetOf(t) {
   el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
   let moved = 0;
   el.addEventListener("mousemove", (e) => { const n = performance.now(); if (n - moved > 60 && onPage(e)) { moved = n; ask("hover", spot(e)); } });
+  for (const k of ["keydown", "keyup"]) el.addEventListener(k, (e) => { if (e.target === el) keyed(t, e); });
   el.addEventListener("contextmenu", (e) => { if (onPage(e)) e.preventDefault(); });
   s.thumb = document.createElement("i"); s.thumb.className = "thumb"; el.after(s.thumb);
   sheets.append(el, s.thumb); grip(s); return s;
@@ -385,14 +435,18 @@ function placeBoxes(s, z) {
   for (const f of t.fields || []) {
     const k = [t.id, t.page, f.node].join(), y = f.rect[1] * z; let e = have.get(k); used.add(k);
     if (!e) {
-      const area = f.kind === "textarea"; e = document.createElement(area ? "textarea" : "input");
-      if (!area) e.type = f.kind === "password" ? "password" : "text";
+      const area = f.kind === "textarea", list = f.kind === "select"; e = document.createElement(area ? "textarea" : list ? "select" : "input");
+      if (list) { e.className = "list"; e.addEventListener("change", () => ask("choose", { tab: t.id, node: f.node, option: e.selectedIndex })); }
+      else if (!area) e.type = f.kind === "password" ? "password" : "text";
+      if (f.kind !== "password") for (const k of ["keydown", "keyup"]) e.addEventListener(k, (ev) => keyed(t, ev, f.node));
       e.dataset.k = k; e.autocomplete = "off"; e.spellcheck = false; e.placeholder = f.hint; e.value = f.value; e.setAttribute("aria-label", f.hint || "Text box");
       const tell = later(() => ask("type", { tab: t.id, node: f.node, text: e.value }), 120);
       e.addEventListener("input", tell);
       e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !area) { ev.preventDefault(); ask("send", { tab: t.id, node: f.node, text: e.value }); } });
       boxes.append(e);
-    } else if (document.activeElement !== e && e.value !== f.value) e.value = f.value;
+    } else if (f.kind !== "select" && document.activeElement !== e && e.value !== f.value) e.value = f.value;
+    if (f.kind === "select") { const say = f.options.join("\n"); if (e.dataset.o !== say) { e.dataset.o = say; e.replaceChildren(...f.options.map((o) => new Option(o))); } if (document.activeElement !== e) e.selectedIndex = f.chosen; }
+    if (t.wantsFocus === f.node) { t.wantsFocus = null; e.focus({ preventScroll: true }); }
     const [x, , w, h] = f.rect;
     Object.assign(e.style, { left: x * z + "px", top: y + "px", width: w * z + "px", height: h * z + "px", paddingLeft: Math.max(f.pad[0], 3) * z + "px", paddingRight: Math.max(f.pad[1], 3) * z + "px", fontSize: Math.min(16, Math.max(11, h * 0.5)) * z + "px" });
     // Light words on a dark box, dark ones on a light box.
@@ -527,10 +581,11 @@ const calls = {
   bmList: () => ({ items: bookmarks(), current: null }),
   bmHas: (u) => ({ can: /^https?:/.test(u || ""), on: bookmarks().some((b) => b.url === u) }),
   bmAdd: () => { const t = tab(); if (!t || !t.url || isOwn(t.url)) return { error: "Open a website first" }; bookmarks().unshift({ url: t.url, title: t.title, host: hostOf(t.url) }); keep(); return { ok: true }; },
-  clearHistory: () => { store.history = []; store.memory = []; keep(); return { ok: true }; },
+  clearHistory: () => { store.history = []; store.memory = []; keep(); ask("forget", {}); return { ok: true }; },
   bmRemove: (u) => { store.bookmarks = bookmarks().filter((b) => b.url !== u); keep(); return { ok: true }; },
   barData: () => ({ top: [], recent: (store.history || []).slice(0, 40), archived: [], shot: null }),
   deviceInfo: () => ({ memGB: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, mode: "auto", detected: "balanced", tier: "balanced" }),
+  find, findShow, canFind, downloads: () => store.downloads || [],
   extList: () => [], welcomeCloudStatus: () => ({ exists: false }),
   mediaNow: () => (station ? { id: 1, title: station, artist: "Beats · Chill focus radio", playing: !radio.paused } : null),
   mediaCmd: () => { if (radio.paused) radio.play().catch(() => {}); else radio.pause(); },

@@ -126,7 +126,7 @@ def main():
             pg.evaluate("__bj.go('tab', __bj.tabs()[0])"); pg.wait_for_timeout(1800)
             pg.click("#bj-tools .m"); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / "menu.png"))
             check("the menu opens over the page", pg.locator("#menu").is_visible()); pg.keyboard.press("Escape")
-            pg.wait_for_timeout(1500); pg.evaluate("u => bjHost.newTab(u)", home + "slow")
+            pg.wait_for_timeout(3200); pg.evaluate("u => bjHost.newTab(u)", home + "slow")
             check("the preview is the site's own picture at once", until(lambda: pg.locator("#ppic img").count() == 1 and pg.evaluate("bjHost.tab().site") == pg.locator("#ppic img").get_attribute("src"), 6) and pg.evaluate("bjHost.tab().loading"))
             check("and then the page itself", until(lambda: pg.evaluate("!!bjHost.tab().pic") and pg.locator("#ppic img").get_attribute("src") == pg.evaluate("bjHost.tab().pic")))
             pg.keyboard.press("Control+t"); pg.wait_for_timeout(300); pg.evaluate("bjHost.load(bjHost.tab(), 'http://127.0.0.1:9/')")

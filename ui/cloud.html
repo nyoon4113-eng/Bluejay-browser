@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Drive</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:hidden}
+.app{display:grid;grid-template-columns:248px 1fr;height:100vh}
+/* rail */
+.rail{display:flex;flex-direction:column;gap:2px;padding:16px 12px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,var(--bg));overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 6px 14px}
+.brand .mk{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--ink);color:var(--bg)}
+.brand .mk svg{width:18px;height:18px}
+.brand b{font:400 19px var(--f-d);letter-spacing:-.02em;display:block;line-height:1.1}
+.brand small{font-size:11px;color:var(--mute);display:flex;align-items:center;gap:4px}
+.brand small svg{width:11px;height:11px;color:var(--ok)}
+.brand .ib{margin-left:auto}
+.newbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:42px;margin:0 2px 12px;border-radius:14px;background:var(--c);color:var(--c-ink);font-weight:600;font-size:13.5px;transition:transform .15s var(--spring),filter .15s}
+.newbtn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.newbtn:active{transform:scale(.97)}
+.nav{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;font-size:13px;color:var(--ink-2);width:100%;text-align:left;transition:background .15s,color .15s}
+.nav:hover{background:var(--card-2);color:var(--ink)}
+.nav.on{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--ink);font-weight:500}
+.nav.on svg{color:var(--c)}
+.nav em{margin-left:auto;font-style:normal;font-size:11px;color:var(--mute);font-family:var(--f-m)}
+.nav i.dot{width:9px;height:9px;border-radius:6px;flex:none;margin:0 4px}
+.sec{font-size:10.5px;font-weight:600;color:var(--mute);padding:14px 10px 6px;display:flex;align-items:center}
+.sec button{margin-left:auto;font-size:11px;color:var(--c);text-transform:none;letter-spacing:0;font-weight:500}
+.foot{margin-top:auto;padding-top:14px;display:grid;gap:10px}
+.meter{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.meter .bar{height:6px;border-radius:10px;background:var(--card-2);overflow:hidden;margin:8px 0 6px}
+.meter .bar i{display:block;height:100%;border-radius:10px;background:var(--c);transition:width .6s var(--out)}
+.meter b{font-size:12.5px;font-weight:500}
+.meter small{font-size:11.5px;color:var(--mute)}
+.syncrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);padding:0 4px}
+.syncrow svg{width:15px;height:15px}
+.syncrow button{margin-left:auto;color:var(--c);font-size:12px}
+/* main */
+.main{display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:14px 28px;border-bottom:1px solid var(--line)}
+.sbox{flex:1;max-width:560px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;background:var(--card);border:1px solid var(--line-2);transition:border-color .15s,box-shadow .15s}
+.sbox:focus-within{border-color:var(--c);box-shadow:none}
+.sbox input{flex:1;border:0;background:none;outline:0;font-size:13.5px}
+.sbox svg{color:var(--mute)}
+.sbox kbd{font:500 10.5px var(--f-m);color:var(--mute);padding:2px 6px;border-radius:6px;border:1px solid var(--line-2)}
+.top .sp{flex:1}
+.scroll{flex:1;overflow:auto;padding:26px 28px 60px}
+.hello{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.hello h1{font:400 32px/1.1 var(--f-d);letter-spacing:-.025em}
+.hello p{color:var(--mute);font-size:13px;margin-top:4px;display:flex;align-items:center;gap:6px}
+.hello p svg{width:14px;height:14px;color:var(--ok)}
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:28px}
+.qc{position:relative;height:104px;border-radius:14px;padding:14px 16px;text-align:left;overflow:hidden;color:var(--ink);background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:flex-end;transition:transform .25s var(--spring),border-color .2s}
+.qc:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.qc:active{transform:scale(.98)}
+.qc b{font-size:14.5px;font-weight:600;position:relative}
+.qc small{font-size:12px;color:var(--mute);position:relative}
+.qc svg.big{position:absolute;left:16px;top:14px;width:22px;height:22px;color:var(--qc)}
+.qc::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--qc)}
+.qc.r{--qc:#c9a227}.qc.d{--qc:#5b8cff}.qc.s{--qc:#ff7a59}.qc.m{--qc:var(--c)}.qc.u{--qc:#3fae84}
+.h2{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.h2 h2{font:500 15px var(--f-u)}
+.h2 .muted{font-size:12.5px}
+.h2 .sp{flex:1}
+.empty{padding:50px 20px;text-align:center;color:var(--mute);border:1.5px dashed var(--line-2);border-radius:14px}
+.empty b{display:block;font:400 22px var(--f-d);color:var(--ink);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{position:relative;border-radius:14px;background:var(--card);border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .22s var(--spring),box-shadow .22s,border-color .2s;animation:cardIn .4s var(--out) both;animation-delay:calc(var(--i,0) * 22ms)}
+.card:hover{transform:translateY(-3px);box-shadow:var(--sh);border-color:var(--line-2)}
+.card:focus-visible{outline:2px solid var(--c)}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}}
+.pv{height:132px;background:var(--card-2);position:relative;overflow:hidden;display:grid;place-items:center}
+.pv .docpv{position:absolute;inset:14px 18px 0;background:var(--card);border-radius:10px 10px 0 0;padding:12px 14px;font-size:7.5px;line-height:1.5;color:var(--ink-2);overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.pv .docpv b{display:block;font:500 11px var(--f-d);color:var(--ink);margin-bottom:5px}
+.pv .docpv .cv{position:absolute;left:0;right:0;top:0;height:20px}
+.pv .thumbbox{border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.pv img.ph{width:100%;height:100%;object-fit:cover}
+.pv .ext{width:56px;height:68px;border-radius:10px;display:grid;place-items:center;font:700 12px var(--f-m);color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.pv .capsule{display:grid;place-items:center;gap:6px;color:var(--mute);font-size:12px;text-align:center}
+.pv .capsule svg{width:30px;height:30px;color:var(--c)}
+.meta{padding:11px 13px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:3px 9px;align-items:center}
+.meta .ki{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;grid-row:1/3;font-size:13px}
+.meta .ki svg{width:14px;height:14px}
+.meta b{font-weight:500;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2}
+.meta .more{grid-row:1/3;grid-column:3;opacity:0;transition:opacity .15s}
+.card:hover .more,.card:focus-within .more{opacity:1}
+.card .stb{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.35);color:#ffd34d}
+.card .stb svg{width:14px;height:14px;fill:#ffd34d;stroke:#ffd34d}
+.k-doc{background:color-mix(in srgb,#3d6bff 18%,transparent);color:#6d8fff}
+.k-slides{background:color-mix(in srgb,#ff5a72 18%,transparent);color:#ff7a8a}
+.k-file{background:color-mix(in srgb,#1f9e74 18%,transparent);color:#3fc394}
+/* list view */
+.rows{display:grid;gap:2px}
+.rowi{display:grid;grid-template-columns:28px 1fr 130px 110px 80px 34px;gap:12px;align-items:center;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13px}
+.rowi:hover{background:var(--card)}
+.rowi .ki{width:26px;height:26px;border-radius:10px;display:grid;place-items:center}
+.rowi .ki svg{width:14px;height:14px}
+.rowi b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowi span{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rhead{font-size:11px;color:var(--mute);cursor:default}
+.rhead:hover{background:none}
+/* categories strip */
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+.cat{display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:14px;background:var(--card);border:1px solid var(--line);transition:transform .2s var(--spring),border-color .2s}
+.cat:hover{transform:translateY(-2px);border-color:var(--line-2)}
+.cat .ce{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:16px}
+.cat b{font-size:13px;font-weight:500;display:block;line-height:1.2}
+.cat small{font-size:11.5px;color:var(--mute)}
+/* drop overlay */
+.drop{position:absolute;inset:12px;z-index:50;border-radius:14px;border:2px dashed var(--c);background:color-mix(in srgb,var(--c) 10%,color-mix(in srgb,var(--bg) 85%,transparent));display:grid;place-items:center;text-align:center;backdrop-filter:blur(4px);animation:fade .15s}
+.drop b{font:400 28px var(--f-d);display:block;margin:10px 0 4px}
+.drop svg{width:44px;height:44px;color:var(--c)}
+/* preview */
+.pvm{position:fixed;inset:0;z-index:600;background:rgba(8,8,6,.82);backdrop-filter:blur(10px);display:flex;flex-direction:column;animation:fade .2s}
+.pvm .bar{display:flex;align-items:center;gap:10px;padding:12px 18px;color:#eee}
+.pvm .bar b{font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvm .bar .ib{color:#ddd}
+.pvm .stage{flex:1;display:grid;place-items:center;padding:10px 30px 30px;min-height:0}
+.pvm .stage img,.pvm .stage video{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.pvm .stage iframe,.pvm .stage object{width:min(1000px,100%);height:100%;border:0;border-radius:10px;background:#fff}
+.pvm .stage pre{max-width:1000px;width:100%;max-height:100%;overflow:auto;padding:22px;border-radius:10px;background:var(--card);color:var(--ink);font:12.5px/1.6 var(--f-code);white-space:pre-wrap}
+/* shared viewer */
+.shared{position:fixed;inset:0;z-index:650;overflow:auto;background:var(--bg)}
+.shared .sbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 22px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);font-size:13px}
+.shared .sbar svg{color:var(--ok)}
+.shared .wm{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:.05;font:600 14px var(--f-m);color:var(--ink);overflow:hidden;display:flex;flex-wrap:wrap;gap:60px 80px;padding:40px;transform:rotate(-18deg) scale(1.3)}
+.shared article{max-width:760px;margin:40px auto;padding:0 24px 80px;font-size:16px;line-height:1.7}
+.shared article h1{font:400 40px/1.1 var(--f-d);margin:0 0 20px}
+.shared .deck{display:grid;gap:24px;justify-items:center;padding:30px}
+/* share modal */
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;border:1px solid var(--line-2);text-align:left;width:100%;transition:border-color .15s,background .15s}
+.opt:hover{background:var(--card-2)}
+.opt.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.opt .oi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--card-2)}
+.opt b{font-size:13.5px;font-weight:500;display:block}
+.opt small{font-size:12px;color:var(--mute)}
+.linkbox{display:flex;gap:8px;margin-top:12px}
+.linkbox input{flex:1;font:12px var(--f-m)}
+.slist{margin-top:16px;display:grid;gap:6px}
+.slist div{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:8px 10px;border-radius:10px;background:var(--card-2)}
+.slist div span{flex:1;color:var(--ink-2)}
+@media (max-width:980px){.quick{grid-template-columns:repeat(2,1fr)}.app{grid-template-columns:210px 1fr}}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="app" id="app" hidden>
+  <aside class="rail" aria-label="Drive">
+    <div class="brand"><div class="mk" id="mk"></div><div><b>Drive</b><small id="encl"></small></div><button class="ib" id="lockBtn" title="Lock Cloud" aria-label="Lock Cloud"></button></div>
+    <button class="newbtn" id="newBtn" aria-haspopup="menu"></button>
+    <div id="navMain"></div>
+    <div class="sec">Smart categories<button id="orgBtn" title="Sort everything again">Organize</button></div>
+    <div id="navCats"></div>
+    <div class="foot">
+      <div class="meter"><b id="mUsed">0 MB</b> <small id="mOf">on this computer</small><div class="bar"><i id="mBar" style="width:0"></i></div><small id="mCount"></small></div>
+      <div class="syncrow" id="syncRow"></div>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    <header class="top">
+      <label class="sbox"><span id="sIc"></span><input id="q" placeholder="Search names, categories, tags" aria-label="Search your Cloud"><kbd>Ctrl K</kbd></label>
+      <div class="sp"></div>
+      <button class="ib" id="viewBtn" title="Grid or list" aria-label="Switch view"></button>
+      <button class="ib" id="setBtn" title="Cloud settings" aria-label="Cloud settings"></button>
+    </header>
+    <div class="scroll" id="scroll"></div>
+  </main>
+</div>
+<input type="file" id="fileIn" multiple hidden>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script>
+const { $, $$, esc, icon, I, toast, api } = CK;
+let ITEMS = [], view = new URLSearchParams(location.search).get("show") || "home", query = "", layout = localStorage.getItem("cc-layout") || "grid", ST = {};
+const CATS = { School: ["🎒", "#4f7cff"], Work: ["💼", "#8a6cff"], Money: ["💰", "#2fb27a"], Receipts: ["🧾", "#e0a33c"], Research: ["🔬", "#1fb6ff"], Personal: ["🌿", "#5fbf6a"], Travel: ["✈️", "#ff8a4c"], Health: ["🩺", "#ff5a72"], Photos: ["🖼️", "#ff4fa1"], Projects: ["🚀", "#ff7a59"], Ideas: ["💡", "#ffc93c"], Other: ["📁", "#8a857a"] };
+const KIND = { doc: ["Doc", I.doc, "k-doc"], slides: ["Slides", I.slides, "k-slides"], file: ["File", I.file, "k-file"] };
+const EXTC = { pdf: "#e2483d", doc: "#2f6ee0", docx: "#2f6ee0", xls: "#1f9e5a", xlsx: "#1f9e5a", csv: "#1f9e5a", ppt: "#e06a2f", pptx: "#e06a2f", zip: "#8a6cff", mp3: "#c13dff", mp4: "#ff3d6e", txt: "#6b7280", md: "#6b7280", js: "#d8b62c", py: "#3d7ae0", html: "#e0662f" };
+
+// ---------- local auto-sort (no AI, nothing leaves the computer) ----------
+const RULES = [
+  [/receipt|invoice|order|purchase|payment|bill\b|paid/i, "Receipts"], [/homework|essay|chapter|class|quiz|exam|lab\b|assignment|study|lecture|syllabus|notes|worksheet|algebra|biology|history|english|math|science/i, "School"],
+  [/resume|cv\b|report|meeting|proposal|client|project plan|agenda|okr|roadmap|memo|pitch/i, "Work"], [/bank|tax|budget|paycheck|salary|statement|loan|finance|expense/i, "Money"],
+  [/trip|flight|hotel|itinerary|passport|visa|booking|travel/i, "Travel"], [/research|study of|paper|sources|analysis|survey/i, "Research"], [/doctor|medical|health|prescription|insurance card|vaccine/i, "Health"],
+  [/idea|brainstorm|concept|someday/i, "Ideas"], [/project|build|prototype|app\b|startup|design/i, "Projects"], [/recipe|journal|diary|list|birthday|family|gift|personal/i, "Personal"],
+];
+const localSort = (it) => { if (it.mime && it.mime.startsWith("image/")) return "Photos"; for (const [re, c] of RULES) if (re.test(it.name)) return c; return ""; };
+async function organize(list, quiet) {
+  const todo = list.filter((x) => !x.category && !x.capsule);
+  for (const it of todo) { const c = localSort(it); if (c) { await api.update(it.id, { category: c, emoji: it.emoji || CATS[c][0] }); it.category = c; } }
+  const rest = todo.filter((x) => !x.category);
+  if (rest.length && localStorage.getItem("cc-ai-sort") !== "0") {
+    const r = await api.organize(rest.map((x) => ({ id: x.id, name: x.name, kind: x.kind, mime: x.mime })));
+    for (const s of r.items || []) { const c = CATS[s.category] ? s.category : "Other"; await api.update(s.id, { category: c, tags: (s.tags || []).slice(0, 2), emoji: s.emoji || CATS[c][0] }); }
+  }
+  for (const it of list.filter((x) => !x.category)) await api.update(it.id, { category: "Other" });
+  if (!quiet) toast(todo.length ? `Sorted ${todo.length} item${todo.length > 1 ? "s" : ""} into categories.` : "Everything is already sorted.");
+}
+
+// ---------- data ----------
+async function load() { const r = await api.list(); if (Array.isArray(r)) ITEMS = r.filter((x) => x.kind !== "team" && x.kind !== "calendar" && x.kind !== "notes" && x.kind !== "study" && x.kind !== "form"); render(); } // teams live in Blue Jay Teams
+const live = () => ITEMS.filter((x) => !x.trashed);
+function filtered() {
+  let L = view === "trash" ? ITEMS.filter((x) => x.trashed) : live();
+  if (view === "docs") L = L.filter((x) => x.kind === "doc");
+  else if (view === "slides") L = L.filter((x) => x.kind === "slides");
+  else if (view === "files") L = L.filter((x) => x.kind === "file");
+  else if (view === "starred") L = L.filter((x) => x.starred);
+  else if (view === "shared") L = L.filter((x) => (x.shares || []).some((s) => !s.revoked));
+  else if (view === "capsules") L = L.filter((x) => x.capsule);
+  else if (view.startsWith("cat:")) L = L.filter((x) => (x.category || "Other") === view.slice(4));
+  if (query) { const q = query.toLowerCase(); L = L.filter((x) => [x.name, x.category, ...(x.tags || []), KIND[x.kind]?.[0]].join(" ").toLowerCase().includes(q)); }
+  return L;
+}
+
+// ---------- rail ----------
+function renderRail() {
+  const L = live();
+  const nav = [["home", "Home", I.home, L.length], ["docs", "Docs", I.doc, L.filter((x) => x.kind === "doc").length], ["slides", "Slides", I.slides, L.filter((x) => x.kind === "slides").length], ["files", "Files", I.file, L.filter((x) => x.kind === "file").length],
+    ["starred", "Starred", I.star, L.filter((x) => x.starred).length], ["shared", "Share links", I.link, L.filter((x) => (x.shares || []).some((s) => !s.revoked)).length], ["capsules", "Time capsules", I.hourglass, L.filter((x) => x.capsule).length], ["trash", "Trash", I.trash, ITEMS.filter((x) => x.trashed).length]];
+  $("#navMain").innerHTML = nav.map(([k, t, ic, n]) => `<button class="nav ${view === k ? "on" : ""}" data-v="${k}">${icon(ic)}<span>${t}</span>${n ? `<em>${n}</em>` : ""}</button>`).join("");
+  const counts = {}; for (const x of L) { const c = x.category || ""; if (c) counts[c] = (counts[c] || 0) + 1; }
+  const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+  $("#navCats").innerHTML = cats.length ? cats.map((c) => `<button class="nav ${view === "cat:" + c ? "on" : ""}" data-v="cat:${esc(c)}"><i class="dot" style="background:${(CATS[c] || CATS.Other)[1]}"></i><span>${esc(c)}</span><em>${counts[c]}</em></button>`).join("") : `<div class="muted" style="font-size:12px;padding:4px 10px 8px">Blue Jay sorts your stuff here automatically as you add it.</div>`;
+  const used = L.reduce((a, x) => a + (x.size || 0), 0), cap = 45 * 1048576;
+  $("#mUsed").textContent = CK.size(used); $("#mBar").style.width = Math.min(100, (used / cap) * 100).toFixed(1) + "%";
+  $("#mCount").textContent = `${L.length} item${L.length === 1 ? "" : "s"}`;
+  const a = ST.account || {};
+  $("#syncRow").innerHTML = !a.connected ? `${icon(I.lock)}<span>Saved on this computer</span>` : !a.signedIn ? `${icon(I.cloud)}<span>Sync is off</span><button id="syncOn">Turn on</button>` :
+    `${icon(a.syncing ? I.sync : I.check)}<span title="${esc(a.email)}">${a.syncing ? "Syncing…" : a.lastSync ? "Synced " + CK.ago(a.lastSync) : "Signed in"}</span><button id="syncNow">Sync</button>`;
+  $("#syncOn") && ($("#syncOn").onclick = accountModal);
+  $("#syncNow") && ($("#syncNow").onclick = async () => { const r = await api.sync(); ST = await api.status(); renderRail(); toast(r.error ? r.error : `Synced. ${r.up || 0} up, ${r.down || 0} down.`); });
+}
+
+// ---------- main ----------
+function hour() { const h = new Date().getHours(); return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; }
+function render() {
+  renderRail();
+  const L = filtered(), sc = $("#scroll");
+  const titles = { home: "", docs: "Docs", slides: "Slides", files: "Files", starred: "Starred", shared: "Share links", capsules: "Time capsules", trash: "Trash" };
+  let html = "";
+  if (view === "home" && !query) {
+    html += `<div class="hello"><div><h1>${hour()}${ST.name ? ", " + esc(ST.name) : ""}</h1><p>${icon(I.shield)}Everything here stays on this computer.</p></div></div>
+    <div class="quick">
+      <button class="qc d" data-new="doc">${icon(I.doc, "i big")}<b>New doc</b><small>Notes, essays and research</small></button>
+      <button class="qc s" data-new="slides">${icon(I.slides, "i big")}<b>New deck</b><small>Start from a template</small></button>
+      <button class="qc r" data-new="report">${icon(I.search, "i big")}<b>Research report</b><small>A topic in, a cited report out</small></button>
+      <button class="qc m" data-new="magic">${icon(I.sparkle, "i big")}<b>Draft a deck</b><small>Your idea as a first draft</small></button>
+      <button class="qc u" data-new="upload">${icon(I.upload, "i big")}<b>Upload</b><small>Or drag files in</small></button>
+    </div>`;
+    const counts = {}; for (const x of live()) if (x.category) counts[x.category] = (counts[x.category] || 0) + 1;
+    const cats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 6);
+    if (cats.length) html += `<div class="h2"><h2>Sorted for you</h2><span class="muted">Sorted by name only. Your files never leave this computer for it.</span></div><div class="cats">${cats.map((c) => { const [e, col] = CATS[c] || CATS.Other; return `<button class="cat" data-v="cat:${esc(c)}"><span class="ce" style="background:${col}1f;color:${col}">${icon(I.folder)}</span><span><b>${esc(c)}</b><small>${counts[c]} item${counts[c] > 1 ? "s" : ""}</small></span></button>`; }).join("")}</div>`;
+    html += `<div class="h2"><h2>Recent</h2><span class="sp"></span></div>`;
+  } else {
+    html += `<div class="h2" style="margin-bottom:16px"><h2 style="font:400 26px var(--f-d);letter-spacing:-.02em">${esc(query ? `Results for “${query}”` : view.startsWith("cat:") ? view.slice(4) : titles[view])}</h2><span class="muted">${L.length} item${L.length === 1 ? "" : "s"}</span><span class="sp"></span>
+      ${view === "trash" && L.length ? `<button class="btn sm danger" id="emptyTrash">${icon(I.trash)}Empty trash</button>` : ""}</div>`;
+    if (view === "capsules") html += `<p class="muted" style="margin:-6px 0 16px;font-size:13px">A time capsule can't be opened before its date, not even by you. The server holds its key until then.</p>`;
+    if (view === "shared") html += `<p class="muted" style="margin:-6px 0 16px;font-size:13px">Links you made. Each one carries its own key, and you can take any of them back.</p>`;
+  }
+  if (!L.length) html += emptyState();
+  else if (layout === "list") html += `<div class="rows"><div class="rowi rhead"><span></span><span>Name</span><span>Category</span><span>Changed</span><span>Size</span><span></span></div>${L.map((x) => rowHtml(x)).join("")}</div>`;
+  else html += `<div class="grid">${(view === "home" && !query ? L.slice(0, 40) : L).map((x, i) => cardHtml(x, i)).join("")}</div>`;
+  sc.innerHTML = html;
+  hydratePreviews();
+  $("#emptyTrash") && ($("#emptyTrash").onclick = async () => { if (!confirmBox("Delete everything in Trash for good? This can't be undone.")) return; for (const x of ITEMS.filter((y) => y.trashed)) await api.purge(x.id); load(); });
+}
+const confirmBox = (m) => window.confirm(m);
+function emptyState() {
+  const t = { home: ["Nothing here yet", "Make a doc or a deck, or drop files here. Everything is saved on this computer."], trash: ["Trash is empty", "Things you delete wait here for 30 days."], capsules: ["No time capsules yet", "Open any item's ⋯ menu and choose Time capsule to lock it until a date."], shared: ["No share links yet", "Open any doc or deck's ⋯ menu and choose Share link."], starred: ["Nothing starred", "Star the things you use most."] }[view] || ["Nothing here yet", query ? "Try a different search." : "Add something to see it here."];
+  return `<div class="empty"><b>${t[0]}</b>${t[1]}</div>`;
+}
+function kindBadge(x) { const k = KIND[x.kind] || KIND.file; return `<span class="ki ${k[2]}">${icon(k[1])}</span>`; }
+function cardHtml(x, i) {
+  const ext = (x.name.split(".").pop() || "").toLowerCase();
+  let pv = "";
+  if (x.capsule) pv = `<div class="capsule">${icon(I.hourglass)}Opens ${new Date(x.capsule.at).toLocaleDateString()}</div>`;
+  else if (x.kind === "file" && x.mime && x.mime.startsWith("image/")) pv = `<div class="lazy" data-img="${x.id}"></div>`;
+  else if (x.kind === "file") pv = `<div class="ext" style="background:${EXTC[ext] || "#6b7280"}">${esc((ext || "FILE").slice(0, 4).toUpperCase())}</div>`;
+  else pv = `<div class="lazy" data-pv="${x.id}"></div>`;
+  return `<div class="card" tabindex="0" data-id="${x.id}" style="--i:${Math.min(i, 30)}"><div class="pv">${pv}</div>${x.starred ? `<span class="stb">${icon(I.star)}</span>` : ""}
+    <div class="meta">${kindBadge(x)}<b>${esc(x.name)}</b><small>${esc(x.category || "Sorting…")} · ${CK.ago(x.updated)}</small><button class="ib more" data-more="${x.id}" aria-label="More for ${esc(x.name)}">${icon(I.dots)}</button></div></div>`;
+}
+function rowHtml(x) { return `<div class="rowi" tabindex="0" data-id="${x.id}">${kindBadge(x)}<b>${esc(x.name)}</b><span>${esc(x.category || "")}</span><span>${CK.ago(x.updated)}</span><span>${CK.size(x.size || 0)}</span><button class="ib" data-more="${x.id}" aria-label="More">${icon(I.dots)}</button></div>`; }
+
+// previews: decrypt only what's on screen
+const pvCache = new Map();
+async function hydratePreviews() {
+  for (const el of $$("[data-pv],[data-img]")) {
+    const id = el.dataset.pv || el.dataset.img; const it = ITEMS.find((x) => x.id === id); if (!it) continue;
+    const key = id + ":" + it.rev;
+    if (!pvCache.has(key)) pvCache.set(key, api.read(id));
+    pvCache.get(key).then((r) => {
+      if (!el.isConnected || r.error) return;
+      if (el.dataset.img) { el.outerHTML = `<img class="ph" alt="" src="data:${esc(it.mime)};base64,${r.data}">`; return; }
+      let d = {}; try { d = JSON.parse(r.content || "{}"); } catch {}
+      if (it.kind === "slides" && d.slides && d.slides[0]) { el.replaceWith(CK.thumb(d.slides[0], 176)); return; }
+      if (it.kind === "doc") { const tmp = document.createElement("div"); tmp.innerHTML = CK.clean(d.html || ""); const txt = tmp.textContent.slice(0, 380);
+        el.outerHTML = `<div class="docpv">${d.cover ? `<div class="cv" style="background:${esc(d.cover)}"></div><div style="height:12px"></div>` : ""}<b>${esc(d.icon || "")} ${esc(it.name)}</b>${esc(txt) || '<span style="opacity:.6">Empty page</span>'}</div>`; }
+    });
+  }
+}
+
+// ---------- actions ----------
+// the card or row for an item (a deck preview inside a card has its own data-id on each slide element)
+function itemEl(t) { let c = t && t.closest && t.closest("[data-id]"); while (c && !ITEMS.some((x) => x.id === c.dataset.id)) c = c.parentElement && c.parentElement.closest("[data-id]"); return c; }
+function openItem(x) {
+  if (x.capsule) return capsuleOpen(x);
+  if (x.trashed) return toast("Restore it from Trash to open it.");
+  if (x.kind === "doc") return api.open("bluejay://docs?id=" + x.id);
+  if (x.kind === "slides") return api.open("bluejay://slides?id=" + x.id);
+  preview(x);
+}
+async function capsuleOpen(x) {
+  if (Date.now() < x.capsule.at) return toast(`This time capsule opens on ${new Date(x.capsule.at).toDateString()}.`);
+  const r = await api.openCapsule(x.id); if (r.error) return toast(r.error); toast("Time capsule opened."); load();
+}
+async function preview(x) {
+  const r = await api.read(x.id); if (r.error) return toast(r.error);
+  const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: x.mime || "application/octet-stream" }));
+  const m = document.createElement("div"); m.className = "pvm";
+  let stage = "";
+  if (/^image\//.test(x.mime)) stage = `<img alt="${esc(x.name)}" src="${url}">`;
+  else if (/^video\//.test(x.mime)) stage = `<video src="${url}" controls autoplay></video>`;
+  else if (/^audio\//.test(x.mime)) stage = `<audio src="${url}" controls autoplay></audio>`;
+  else if (x.mime === "application/pdf") stage = `<object data="${url}" type="application/pdf"></object>`;
+  else if (/^text\/|json|xml|javascript/.test(x.mime) || /\.(txt|md|csv|js|py|json|html|css)$/i.test(x.name)) stage = `<pre>${esc(new TextDecoder().decode(bytes).slice(0, 200000))}</pre>`;
+  else stage = `<div style="color:#ddd;text-align:center"><p style="margin-bottom:12px">Blue Jay can't show this kind of file yet.</p><button class="btn" data-dl style="color:#eee">${icon(I.download)}Download it</button></div>`;
+  m.innerHTML = `<div class="bar"><b>${esc(x.name)}</b><span style="font-size:12px;color:#aaa">${CK.size(x.size)}</span><button class="ib" data-dl title="Download" aria-label="Download">${icon(I.download)}</button><button class="ib" data-x title="Close" aria-label="Close">${icon(I.x)}</button></div><div class="stage">${stage}</div>`;
+  document.body.appendChild(m);
+  const close = () => { URL.revokeObjectURL(url); m.remove(); removeEventListener("keydown", esc2); };
+  const esc2 = (e) => { if (e.key === "Escape") close(); };
+  addEventListener("keydown", esc2);
+  m.querySelector("[data-x]").onclick = close;
+  m.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = () => api.download(x.id)));
+  m.addEventListener("mousedown", (e) => { if (e.target === m || e.target.classList.contains("stage")) close(); });
+}
+function moreMenu(btn, x) {
+  const cats = Object.keys(CATS);
+  const items = x.trashed ? [
+    { t: "Restore", icon: I.undo, run: async () => { await api.update(x.id, { trashed: false }); load(); } },
+    { t: "Delete for good", icon: I.trash, danger: true, run: async () => { if (confirmBox(`Delete “${x.name}” for good? This can't be undone.`)) { await api.purge(x.id); load(); } } },
+  ] : [
+    { t: "Open", icon: I.eye, run: () => openItem(x) },
+    { t: "Rename", icon: I.doc, run: async () => { const n = await CK.prompt("Rename", x.name); if (n && n.trim()) { await api.update(x.id, { name: n.trim() }); load(); } } },
+    { t: x.starred ? "Unstar" : "Star", icon: I.star, run: async () => { await api.update(x.id, { starred: !x.starred }); load(); } },
+    { t: "Move to category…", icon: I.tag, run: () => CK.menu(btn, cats.map((c) => ({ t: c, run: async () => { await api.update(x.id, { category: c, emoji: CATS[c][0] }); load(); } }))) },
+    "-",
+    { t: "Share link…", hide: 1, icon: I.link, run: () => shareModal(x) },
+    { t: "Time capsule…", hide: 1, icon: I.hourglass, run: () => capsuleModal(x) },
+    { t: "Duplicate", icon: I.copy, run: async () => { await api.duplicate(x.id); load(); } },
+    { t: "Download", icon: I.download, run: () => api.download(x.id) },
+    "-",
+    { t: "Move to Trash", icon: I.trash, danger: true, run: async () => { await api.update(x.id, { trashed: true }); toast(`Moved “${x.name}” to Trash.`); load(); } },
+  ];
+  CK.menu(btn, items, { right: true });
+}
+async function addSample() { toast("Adding the Blue Jay pitch deck…"); const r = await api.importSample(); if (r.error) return toast(r.error); toast(r.already ? "The Blue Jay pitch deck is already in Slides." : "Blue Jay pitch deck added to Slides."); await load(); }
+async function newItem(kind) {
+  if (kind === "upload") return $("#fileIn").click();
+  if (kind === "magic") return api.open("bluejay://slides?new=magic");
+  if (kind === "report") { const d = await api.create("doc", { name: "Untitled doc" }, { v: 1, html: "<p></p>" }); if (d.error) return toast(d.error); return api.open("bluejay://docs?id=" + d.id + "&flow=report"); }
+  const r = await api.create(kind, { name: kind === "doc" ? "Untitled doc" : "Untitled deck" }, kind === "doc" ? { v: 1, html: "<p></p>" } : null);
+  if (r.error) return toast(r.error);
+  api.open((kind === "doc" ? "bluejay://docs?id=" : "bluejay://slides?id=") + r.id);
+}
+async function uploadFiles(files) {
+  const list = [...files]; if (!list.length) return;
+  toast(`Saving ${list.length} file${list.length > 1 ? "s" : ""}…`);
+  const made = [];
+  for (const f of list) {
+    if (/\.cypherdeck$/i.test(f.name)) { const r = await api.importDeck(await f.text(), f.name); if (r.error) toast(r.error); else { toast("Deck imported."); made.push({ id: r.id, name: f.name, kind: "slides", category: "Projects" }); } continue; }
+    if (f.size > 50 * 1048576) { toast(`${f.name} is over 50 MB.`); continue; }
+    const r = await api.upload({ name: f.name, mime: f.type, data: new Uint8Array(await f.arrayBuffer()) });
+    if (r.error) { toast(r.error); break; } made.push(r);
+  }
+  await load(); if (made.length) { await organize(made, true); await load(); toast(`${made.length} file${made.length > 1 ? "s" : ""} encrypted and sorted.`); }
+}
+function shareModal(x) {
+  if (!(ST.account && ST.account.signedIn)) return CK.modal(`<h2>Share links need sync</h2><p>A link works by keeping an encrypted copy on the server. The key to open it lives only in the link itself, so the server still can't read it.</p><div class="row"><button class="btn" data-x>Not now</button><button class="btn pri" data-go>Turn on sync</button></div>`, (m, close) => { m.querySelector("[data-x]").onclick = close; m.querySelector("[data-go]").onclick = () => { close(); accountModal(); }; });
+  let mode = "burn";
+  const OPTS = [["burn", I.flame, "Burn after reading", "Opens once, then the link stops working"], ["day", I.clock, "Expires in 24 hours", "Anyone with the link, for one day"], ["week", I.clock, "Expires in 7 days", "Anyone with the link, for a week"], ["open", I.link, "No expiry", "Works until you take it back"]];
+  CK.modal(`<h2>Share “${esc(x.name)}”</h2><p>The key travels inside the link. The server only holds scrambled data.</p>
+    <div class="opts">${OPTS.map(([k, ic, t, s]) => `<button class="opt ${k === mode ? "on" : ""}" data-m="${k}"><span class="oi">${icon(ic)}</span><span><b>${t}</b><small>${s}</small></span></button>`).join("")}</div>
+    <label>Who is it for? <span class="muted">(optional, for the leak tracer)</span></label><input class="field" id="who" placeholder="Like “Alex” or “Team”">
+    <div class="linkbox" hidden><input class="field" readonly><button class="btn pri" data-copy>Copy</button></div>
+    ${(x.shares || []).length ? `<div class="slist">${x.shares.map((s) => `<div><span>${esc(s.label || "Link")} · ${s.opens === 1 ? "burn after reading" : s.hours ? s.hours + " h" : "no expiry"} · mark ${esc(s.mark)}${s.revoked ? " · taken back" : ""}</span>${s.revoked ? "" : `<button class="btn sm danger" data-rv="${s.id}">Take back</button>`}</div>`).join("")}</div>` : ""}
+    <div class="row"><button class="btn" data-x>Close</button><button class="btn pri" data-make>${icon(I.link)}Make link</button></div>`, (m, close) => {
+    m.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { mode = b.dataset.m; m.querySelectorAll("[data-m]").forEach((y) => y.classList.toggle("on", y === b)); }));
+    m.querySelector("[data-x]").onclick = close;
+    m.querySelectorAll("[data-rv]").forEach((b) => (b.onclick = async () => { await api.revoke(x.id, b.dataset.rv); toast("Link taken back. It won't open anymore."); close(); load(); }));
+    m.querySelector("[data-make]").onclick = async (e) => {
+      e.target.disabled = true; e.target.innerHTML = '<span class="spin"></span> Encrypting…';
+      const o = { burn: { opens: 1 }, day: { hours: 24 }, week: { hours: 168 }, open: {} }[mode];
+      const r = await api.share(x.id, { ...o, label: m.querySelector("#who").value });
+      e.target.disabled = false; e.target.textContent = "Make another";
+      if (r.error) return toast(r.error);
+      const lb = m.querySelector(".linkbox"); lb.hidden = false; lb.querySelector("input").value = r.link;
+      lb.querySelector("[data-copy]").onclick = () => { api.copy(r.link); toast("Link copied. Anyone with Blue Jay can open it."); };
+      load();
+    };
+  });
+}
+function capsuleModal(x) {
+  const d = new Date(Date.now() + 86400000 * 30); const v = d.toISOString().slice(0, 10);
+  CK.modal(`<h2>Lock “${esc(x.name)}” in a time capsule</h2><p>Nobody can open it before this date, including you. The server keeps the key and only hands it back once the day comes.</p>
+    <label>Opens on</label><input class="field" type="date" value="${v}" min="${new Date(Date.now() + 86400000).toISOString().slice(0, 10)}">
+    <div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>${icon(I.hourglass)}Lock it</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close;
+    m.querySelector("[data-ok]").onclick = async () => { const r = await api.capsule(x.id, m.querySelector("input").value + "T09:00:00"); if (r.error) return toast(r.error); close(); toast("Locked until " + new Date(m.querySelector("input").value).toDateString() + "."); load(); };
+  });
+}
+function accountModal() {
+  const a = ST.account || {};
+  if (!a.connected) return toast("Cloud sync isn't connected in this build yet.");
+  if (a.signedIn) return CK.modal(`<h2>Cloud sync</h2><p>Signed in as <b>${esc(a.email)}</b>. Your files sync encrypted; the server never sees what's inside.</p><div class="row"><button class="btn danger" data-out>Sign out</button><button class="btn pri" data-x>Done</button></div>`, (m, close) => { m.querySelector("[data-x]").onclick = close; m.querySelector("[data-out]").onclick = async () => { await api.signout(); ST = await api.status(); close(); renderRail(); }; });
+  let up = true;
+  CK.modal(`<h2>Turn on Cloud sync</h2><p>Use your Cloud on other computers and make share links. Everything is encrypted here before it goes up.</p>
+    <label>Email</label><input class="field" type="email" id="em" autocomplete="username"><label>Account password <span class="muted">(different from your Cloud password is best)</span></label><input class="field" type="password" id="pw" autocomplete="new-password">
+    <div class="err muted" style="color:var(--bad);font-size:12.5px;min-height:18px;margin-top:8px"></div>
+    <div class="row"><button class="btn ghost" data-sw>I have an account</button><button class="btn pri" data-go>Create account</button></div>`, (m, close) => {
+    const go = m.querySelector("[data-go]"), sw = m.querySelector("[data-sw]"), err = m.querySelector(".err");
+    sw.onclick = () => { up = !up; go.textContent = up ? "Create account" : "Sign in"; sw.textContent = up ? "I have an account" : "New here? Create account"; };
+    go.onclick = async () => {
+      go.disabled = true; const em = m.querySelector("#em").value, pw = m.querySelector("#pw").value;
+      const r = up ? await api.signup(em, pw) : await api.signin(em, pw); go.disabled = false;
+      if (r.error) { err.textContent = r.error; return; }
+      if (r.confirm) { err.style.color = "var(--ok)"; err.textContent = "Check your email to confirm, then sign in here."; up = false; go.textContent = "Sign in"; return; }
+      ST = await api.status(); close(); toast("Sync is on. Encrypting and uploading…"); const s = await api.sync(); ST = await api.status(); renderRail(); toast(s.error || "All synced.");
+    };
+  });
+}
+function settingsMenu(btn) {
+  CK.menu(btn, [
+    { label: "Privacy" },
+    { t: "Add a decoy password…", icon: I.mask, run: decoyModal },
+    { t: "Change Cloud password…", icon: I.lock, run: changeModal },
+    { t: (localStorage.getItem("cc-ai-sort") === "0" ? "Turn on" : "Turn off") + " AI sorting (names only)", icon: I.sparkle, run: () => { localStorage.setItem("cc-ai-sort", localStorage.getItem("cc-ai-sort") === "0" ? "1" : "0"); toast(localStorage.getItem("cc-ai-sort") === "0" ? "AI sorting is off. Jay will sort by name rules only." : "AI sorting is on. Only names and file types are sent, never contents."); } },
+    { label: "Sync" },
+    { t: ST.account && ST.account.signedIn ? "Account and sync…" : "Turn on sync…", icon: I.cloud, run: accountModal },
+    "-",
+    { t: "Lock Cloud now", icon: I.lock, run: () => api.lock() },
+  ], { right: true });
+}
+function decoyModal() {
+  CK.modal(`<h2>Decoy password</h2><p>If someone ever forces you to unlock your Cloud, type this instead. It opens a separate Cloud with a few harmless files. Your real files stay hidden, and nothing shows there's a second one.</p>
+    <label>Decoy password</label><input class="field" type="password" autocomplete="new-password"><div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>Create decoy</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close;
+    m.querySelector("[data-ok]").onclick = async () => { const r = await api.decoy(m.querySelector("input").value); if (r.error) return toast(r.error); close(); toast("Decoy ready. Lock the Cloud and type it to see what others would see."); };
+  });
+}
+function changeModal() {
+  CK.modal(`<h2>Change Cloud password</h2><label>Current password</label><input class="field" type="password" id="a" autocomplete="current-password"><label>New password</label><input class="field" type="password" id="b" autocomplete="new-password"><div class="row"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>Change</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close;
+    m.querySelector("[data-ok]").onclick = async () => { const r = await api.change(m.querySelector("#a").value, m.querySelector("#b").value); if (r.error) return toast(r.error); close(); toast("Password changed. Your recovery code still works."); };
+  });
+}
+
+// ---------- shared link viewer ----------
+async function openSharedLink(s, k) {
+  const el = document.createElement("div"); el.className = "shared"; el.innerHTML = `<div style="display:grid;place-items:center;height:100vh;color:var(--mute)"><span><span class="spin"></span> Opening securely…</span></div>`; document.body.appendChild(el);
+  const r = await api.openShare(s, k);
+  history.replaceState(null, "", location.pathname); // drop the key from the address
+  if (r.error) { el.innerHTML = `<div style="display:grid;place-items:center;height:100vh;text-align:center;padding:30px"><div><div style="font:400 30px var(--f-d);margin-bottom:8px">This link can't be opened</div><p class="muted">${esc(r.error)}</p><button class="btn" style="margin-top:16px" onclick="location.reload()">Go to my Cloud</button></div></div>`; return; }
+  let d = {}; try { d = JSON.parse(r.content); } catch {}
+  const wm = `<div class="wm">${Array(80).fill(`shared · ${esc(r.item.mark || "")}`).map((t) => `<span>${t}</span>`).join("")}</div>`;
+  el.innerHTML = `<div class="sbar">${icon(I.shield)}<span>Shared with you through Drive. Decrypted only on this computer.</span><span style="flex:1"></span><button class="btn sm" onclick="location.reload()">My Cloud</button></div>${wm}`;
+  if (r.item.kind === "slides" && d.slides) { const box = document.createElement("div"); box.className = "deck"; d.slides.forEach((sl) => box.appendChild(CK.thumb(sl, Math.min(960, innerWidth - 80)))); el.appendChild(box); }
+  else { const a = document.createElement("article"); a.innerHTML = `<h1>${esc(d.icon || "")} ${esc(r.item.name || "Shared doc")}</h1>${CK.clean(d.html || "")}`; a.querySelectorAll("[contenteditable]").forEach((x) => x.removeAttribute("contenteditable")); el.appendChild(a); }
+}
+
+// ---------- wiring ----------
+function wire() {
+  $("#mk").innerHTML = icon(I.cloud); $("#encl").innerHTML = icon(I.lock) + "On this computer";
+  $("#lockBtn").innerHTML = icon(I.lock); $("#lockBtn").onclick = () => api.lock();
+  $("#newBtn").innerHTML = icon(I.plus) + "New";
+  $("#newBtn").onclick = (e) => CK.menu(e.currentTarget, [{ t: "Doc", icon: I.doc, run: () => newItem("doc") }, { t: "Research report", icon: I.search, run: () => newItem("report") }, { t: "Slide deck", icon: I.slides, run: () => newItem("slides") }, { t: "Draft a deck from an idea", icon: I.sparkle, run: () => newItem("magic") }, "-", { t: "Upload files", icon: I.upload, run: () => newItem("upload") }, { t: "Import a deck (.cypherdeck)", icon: I.download, run: () => newItem("upload") }, { t: "Add the Blue Jay pitch deck", icon: I.slides, run: addSample }]);
+  $("#sIc").innerHTML = icon(I.search); $("#setBtn").innerHTML = icon(I.gear); $("#setBtn").onclick = (e) => settingsMenu(e.currentTarget);
+  const vb = () => ($("#viewBtn").innerHTML = icon(layout === "grid" ? I.list : I.grid)); vb();
+  $("#viewBtn").onclick = () => { layout = layout === "grid" ? "list" : "grid"; localStorage.setItem("cc-layout", layout); vb(); render(); };
+  $("#orgBtn").onclick = async () => { for (const x of live()) if (x.category === "Other") await api.update(x.id, { category: "" }); await load(); await organize(live().filter((x) => !x.category)); load(); };
+  $("#q").oninput = CK.debounce((e) => { query = e.target.value.trim(); render(); }, 120);
+  addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#q").focus(); } });
+  $("#fileIn").onchange = (e) => { uploadFiles(e.target.files); e.target.value = ""; };
+  document.addEventListener("click", (e) => {
+    const nv = e.target.closest("[data-v]"); if (nv) { view = nv.dataset.v; query = ""; $("#q").value = ""; render(); $("#scroll").scrollTop = 0; return; }
+    const nw = e.target.closest("[data-new]"); if (nw) return newItem(nw.dataset.new);
+    const mo = e.target.closest("[data-more]"); if (mo) { e.stopPropagation(); return moreMenu(mo, ITEMS.find((x) => x.id === mo.dataset.more)); }
+    const c = itemEl(e.target); if (c && !e.target.closest(".menu")) openItem(ITEMS.find((x) => x.id === c.dataset.id));
+  });
+  document.addEventListener("keydown", (e) => { const c = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-id]"); if (c && e.key === "Enter") openItem(ITEMS.find((x) => x.id === c.dataset.id)); if (c && e.key === "Delete") { const x = ITEMS.find((y) => y.id === c.dataset.id); api.update(x.id, { trashed: true }).then(load); } });
+  document.addEventListener("contextmenu", (e) => { const c = itemEl(e.target); if (c) { e.preventDefault(); moreMenu({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY }) }, ITEMS.find((x) => x.id === c.dataset.id)); } });
+  let dragN = 0; const main = $("#main");
+  main.addEventListener("dragenter", (e) => { if (![...e.dataTransfer.types].includes("Files")) return; e.preventDefault(); if (dragN++ === 0) { const d = document.createElement("div"); d.className = "drop"; d.innerHTML = `<div>${icon(I.upload)}<b>Drop to add</b><span class="muted">Jay will sort them for you</span></div>`; main.appendChild(d); } });
+  main.addEventListener("dragover", (e) => e.preventDefault());
+  main.addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; $(".drop") && $(".drop").remove(); } });
+  main.addEventListener("drop", (e) => { e.preventDefault(); dragN = 0; $(".drop") && $(".drop").remove(); uploadFiles(e.dataTransfer.files); });
+  api.onChanged(CK.debounce(async () => { ST = await api.status(); if (ST.unlocked) load(); }, 200));
+}
+
+(async () => {
+  const p = new URLSearchParams(location.search);
+  if (p.get("s") && location.hash.length > 5) { const st = await api.status(); CK.theme(st); return openSharedLink(p.get("s"), location.hash.slice(1)); }
+  wire();
+  ST = await CK.boot(async () => { ST = await api.status(); $("#app").hidden = false; await load(); organize(live(), true).then(load);
+    let seeded = false; try { seeded = localStorage.getItem("cc-sample") === "1"; } catch {}
+    if (!seeded && !ITEMS.length) { const r = await api.importSample(); if (!r.error) { try { localStorage.setItem("cc-sample", "1"); } catch {} await load(); } } });
+})();
+</script>
+</body>
+</html>

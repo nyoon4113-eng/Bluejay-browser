@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay Notes</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:auto}
+.wrap{max-width:980px;margin:0 auto;padding:28px 26px 80px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:18px}.top h1{font:400 30px var(--f-d);margin:0;letter-spacing:-.02em}
+.new{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:18px;background:var(--card)}.new textarea{width:100%;background:transparent;border:0;color:inherit;font:15px/1.5 inherit;resize:vertical;outline:none;min-height:56px}
+.grid{columns:3 280px;column-gap:14px}
+.note{break-inside:avoid;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px;background:var(--card);position:relative}
+.note.pin{border-color:var(--c)}
+.note .tx{white-space:pre-wrap;font-size:14px;line-height:1.55;outline:none;word-break:break-word}
+.note .src{display:block;font-size:11.5px;color:var(--c);margin-top:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note .ft{display:flex;align-items:center;gap:4px;margin-top:8px;font-size:11px;color:var(--mute)}.note .ft button{opacity:.6;padding:2px 6px;border-radius:6px;font-size:12px}.note .ft button:hover{opacity:1;background:var(--card-2)}
+.empty{color:var(--mute);text-align:center;padding:60px 0;font-size:14px}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="wrap" id="app" hidden>
+  <div class="top"><h1 data-brand>Notes</h1><div style="flex:1"></div><input class="field" id="q" placeholder="Search notes" style="width:240px"></div>
+  <div class="new"><textarea id="nt" placeholder="Take a note… "></textarea><div class="row" style="justify-content:flex-end"><button class="btn sm pri" id="add">Save</button></div></div>
+  <div class="grid" id="grid"></div>
+</div>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script>
+const { esc, toast } = CK, api = CK.api, $ = (s) => document.querySelector(s);
+let id = null, D = { v: 1, notes: [] }, q = "";
+const save = CK.debounce(async () => { if (id) await api.write(id, D, { name: "Notes" }); }, 400);
+async function load() {
+  const list = await api.list();
+  let it = (Array.isArray(list) ? list : []).find((x) => x.kind === "notes" && !x.trashed);
+  if (!it) { const d = await api.create("notes", { name: "Notes" }, { v: 1, notes: [] }); if (d.error) return toast(d.error); it = { id: d.id }; }
+  id = it.id; const r = await api.read(id); try { D = { v: 1, notes: [], ...JSON.parse(r.content || "{}") }; } catch {}
+}
+function paint() {
+  const L = D.notes.filter((n) => !q || (n.text + " " + (n.title || "") + " " + (n.url || "")).toLowerCase().includes(q)).sort((a, b) => (b.pinned - a.pinned) || b.at - a.at);
+  $("#grid").innerHTML = L.length ? L.map((n) => `<div class="note ${n.pinned ? "pin" : ""}" data-id="${n.id}"><div class="tx" contenteditable="true" spellcheck="true">${esc(n.text)}</div>${n.url ? `<a class="src" data-u="${esc(n.url)}" title="${esc(n.url)}">↗ ${esc(n.title || n.url)}</a>` : ""}
+    <div class="ft"><span>${CK.ago(n.at)}</span><span style="flex:1"></span><button data-pin title="${n.pinned ? "Unpin" : "Pin"}">${n.pinned ? "★" : "☆"}</button><button data-doc title="Turn into a doc">≡</button><button data-copy title="Copy">⧉</button><button data-del title="Delete">✕</button></div></div>`).join("")
+    : (q ? `<div class="empty">No notes match "${CK.esc(q)}".</div>` : CK.empty({ title: "Catch a thought before it's gone", text: "Type above, or ask Jay to write something down for you." }));
+  document.querySelectorAll(".note").forEach((el) => {
+    const n = D.notes.find((x) => x.id === el.dataset.id);
+    el.querySelector(".tx").oninput = (e) => { n.text = e.target.innerText.slice(0, 10000); save(); };
+    el.querySelector("[data-pin]").onclick = () => { n.pinned = !n.pinned; save(); paint(); };
+    el.querySelector("[data-del]").onclick = () => { D.notes = D.notes.filter((x) => x !== n); save(); paint(); CK.toastAction("Note deleted.", "Undo", () => { D.notes.push(n); save(); paint(); }); };
+    el.querySelector("[data-copy]").onclick = async () => { try { await navigator.clipboard.writeText(n.text); toast("Copied."); } catch { toast("Couldn't copy."); } };
+    el.querySelector("[data-doc]").onclick = async () => { const html = n.text.split(/\n+/).map((l) => `<p>${esc(l)}</p>`).join("") + (n.url ? `<p class="cite"><a href="${esc(n.url)}">${esc(n.title || n.url)}</a></p>` : ""); const d = await api.create("doc", { name: (n.text.split("\n")[0] || "Note").slice(0, 60) }, { v: 1, html }); if (d.error) return toast(d.error); api.open("bluejay://docs?id=" + d.id); };
+    const s = el.querySelector("[data-u]"); if (s) s.onclick = () => api.open(s.dataset.u);
+  });
+}
+$("#add").onclick = () => { const t = $("#nt").value.trim(); if (!t) return; D.notes.unshift({ id: Math.random().toString(36).slice(2, 10), text: t.slice(0, 10000), url: "", title: "", at: Date.now(), pinned: false }); $("#nt").value = ""; save(); paint(); };
+$("#nt").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#add").click(); });
+$("#q").oninput = (e) => { q = e.target.value.toLowerCase().trim(); paint(); };
+CK.boot(async () => { $("#app").hidden = false; await load(); paint(); api.onChanged && api.onChanged(async () => { if (document.activeElement && document.activeElement.closest(".tx,#nt")) return; await load(); paint(); }); });
+</script>
+</body>
+</html>

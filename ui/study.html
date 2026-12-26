@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay Study</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:auto}
+.wrap{max-width:980px;margin:0 auto;padding:28px 26px 80px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:20px}.top h1{font:400 30px var(--f-d);margin:0;letter-spacing:-.02em}
+.stats{display:flex;gap:12px;margin-bottom:22px}.stat{flex:1;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}.stat b{display:block;font:400 30px var(--f-d)}.stat small{color:var(--mute);font-size:12px}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.deck{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:6px}.deck:hover{border-color:var(--line-2)}
+.deck b{font-size:15px}.deck small{color:var(--mute);font-size:12px}.deck .due{color:var(--c);font-weight:600}
+.bar{height:5px;border-radius:5px;background:var(--card-2);overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.review{max-width:640px;margin:20px auto;text-align:center}
+.card{perspective:1200px;height:300px;margin:18px 0;cursor:pointer}
+.card .in{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.16,1,.3,1);transform-style:preserve-3d}.card.on .in{transform:rotateY(180deg)}
+.card .f{position:absolute;inset:0;backface-visibility:hidden;border:1px solid var(--line);border-radius:18px;background:var(--card);display:grid;place-items:center;padding:28px;font-size:22px;line-height:1.4}.card .f.b{transform:rotateY(180deg);font-size:18px}
+.rate{display:flex;gap:8px;justify-content:center}.rate button{flex:1;max-width:140px}.rate small{display:block;font-size:10.5px;opacity:.65}
+.empty{color:var(--mute);text-align:center;padding:50px 0;font-size:14px}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="wrap" id="app" hidden></div>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script>
+const { esc, toast } = CK, api = CK.api, $ = (s) => document.querySelector(s);
+// Spaced review (Leitner boxes): each right answer waits longer before it comes back.
+const BOX = [0, 1, 3, 7, 16, 35]; // days
+let id = null, D = { v: 1, decks: [] };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const save = CK.debounce(async () => { if (id) await api.write(id, D, { name: "Study hub" }); }, 400);
+const isDue = (c) => (c.due || 0) <= Date.now();
+async function load() {
+  const list = await api.list();
+  let it = (Array.isArray(list) ? list : []).find((x) => x.kind === "study" && !x.trashed);
+  if (!it) { const d = await api.create("study", { name: "Study hub" }, { v: 1, decks: [] }); if (d.error) return toast(d.error); it = { id: d.id }; }
+  id = it.id; const r = await api.read(id); try { D = { v: 1, decks: [], ...JSON.parse(r.content || "{}") }; } catch {}
+}
+function home() {
+  const all = D.decks.flatMap((d) => d.cards), due = all.filter(isDue).length, known = all.filter((c) => (c.box || 0) >= 3).length;
+  $("#app").innerHTML = `<div class="top"><h1>${CK.mark()}Study</h1><div style="flex:1"></div><button class="btn" id="make">✦ Make cards from text</button><button class="btn pri" id="newDeck">+ New deck</button></div>
+    <div class="stats"><div class="stat"><b>${due}</b><small>cards to review today</small></div><div class="stat"><b>${all.length}</b><small>cards in ${D.decks.length} deck${D.decks.length === 1 ? "" : "s"}</small></div><div class="stat"><b>${all.length ? Math.round((known / all.length) * 100) : 0}%</b><small>you know well</small></div></div>
+    ${due ? `<button class="btn pri" id="all" style="width:100%;justify-content:center;margin-bottom:18px;height:42px">Review all ${due} due cards</button>` : ""}
+    <div class="decks">${D.decks.map((d) => { const n = d.cards.filter(isDue).length, k = d.cards.filter((c) => (c.box || 0) >= 3).length; return `<div class="deck" data-d="${d.id}"><b>${esc(d.title)}</b><small>${d.cards.length} cards${n ? ` · <span class="due">${n} due</span>` : " · all caught up"}</small><div class="bar"><i style="width:${d.cards.length ? (k / d.cards.length) * 100 : 0}%"></i></div></div>`; }).join("")}</div>
+    ${D.decks.length ? "" : CK.empty({ title: "Make your first deck", text: "Paste your class notes and Jay turns them into flashcards.", acts: '<button class="btn pri" onclick="document.getElementById(\'make\').click()">✦ Make cards from my notes</button>' })}`;
+  $("#make").onclick = makeFromText; $("#newDeck").onclick = newDeck;
+  const a = $("#all"); if (a) a.onclick = () => review(D.decks.flatMap((d) => d.cards.filter(isDue).map((c) => ({ c, d }))), "All decks");
+  document.querySelectorAll("[data-d]").forEach((x) => (x.onclick = () => deckView(D.decks.find((d) => d.id === x.dataset.d))));
+}
+function deckView(d) {
+  $("#app").innerHTML = `<div class="top"><button class="btn sm" id="back">←</button><h1>${esc(d.title)}</h1><div style="flex:1"></div><button class="btn" id="ren">Rename</button><button class="btn" id="del" style="color:var(--bad)">Delete</button><button class="btn pri" id="go">${d.cards.some(isDue) ? "Review due cards" : "Practice all"}</button></div>
+    ${d.url ? `<p class="muted" style="font-size:12px;margin:-10px 0 16px">Made from <a href="#" id="src" style="color:var(--c)">${esc(d.url)}</a></p>` : ""}
+    <div class="qadd" style="display:flex;gap:8px;margin-bottom:14px"><input class="field" id="f" placeholder="Front (question or term)" style="flex:1"><input class="field" id="b" placeholder="Back (answer)" style="flex:1"><button class="btn" id="add">Add card</button></div>
+    <div>${d.cards.map((c, i) => `<div style="display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:13px"><b style="flex:1">${esc(c.front)}</b><span style="flex:1;color:var(--ink-2)">${esc(c.back)}</span><small class="muted">${isDue(c) ? "due" : "in " + Math.max(1, Math.round((c.due - Date.now()) / 864e5)) + "d"}</small><button class="btn sm" data-rm="${i}">✕</button></div>`).join("")}</div>`;
+  $("#back").onclick = home;
+  $("#go").onclick = () => { const due = d.cards.filter(isDue); review((due.length ? due : d.cards).map((c) => ({ c, d })), d.title); };
+  $("#ren").onclick = async () => { const v = await CK.prompt("Deck name", d.title); if (v) { d.title = v.slice(0, 80); save(); deckView(d); } };
+  $("#del").onclick = () => { D.decks = D.decks.filter((x) => x !== d); save(); home(); CK.toastAction("Deck deleted.", "Undo", () => { D.decks.unshift(d); save(); home(); }); };
+  const s = $("#src"); if (s) s.onclick = (e) => { e.preventDefault(); api.open(d.url); };
+  $("#add").onclick = () => { const f = $("#f").value.trim(), b = $("#b").value.trim(); if (!f || !b) return; d.cards.push({ id: uid(), front: f.slice(0, 300), back: b.slice(0, 600), box: 0, due: 0 }); save(); deckView(d); $("#f").focus(); };
+  $("#b").onkeydown = (e) => { if (e.key === "Enter") $("#add").click(); };
+  document.querySelectorAll("[data-rm]").forEach((x) => (x.onclick = () => { d.cards.splice(+x.dataset.rm, 1); save(); deckView(d); }));
+}
+function review(queue, title) {
+  queue = queue.sort(() => Math.random() - 0.5);
+  let i = 0, right = 0;
+  const draw = () => {
+    if (i >= queue.length) {
+      if (right) setTimeout(() => CK.confetti(), 80);
+      $("#app").innerHTML = `<div class="review"><h1 style="font:400 34px var(--f-d)">Done</h1><p class="muted">${right} of ${queue.length} remembered. Cards you missed come back soon; the ones you knew wait longer.</p><button class="btn pri" id="h" style="margin-top:14px">Back to Study</button></div>`;
+      $("#h").onclick = home; return;
+    }
+    const { c } = queue[i];
+    $("#app").innerHTML = `<div class="review"><div style="display:flex;justify-content:space-between;align-items:center"><button class="btn sm" id="x">✕ Stop</button><small class="muted">${esc(title)} · ${i + 1} of ${queue.length}</small></div>
+      <div class="card" id="card"><div class="in"><div class="f">${esc(c.front)}</div><div class="f b">${esc(c.back)}</div></div></div>
+      <p class="muted" id="hint" style="font-size:12px">Think of the answer, then click the card (or press Space)</p>
+      <div class="rate" id="rate" hidden><button class="btn" data-r="0">Again<small>soon</small></button><button class="btn" data-r="1">Hard<small>${BOX[Math.max(1, c.box || 0)]}d</small></button><button class="btn pri" data-r="2">Good<small>${BOX[Math.min(5, (c.box || 0) + 1)]}d</small></button><button class="btn" data-r="3">Easy<small>${BOX[Math.min(5, (c.box || 0) + 2)]}d</small></button></div></div>`;
+    const flip = () => { $("#card").classList.add("on"); $("#rate").hidden = false; $("#hint").textContent = "How well did you know it? (1 2 3 4)"; };
+    $("#card").onclick = flip; $("#x").onclick = home;
+    document.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => rate(+b.dataset.r)));
+  };
+  const rate = (r) => {
+    const { c } = queue[i];
+    if (r === 0) { c.box = 0; c.due = Date.now() + 10 * 60e3; queue.push(queue[i]); }
+    else { c.box = r === 1 ? Math.max(1, c.box || 0) : Math.min(5, (c.box || 0) + (r === 3 ? 2 : 1)); c.due = Date.now() + BOX[c.box] * 864e5; right++; }
+    save(); i++; draw();
+  };
+  onkeydown = (e) => { if (!$("#card")) return; if (e.key === " ") { e.preventDefault(); $("#card").classList.contains("on") ? 0 : $("#card").click(); } if ($("#rate") && !$("#rate").hidden && /^[1-4]$/.test(e.key)) rate(+e.key - 1); };
+  draw();
+}
+async function newDeck() { const t = await CK.prompt("New deck", "", { ok: "Create", label: "Deck name, like \"Bio chapter 4\"" }); if (!t) return; const d = { id: uid(), title: t.slice(0, 80), url: "", at: Date.now(), cards: [] }; D.decks.unshift(d); save(); deckView(d); }
+async function makeFromText() {
+  const docs = ((await api.list()) || []).filter((x) => x.kind === "doc" && !x.trashed).slice(0, 30);
+  CK.modal(`<h2>Make cards with Jay</h2><p class="muted" style="font-size:13px">Paste notes, or pick one of your docs. Only this text is sent to Jay.</p>
+    <select class="field" id="mDoc" style="width:100%;margin-bottom:8px"><option value="">Paste text below…</option>${docs.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("")}</select>
+    <textarea class="field" id="mText" rows="8" style="width:100%" placeholder="Paste your notes here"></textarea>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>✦ Make cards</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close;
+    m.querySelector("[data-go]").onclick = async () => {
+      let text = m.querySelector("#mText").value, title = "";
+      const did = m.querySelector("#mDoc").value;
+      if (did) { const r = await api.read(did); try { const tmp = document.createElement("div"); tmp.innerHTML = CK.clean(JSON.parse(r.content || "{}").html || ""); text = tmp.innerText; } catch {} title = (docs.find((x) => x.id === did) || {}).name || ""; }
+      const b = m.querySelector("[data-go]"); b.disabled = true; b.textContent = "Making cards…";
+      const r = await api.studyMake({ text, count: 12 });
+      b.disabled = false; b.textContent = "✦ Make cards";
+      if (r.error) return toast(r.error);
+      const d = { id: uid(), title: title || r.title, url: "", at: Date.now(), cards: r.cards.map((c) => ({ ...c, id: uid(), box: 0, due: 0 })) };
+      D.decks.unshift(d); save(); close(); deckView(d); toast(`Made ${d.cards.length} cards.`);
+    };
+  });
+}
+CK.boot(async () => { $("#app").hidden = false; await load(); home(); });
+</script>
+</body>
+</html>

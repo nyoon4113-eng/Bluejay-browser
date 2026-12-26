@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay Slides</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:hidden;user-select:none}
+.app{display:grid;grid-template-rows:52px 1fr;height:100vh}
+.top{display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--card);z-index:30}
+.top .title{height:32px;width:240px;border:1px solid transparent;border-radius:10px;background:none;padding:0 10px;font-weight:500;font-size:13.5px;outline:0}
+.top .title:hover{border-color:var(--line-2)}
+.top .title:focus{border-color:var(--c);background:var(--bg)}
+.top .sep{width:1px;height:22px;background:var(--line-2);margin:0 4px}
+.top .sp{flex:1}
+.saved{font-size:11.5px;color:var(--mute);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.saved svg{width:12px;height:12px;color:var(--ok)}
+.zoomc{display:flex;align-items:center;gap:2px;font:12px var(--f-m);color:var(--ink-2)}
+.zoomc button.z{min-width:52px;height:30px;border-radius:10px}
+.zoomc button.z:hover{background:var(--card-2)}
+.mid{display:grid;grid-template-columns:62px auto minmax(0,1fr) 272px;min-height:0}
+/* tool rail */
+.rail{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-right:1px solid var(--line);background:var(--card);overflow:auto}
+.rail button{width:52px;padding:7px 0 6px;border-radius:10px;display:grid;justify-items:center;gap:3px;font-size:10px;color:var(--mute);transition:background .15s,color .15s}
+.rail button svg{width:20px;height:20px}
+.rail button:hover{background:var(--card-2);color:var(--ink)}
+.rail button.on{background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.rail hr{width:30px;border:0;border-top:1px solid var(--line-2);margin:4px 0}
+/* left panel */
+.panel{width:296px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,var(--bg));display:flex;flex-direction:column;min-height:0;transition:width .3s var(--out)}
+.panel.shut{width:0;overflow:hidden;border:0}
+.panel .ph{display:flex;align-items:center;padding:14px 14px 8px;min-width:296px}
+.panel .ph b{font:400 19px var(--f-d);flex:1}
+.panel .pb{flex:1;overflow:auto;padding:4px 14px 30px;min-width:296px}
+.ps{font-size:10.5px;font-weight:600;color:var(--mute);margin:16px 0 8px;display:flex;align-items:center}
+.ps span{flex:1}
+.tg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tg>button{aspect-ratio:1;border-radius:10px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;transition:transform .15s var(--spring),border-color .15s;padding:9px}
+.tg>button:hover{border-color:var(--c);transform:translateY(-2px)}
+.tg>button svg{width:100%;height:100%;overflow:visible}
+.tg.e5{grid-template-columns:repeat(6,1fr)}
+.tg.e5>button{font-size:22px;padding:2px}
+.tg.ic{grid-template-columns:repeat(6,1fr);gap:4px}
+.tg.ic>button{padding:8px;color:var(--ink-2)}
+.mys .row{margin:6px 0}.mys .sw{width:34px;height:24px;border-radius:7px;border:1px solid var(--line-2)}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.themes button{border-radius:10px;overflow:hidden;border:2px solid transparent;text-align:left;transition:border-color .15s,transform .2s var(--spring)}
+.themes button:hover{transform:translateY(-2px)}
+.themes button.on{border-color:var(--c)}
+.themes small{display:block;font-size:11px;color:var(--ink-2);padding:4px 2px 0}
+.photos{columns:2;column-gap:6px}
+.photos button{display:block;width:100%;margin-bottom:6px;border-radius:10px;overflow:hidden;break-inside:avoid;position:relative}
+.photos img{width:100%;display:block;transition:transform .3s var(--out)}
+.photos button:hover img{transform:scale(1.04)}
+.photos small{position:absolute;left:4px;bottom:4px;right:4px;font-size:9.5px;color:#fff;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photos button:hover small{opacity:1}
+.tp{display:grid;gap:6px}
+.tp button{padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--line);text-align:left;transition:border-color .15s}
+.tp button:hover{border-color:var(--c)}
+.combo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.combo button{height:86px;border-radius:10px;background:#16151c;color:#fff;overflow:hidden;padding:8px;text-align:center;display:grid;place-items:center;line-height:1.05;border:1px solid var(--line)}
+.combo button:hover{border-color:var(--c)}
+.lay{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lay button{border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.lay button:hover{border-color:var(--c)}
+.lay small{display:block;font-size:11px;color:var(--mute);padding:3px 0}
+.seg{display:flex;padding:3px;border-radius:10px;background:var(--card-2);gap:2px}
+.seg button{flex:1;height:28px;border-radius:10px;font-size:12px;color:var(--ink-2)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:500}
+/* stage */
+.center{display:grid;grid-template-rows:1fr auto;grid-template-columns:minmax(0,1fr);min-width:0;min-height:0;background:color-mix(in srgb,var(--bg) 88%,#000)}
+.stage{position:relative;overflow:auto;min-height:0;display:grid;place-items:center}
+.stage.grabbing{cursor:grabbing}
+.stage.draw{cursor:crosshair}
+.stage.texttool{cursor:text}
+.pad{padding:24px;display:grid;place-items:center;min-width:100%;min-height:100%}
+.sizer{position:relative;box-shadow:0 20px 70px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.05);border-radius:6px}
+#world{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0}
+#world .slide{position:absolute !important;left:0;top:0}
+#world .el{cursor:default}
+#world .el[data-locked="1"]{cursor:not-allowed}
+.grid{position:absolute;inset:0;pointer-events:none;z-index:9997;background-image:linear-gradient(rgba(128,170,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(128,170,255,.18) 1px,transparent 1px);background-size:40px 40px}
+#ov{position:absolute;inset:0;z-index:9999;pointer-events:none}
+.box{position:absolute;border:1.5px solid var(--sel,#5b8cff);pointer-events:none;transform-origin:center}
+.box.thin{border-width:1px;opacity:.8}
+.box.hover{border:1px solid var(--sel,#5b8cff);opacity:.7}
+.box.lockd{border-style:dashed;border-color:#aaa}
+.hd{position:absolute;width:var(--hs);height:var(--hs);background:#fff;border:1.5px solid #5b8cff;border-radius:6px;pointer-events:auto;transform:translate(-50%,-50%)}
+.hd.n,.hd.s{cursor:ns-resize;width:calc(var(--hs)*1.8);border-radius:6px}
+.hd.e,.hd.w{cursor:ew-resize;height:calc(var(--hs)*1.8);border-radius:6px}
+.hd.nw,.hd.se{cursor:nwse-resize}.hd.ne,.hd.sw{cursor:nesw-resize}
+.hd.rot{border-radius:50%;cursor:grab;background:#5b8cff;border-color:#fff}
+.rotline{position:absolute;left:50%;width:1px;background:#5b8cff;pointer-events:none}
+.guide{position:absolute;background:#ff3d8b;pointer-events:none}
+.mq{position:absolute;border:1px solid #5b8cff;background:rgba(91,140,255,.12);pointer-events:none}
+.tag{position:absolute;padding:2px 6px;border-radius:6px;background:#5b8cff;color:#fff;font:600 calc(11px * var(--inv)) var(--f-m);white-space:nowrap;pointer-events:none;transform-origin:0 0}
+#world .el .tx[contenteditable="true"]{outline:none;cursor:text;user-select:text;caret-color:#5b8cff}
+/* filmstrip */
+.film{min-width:0;display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);background:var(--card);overflow-x:auto;min-height:112px}
+.film .fs{position:relative;flex:none;border-radius:10px;padding:2px;border:2px solid transparent;cursor:pointer;transition:border-color .15s,transform .2s var(--spring)}
+.film .fs:hover{transform:translateY(-2px)}
+.film .fs.on{border-color:var(--c)}
+.film .fs .thumbbox{border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.film .fs i{position:absolute;left:6px;bottom:5px;font:600 10px var(--f-m);color:#fff;background:rgba(0,0,0,.5);padding:1px 5px;border-radius:6px;font-style:normal}
+.film .fs.dragover{border-color:#5b8cff;border-style:dashed}
+.film .add{flex:none;width:72px;height:72px;border-radius:10px;border:1.5px dashed var(--line-2);display:grid;place-items:center;color:var(--mute)}
+.film .add:hover{border-color:var(--c);color:var(--c)}
+.notes{display:none;border-top:1px solid var(--line);background:var(--card)}
+.notes.on{display:block}
+.notes textarea{width:100%;height:84px;border:0;background:none;outline:0;resize:none;padding:10px 16px;font-size:13px;color:var(--ink);user-select:text}
+/* inspector */
+.insp{border-left:1px solid var(--line);background:var(--card);display:flex;flex-direction:column;min-height:0}
+.insp .tabs{display:flex;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.insp .tabs button{flex:1;height:30px;border-radius:10px;font-size:12.5px;color:var(--mute)}
+.insp .tabs button.on{background:var(--card-2);color:var(--ink);font-weight:500}
+.insp .ib2{flex:1;overflow:auto;padding:4px 14px 40px}
+.sec{border-bottom:1px solid var(--line);padding:12px 0}
+.sec:last-child{border:0}
+.sec h4{font-size:11px;font-weight:600;color:var(--mute);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.sec h4 span{flex:1}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:7px}
+.row>label{font-size:11.5px;color:var(--ink-2);width:72px;flex:none}
+.num{display:flex;align-items:center;flex:1;min-width:0;height:30px;border-radius:10px;background:var(--bg);border:1px solid var(--line-2);padding-left:7px}
+.num:focus-within{border-color:var(--c)}
+.num b{font:600 10.5px var(--f-m);color:var(--mute);width:14px;cursor:ew-resize}
+.num input{flex:1;min-width:0;border:0;background:none;outline:0;font:12px var(--f-m);height:100%;padding:0 4px}
+.sel2{flex:1;min-width:0;height:30px;border-radius:10px;background:var(--bg);border:1px solid var(--line-2);padding:0 6px;font-size:12px;outline:0}
+.sel2:focus{border-color:var(--c)}
+.rng{flex:1;accent-color:var(--c);min-width:0}
+.rv{font:11px var(--f-m);color:var(--mute);width:34px;text-align:right}
+.sw{width:30px;height:30px;border-radius:10px;border:1px solid var(--line-2);flex:none;cursor:pointer;background-clip:padding-box;position:relative;overflow:hidden}
+.sw::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/10px 10px}
+.btns{display:flex;gap:3px;flex-wrap:wrap}
+.btns button{min-width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--ink-2);font-size:12.5px;padding:0 6px;border:1px solid transparent}
+.btns button:hover{background:var(--card-2);color:var(--ink)}
+.btns button.on{background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);border-color:color-mix(in srgb,var(--c) 30%,transparent)}
+.btns button svg{width:16px;height:16px}
+.tgl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-2);cursor:pointer}
+.tgl input{accent-color:var(--c)}
+textarea.ta{width:100%;min-height:80px;border-radius:10px;background:var(--bg);border:1px solid var(--line-2);padding:8px;font:12px/1.5 var(--f-m);outline:0;resize:vertical;user-select:text}
+.empty-insp{padding:20px 4px;color:var(--mute);font-size:12.5px;line-height:1.6}
+.kbd{font:10.5px var(--f-m);padding:1px 5px;border-radius:6px;border:1px solid var(--line-2);color:var(--ink-2)}
+/* layers */
+.layers{display:grid;gap:1px;padding-top:6px}
+.ly{display:flex;align-items:center;gap:7px;height:32px;padding:0 6px;border-radius:10px;font-size:12.5px;cursor:pointer;border:1px solid transparent}
+.ly:hover{background:var(--card-2)}
+.ly.on{background:color-mix(in srgb,#5b8cff 16%,transparent);border-color:color-mix(in srgb,#5b8cff 35%,transparent)}
+.ly .lt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ly svg{width:14px;height:14px;color:var(--mute);flex:none}
+.ly button{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;opacity:.45}
+.ly button:hover,.ly button.act{opacity:1;background:var(--card)}
+.ly.hidden .lt{opacity:.45;text-decoration:line-through}
+.ly.drag-over{border-top:2px solid #5b8cff}
+.ly .gi{width:4px;height:18px;border-radius:6px;flex:none}
+/* color popover */
+.cpop{position:fixed;z-index:950;width:262px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line-2);box-shadow:var(--sh-2);animation:menuIn .15s var(--out)}
+.cpop .cs{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-bottom:10px}
+.cpop .cs button{aspect-ratio:1;border-radius:6px;border:1px solid var(--line-2)}
+.cpop .cs button:hover{transform:scale(1.12)}
+.cpop .cl{font-size:10.5px;font-weight:600;color:var(--mute);margin:4px 0 6px;display:flex;align-items:center}
+.cpop .cl span{flex:1}
+.cpop .cl button{font-size:11px;color:var(--c);text-transform:none;letter-spacing:0}
+.cpop .pick{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.cpop .pick input[type=color]{width:44px;height:34px;border:0;border-radius:10px;background:none;padding:0;cursor:pointer}
+.cpop .pick input[type=text]{flex:1;height:32px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);padding:0 8px;font:12px var(--f-m);outline:0;min-width:0}
+.cpop .gp{height:34px;border-radius:10px;margin-bottom:8px;border:1px solid var(--line-2)}
+/* present */
+.present{position:fixed;inset:0;z-index:2000;background:#000;display:grid;place-items:center;cursor:none}
+.present.mv{cursor:default}
+.present .pw{position:relative;width:1280px;height:720px;transform-origin:center}
+.present .pw .slide{position:absolute !important}
+.present .pbar{position:absolute;left:0;bottom:0;height:3px;background:var(--c);transition:width .4s var(--out)}
+.present .hud{position:absolute;right:18px;bottom:18px;width:360px;max-height:70vh;overflow:auto;background:rgba(18,18,22,.92);color:#eee;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;font:13px/1.5 var(--f-b, sans-serif);cursor:default;z-index:5}
+.present .hud .tm{font:600 22px var(--f-m, monospace);color:#e08a3c}.present .hud .nx{margin:8px 0;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}.present .hud .nt{white-space:pre-wrap;color:#ddd}
+.pv{position:fixed;inset:0;z-index:3000;background:#0e0f12;color:#ecebe8;display:grid;grid-template-columns:1.6fr 1fr;grid-template-rows:auto auto auto;align-content:start;overflow:auto;gap:14px;padding:16px;font-family:var(--f-b, sans-serif)}
+.pv .pvh{grid-column:1/-1;display:flex;align-items:center;gap:14px}.pv .pvh .tm{font:600 30px var(--f-m, monospace);color:#e08a3c}.pv .pvh .clk{color:#9a9893}
+.pv .cur,.pv .nxt{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.12);align-self:start}.pv .side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.pv .notes2{flex:1;overflow:auto;font-size:20px;line-height:1.5;white-space:pre-wrap;padding:12px;border:1px solid rgba(255,255,255,.12);border-radius:12px}
+.pv .ft{grid-column:1/-1;display:flex;gap:10px;justify-content:center}.pv .ft button{min-width:130px;height:44px;font-size:15px}
+.present .pc{position:absolute;right:18px;bottom:14px;color:#fff;font:12px var(--f-m);opacity:0;transition:opacity .3s;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:999px}
+.present.mv .pc{opacity:.8}
+@keyframes a-fade{from{opacity:0}}@keyframes a-rise{from{opacity:0;translate:0 40px}}@keyframes a-zoom{from{opacity:0;scale:.6}}@keyframes a-pop{0%{opacity:0;scale:.4}70%{scale:1.08}100%{scale:1}}
+@keyframes a-slide{from{opacity:0;translate:-80px 0}}@keyframes a-drop{from{opacity:0;translate:0 -60px}}@keyframes a-blur{from{opacity:0;filter:blur(18px)}}@keyframes a-spin{from{opacity:0;rotate:-180deg;scale:.5}}
+@keyframes t-fade{from{opacity:0}}@keyframes t-slide{from{translate:100% 0}}@keyframes t-zoom{from{opacity:0;scale:1.15}}@keyframes t-flip{from{opacity:0;transform:perspective(1600px) rotateY(-70deg)}}@keyframes t-dissolve{from{opacity:0;filter:blur(12px) saturate(2)}}
+/* magic */
+.magic h2{display:flex;align-items:center;gap:10px}
+.magic h2 svg{color:var(--c)}
+.magic textarea{width:100%;height:96px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);padding:12px;font-size:14px;outline:0;resize:none;user-select:text}
+.magic textarea:focus{border-color:var(--c)}
+.mth{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:190px;overflow:auto;padding:2px}
+.mth button{border-radius:10px;overflow:hidden;border:2px solid transparent}
+.mth button.on{border-color:var(--c)}
+.mth small{display:block;font-size:10px;color:var(--mute);padding:2px 0}
+.gen{position:fixed;inset:0;z-index:850;display:grid;place-items:center;background:rgba(8,8,12,.7);backdrop-filter:blur(8px)}
+.gen .gb{text-align:center;color:#fff}
+.gen .orb{width:220px;height:3px;margin:0 auto 18px;border-radius:6px;background:linear-gradient(var(--c),var(--c)) 0 0/50% 100% no-repeat,rgba(255,255,255,.12);animation:bar 1.2s linear infinite}@keyframes bar{from{background-position:-100% 0,0 0}to{background-position:200% 0,0 0}}
+.gen b{font:500 18px var(--f-u)}
+.gen p{color:#bbb;font-size:13px;margin-top:6px}
+@media print{body>*:not(#print){display:none !important}html,body{overflow:visible !important;height:auto !important;background:#000}#print{position:static}#print .pg{width:1280px;height:720px;position:relative;overflow:hidden;page-break-after:always;break-after:page}@page{size:1280px 720px;margin:0}}
+#print{display:none}
+#print .pg:last-child{page-break-after:auto;break-after:auto}
+@media print{#print{display:block}}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="app" id="app" hidden>
+  <header class="top">
+    <button class="ib" id="home" title="Back to Drive" aria-label="Back to Drive"></button>
+    <input class="title" id="title" aria-label="Deck title" spellcheck="false" placeholder="Untitled deck">
+    <span class="saved" id="saved"></span>
+    <span class="sep"></span>
+    <button class="ib" id="undo" title="Undo (Ctrl Z)" aria-label="Undo"></button>
+    <button class="ib" id="redo" title="Redo (Ctrl Shift Z)" aria-label="Redo"></button>
+    <span class="sep"></span>
+    <div class="zoomc"><button class="ib" id="zout" aria-label="Zoom out">−</button><button class="z" id="zval" title="Fit (Ctrl 0)">100%</button><button class="ib" id="zin" aria-label="Zoom in">+</button></div>
+    <button class="ib" id="gridBtn" title="Grid (')" aria-label="Toggle grid"></button>
+    <button class="ib on" id="snapBtn" title="Smart snapping" aria-label="Toggle snapping"></button>
+    <span class="sp"></span>
+    <span id="peers" style="display:flex;align-items:center;margin-right:6px"></span>
+    <button class="btn sm" id="magicBtn"></button>
+    <button class="btn sm" id="exportBtn"></button>
+    <button class="btn sm pri" id="playBtn"></button>
+  </header>
+  <div class="mid">
+    <nav class="rail" id="rail" aria-label="Tools"></nav>
+    <section class="panel" id="panel"><div class="ph"><b id="panelT"></b><button class="ib" id="panelX" aria-label="Close panel"></button></div><div class="pb" id="pb"></div></section>
+    <div class="center">
+      <div class="stage" id="stage"><div class="pad"><div class="sizer" id="sizer"><div id="world"></div></div></div></div>
+      <div>
+        <div class="notes" id="notes"><textarea id="notesTa" placeholder="Speaker notes for this slide…" aria-label="Speaker notes"></textarea></div>
+        <div class="film" id="film"></div>
+      </div>
+    </div>
+    <aside class="insp"><div class="tabs"><button data-t="design" class="on">Design</button><button data-t="layers">Layers</button></div><div class="ib2" id="insp"></div></aside>
+  </div>
+</div>
+<div id="print"></div>
+<input type="file" id="upIn" accept="image/*,video/*" multiple hidden>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script src="slides-kit.js"></script>
+<script src="slides-motion.js"></script>
+<script src="office-kit.js"></script>
+
+
+<script>
+const { $, $$, esc, icon, I, toast, api } = CK;
+const P = new URLSearchParams(location.search);
+let ID = P.get("id"), deck = null, cur = 0, sel = [], zoom = 1, zoomFit = true, tool = "select", snapOn = true, gridOn = false, inspTab = "design", panelKind = "templates";
+let undoS = [], redoS = [], clip = null, styleClip = null, editing = null;
+let pen = { color: "#ff4f7b", w: 6 };
+const W = CK.W, H = CK.H;
+const IC = { // extra tool icons
+  cursor: '<path d="M5 3.5l13 7-6 1.6-2.4 5.9z"/>', text: '<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>', shapes: '<rect x="3.5" y="12.5" width="8" height="8" rx="1.5"/><circle cx="16.5" cy="7.5" r="4"/><path d="M14 20.5l3.5-6 3.5 6z"/>',
+  pen: '<path d="M4 20l1.5-5L16 4.5a2.1 2.1 0 0 1 3 3L8.5 18z"/><path d="M14 6.5l3 3"/>', photo: I.image, upload: I.upload, palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.6-.8 1.6-1.6 0-1-.8-1.5-.8-2.4 0-.9.7-1.5 1.6-1.5H16a4.5 4.5 0 0 0 4.5-4.5c0-3.9-3.8-7-8.5-7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  layout: '<rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M10 9.5V20"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>', icons: '<circle cx="8" cy="8" r="3.5"/><path d="M14.5 4.5h6v6h-6zM4.5 14.5l3.5-3 3.5 3v6h-7zM17.5 13.5l3.5 6h-7z"/>',
+  bg: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 15l5-5 4 4 3-3 5 5"/>', grid: '<path d="M4 9h16M4 15h16M9 4v16M15 4v16"/>', snap: '<path d="M6 4v6a6 6 0 0 0 12 0V4M6 8h4M14 8h4"/>',
+  alL: '<path d="M4 3v18M8 7h10v4H8zM8 13h6v4H8z"/>', alC: '<path d="M12 3v18M7 7h10v4H7zM9 13h6v4H9z"/>', alR: '<path d="M20 3v18M6 7h10v4H6zM10 13h6v4h-6z"/>', alT: '<path d="M3 4h18M7 8v10h4V8zM13 8v6h4V8z"/>', alM: '<path d="M3 12h18M7 7v10h4V7zM13 9v6h4V9z"/>', alB: '<path d="M3 20h18M7 6v10h4V6zM13 10v6h4v-6z"/>',
+  dH: '<path d="M4 4v16M20 4v16M9 8h6v8H9z"/>', dV: '<path d="M4 4h16M4 20h16M8 9h8v6H8z"/>', front: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/>', back: '<rect x="4" y="4" width="12" height="12" rx="2"/><path d="M8 20h10a2 2 0 0 0 2-2V8"/>',
+  flipH: '<path d="M12 3v18M8 7l-4 5 4 5zM16 7l4 5-4 5z"/>', flipV: '<path d="M3 12h18M7 8l5-4 5 4zM7 16l5 4 5-4z"/>', eye: I.eye, eyeoff: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9M6.6 6.6C4 8.4 2.5 12 2.5 12s3.5 6 9.5 6c1.6 0 3-.4 4.3-1"/>',
+  lock: I.lock, unlock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 7.8-1.3"/>', group: '<rect x="3.5" y="3.5" width="10" height="10" rx="1.5"/><rect x="10.5" y="10.5" width="10" height="10" rx="1.5"/>', drop: '<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',
+  ai: I.sparkle, magic: I.sparkle, el: '<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',
+};
+
+// ---------- state helpers ----------
+const slide = () => deck.slides[cur];
+const els = () => slide().els;
+const byId = (id) => els().find((e) => e.id === id);
+const selected = () => sel.map(byId).filter(Boolean);
+const one = () => (sel.length === 1 ? byId(sel[0]) : null);
+const normZ = () => { slide().els.sort((a, b) => (a.z || 0) - (b.z || 0)).forEach((e, i) => (e.z = i + 1)); };
+const snapshot = () => JSON.stringify({ slides: deck.slides, theme: deck.theme, title: deck.title, cur });
+function pushUndo(before) { if (before === snapshot()) return; undoS.push(before); if (undoS.length > 100) undoS.shift(); redoS = []; }
+function edit(fn, opts = {}) { const b = snapshot(); fn(); pushUndo(b); changed(opts); }
+function restore(s) { const o = JSON.parse(s); deck.slides = o.slides; deck.theme = o.theme; deck.title = o.title; cur = Math.min(o.cur, deck.slides.length - 1); sel = sel.filter((id) => byId(id)); changed({}); }
+function undo() { if (!undoS.length) return; redoS.push(snapshot()); restore(undoS.pop()); }
+function redo() { if (!redoS.length) return; undoS.push(snapshot()); restore(redoS.pop()); }
+function changed(o = {}) { renderCanvas(); if (!o.noFilm) renderFilm(); renderInsp(); save(); if (room && !o.remote) pushLive(); }
+const save = CK.debounce(async () => {
+  if (!ID) return; $("#saved").innerHTML = '<span class="spin" style="width:10px;height:10px"></span>Saving';
+  const r = await api.write(ID, JSON.stringify(deck), { name: deck.title || "Untitled deck" });
+  $("#saved").innerHTML = r.error ? `<span style="color:var(--bad)">${esc(r.error)}</span>` : `${icon(I.lock)}Saved`;
+}, 900);
+const newEl = (o) => ({ id: SK.id(), x: 0, y: 0, w: 200, h: 200, rot: 0, opacity: 1, z: els().length + 1, ...o });
+function addEl(o, { at, select = true } = {}) {
+  const e = newEl(o);
+  if (at) { e.x = Math.round(at.x - e.w / 2); e.y = Math.round(at.y - e.h / 2); } else if (o.x == null) { e.x = Math.round((W - e.w) / 2); e.y = Math.round((H - e.h) / 2); }
+  edit(() => { els().push(e); normZ(); if (select) sel = [e.id]; });
+  return e;
+}
+const theme = () => SK.THEMES[deck.theme] || SK.THEMES.aurora;
+const label = (e) => e.name || (e.type === "text" ? (new DOMParser().parseFromString(e.html || "", "text/html").body.textContent || "Text").slice(0, 28) : e.type === "shape" ? (e.shape || "Shape").replace(/^\w/, (c) => c.toUpperCase()) : e.type === "image" ? "Photo" : e.type === "icon" ? "Icon" + (e.name ? ": " + e.name : "") : e.type === "emoji" ? "Sticker " + (e.char || "") : e.type === "path" ? "Drawing" : e.type === "chart" ? "Chart" : e.type === "video" ? "Video" : e.type);
+
+// ---------- canvas ----------
+function fit() {
+  const st = $("#stage"); const zw = (st.clientWidth - 48) / W, zh = (st.clientHeight - 48) / H;
+  if (zoomFit) zoom = Math.max(0.1, Math.min(zw, zh));
+  $("#sizer").style.width = W * zoom + "px"; $("#sizer").style.height = H * zoom + "px";
+  $("#world").style.transform = `scale(${zoom})`;
+  $("#zval").textContent = Math.round(zoom * 100) + "%";
+  renderOverlay();
+}
+function renderCanvas() {
+  const w = $("#world"); w.innerHTML = "";
+  const s = CK.renderSlide(slide(), { scale: 1, uid: "ed" }); w.appendChild(s);
+  s.querySelectorAll(".el").forEach((d) => { const e = byId(d.dataset.id); if (e && e.locked) d.dataset.locked = "1"; });
+  if (gridOn) { const g = document.createElement("div"); g.className = "grid"; w.appendChild(g); }
+  const ov = document.createElement("div"); ov.id = "ov"; w.appendChild(ov);
+  // text boxes grow to fit their words
+  let grew = false;
+  for (const e of els()) if (e.type === "text" && !e.curve) { const d = s.querySelector(`.el[data-id="${e.id}"]`); if (!d) continue; const need = Math.ceil(d.scrollHeight); if (need > e.h + 1) { e.h = need; d.style.height = need + "px"; grew = true; } }
+  if (grew) save();
+  renderOverlay();
+}
+const elDom = (id) => $(`#world .el[data-id="${id}"]`);
+function renderOverlay(extra = {}) {
+  const ov = $("#ov"); if (!ov) return; ov.innerHTML = "";
+  ov.style.setProperty("--hs", 10 / zoom + "px"); ov.style.setProperty("--inv", 1 / zoom);
+  const S = selected();
+  if (extra.hover && !sel.includes(extra.hover.id)) ov.appendChild(boxFor(extra.hover, "hover"));
+  if (editing) return;
+  if (S.length === 1) {
+    const e = S[0], b = boxFor(e, e.locked ? "lockd" : "");
+    if (!e.locked) {
+      for (const d of ["nw", "n", "ne", "e", "se", "s", "sw", "w"]) { if (e.type === "shape" && e.shape === "line" && /n|s/.test(d)) continue; const h = document.createElement("div"); h.className = "hd " + d; h.dataset.h = d; const [px, py] = { nw: [0, 0], n: [50, 0], ne: [100, 0], e: [100, 50], se: [100, 100], s: [50, 100], sw: [0, 100], w: [0, 50] }[d]; h.style.left = px + "%"; h.style.top = py + "%"; b.appendChild(h); }
+      const r = document.createElement("div"); r.className = "hd rot"; r.dataset.h = "rot"; r.style.left = "50%"; r.style.top = -28 / zoom + "px"; b.appendChild(r);
+      const rl = document.createElement("div"); rl.className = "rotline"; rl.style.top = -24 / zoom + "px"; rl.style.height = 24 / zoom + "px"; b.appendChild(rl);
+    }
+    ov.appendChild(b);
+    if (extra.tag) { const t = document.createElement("div"); t.className = "tag"; t.textContent = extra.tag; t.style.left = e.x + "px"; t.style.top = e.y + e.h + 8 / zoom + "px"; t.style.transform = `scale(${1 / zoom})`; ov.appendChild(t); }
+  } else if (S.length > 1) {
+    for (const e of S) ov.appendChild(boxFor(e, "thin"));
+    const bb = bbox(S); const b = document.createElement("div"); b.className = "box"; Object.assign(b.style, { left: bb.x + "px", top: bb.y + "px", width: bb.w + "px", height: bb.h + "px", borderStyle: "dashed" });
+    for (const d of ["nw", "ne", "se", "sw"]) { const h = document.createElement("div"); h.className = "hd " + d; h.dataset.h = d; h.style.left = d.includes("e") ? "100%" : "0"; h.style.top = d.includes("s") ? "100%" : "0"; b.appendChild(h); }
+    ov.appendChild(b);
+  }
+  if (room) for (const p of room.peers.values()) { if (p.slide !== slide().id) continue; for (const id of p.sel || []) { const e = byId(id); if (!e) continue; const b = boxFor(e, "thin"); b.style.borderColor = p.color; b.style.borderWidth = 2 / zoom + "px"; const t = document.createElement("div"); t.className = "tag"; t.textContent = p.name; t.style.background = p.color; t.style.color = "#111"; t.style.left = "0"; t.style.top = -22 / zoom + "px"; t.style.transform = `scale(${1 / zoom})`; b.appendChild(t); ov.appendChild(b); } }
+  for (const g of extra.guides || []) { const d = document.createElement("div"); d.className = "guide"; if (g.x != null) Object.assign(d.style, { left: g.x + "px", top: "-2000px", width: 1 / zoom + "px", height: "6000px" }); else Object.assign(d.style, { top: g.y + "px", left: "-2000px", height: 1 / zoom + "px", width: "6000px" }); ov.appendChild(d); }
+  if (extra.mq) { const m = document.createElement("div"); m.className = "mq"; Object.assign(m.style, { left: extra.mq.x + "px", top: extra.mq.y + "px", width: extra.mq.w + "px", height: extra.mq.h + "px", borderWidth: 1 / zoom + "px" }); ov.appendChild(m); }
+  if (extra.path) ov.insertAdjacentHTML("beforeend", `<svg style="position:absolute;inset:0;width:1280px;height:720px;overflow:visible"><polyline points="${extra.path.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${pen.color}" stroke-width="${pen.w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+}
+function boxFor(e, cls) { const b = document.createElement("div"); b.className = "box " + (cls || ""); Object.assign(b.style, { left: e.x + "px", top: e.y + "px", width: e.w + "px", height: e.h + "px", transform: `rotate(${e.rot || 0}deg)`, borderWidth: (cls === "thin" || cls === "hover" ? 1 : 1.5) / zoom + "px" }); return b; }
+function bbox(list) { let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; for (const e of list) { x1 = Math.min(x1, e.x); y1 = Math.min(y1, e.y); x2 = Math.max(x2, e.x + e.w); y2 = Math.max(y2, e.y + e.h); } return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 }; }
+const toWorld = (ev) => { const r = $("#world").getBoundingClientRect(); return { x: (ev.clientX - r.left) / zoom, y: (ev.clientY - r.top) / zoom }; };
+
+// ---------- pointer: select, move, resize, rotate, marquee, draw, text ----------
+let drag = null;
+$("#stage").addEventListener("mousedown", (ev) => {
+  if (ev.button !== 0 || editing && ev.target.closest(".tx[contenteditable=true]")) return;
+  if (editing) stopEdit();
+  const p = toWorld(ev);
+  if (tool === "draw") { drag = { kind: "draw", pts: [[p.x, p.y]] }; return; }
+  if (tool === "text") { const e = addEl({ type: "text", html: "Type something", x: Math.round(p.x), y: Math.round(p.y - 24), w: 420, h: 60, size: 40, font: theme().body, color: theme().c.ink, weight: 600, role: "body" }); setTool("select"); setTimeout(() => startEdit(e.id, true), 30); return; }
+  const h = ev.target.closest("[data-h]");
+  const before = snapshot();
+  if (h) {
+    const S = selected();
+    if (h.dataset.h === "rot") { const e = S[0]; drag = { kind: "rot", before, e, cx: e.x + e.w / 2, cy: e.y + e.h / 2 }; }
+    else drag = { kind: "resize", before, dir: h.dataset.h, start: p, items: S.map((e) => ({ e, o: { ...e } })), bb: bbox(S) };
+    ev.preventDefault(); return;
+  }
+  const dEl = ev.target.closest("#world .el");
+  if (dEl) {
+    let e = byId(dEl.dataset.id); if (!e) return;
+    const groupIds = e.g && !ev.altKey ? els().filter((x) => x.g === e.g).map((x) => x.id) : [e.id];
+    if (ev.shiftKey) { const has = groupIds.every((i) => sel.includes(i)); sel = has ? sel.filter((i) => !groupIds.includes(i)) : [...new Set([...sel, ...groupIds])]; }
+    else if (!sel.includes(e.id)) sel = groupIds;
+    renderOverlay(); renderInsp(); markLayers();
+    const S = selected().filter((x) => !x.locked);
+    if (S.length) drag = { kind: "move", before, start: p, items: S.map((x) => ({ e: x, ox: x.x, oy: x.y })), moved: false };
+    ev.preventDefault(); return;
+  }
+  if (!ev.shiftKey) sel = [];
+  drag = { kind: "mq", start: p, base: [...sel] }; renderOverlay(); renderInsp(); markLayers();
+});
+addEventListener("mousemove", (ev) => {
+  if (!drag) { if (tool === "select" && !editing) { const d = ev.target.closest && ev.target.closest("#world .el"); const e = d && byId(d.dataset.id); renderOverlay(e ? { hover: e } : {}); } return; }
+  const p = toWorld(ev);
+  if (drag.kind === "draw") { const l = drag.pts[drag.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > 2 / zoom) drag.pts.push([p.x, p.y]); renderOverlay({ path: drag.pts }); return; }
+  if (drag.kind === "move") {
+    let dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+    if (!drag.moved && Math.hypot(dx, dy) * zoom < 3) return; drag.moved = true;
+    if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    const bb0 = bbox(drag.items.map((i) => ({ x: i.ox, y: i.oy, w: i.e.w, h: i.e.h })));
+    const guides = [];
+    if (snapOn && !ev.ctrlKey) {
+      const others = els().filter((x) => !sel.includes(x.id) && !x.hidden && x.role !== "deco");
+      const tx = [0, W / 2, W, ...others.flatMap((o) => [o.x, o.x + o.w / 2, o.x + o.w])], ty = [0, H / 2, H, ...others.flatMap((o) => [o.y, o.y + o.h / 2, o.y + o.h])];
+      const th = 6 / zoom; let bx = null, by = null;
+      for (const [k, off] of [[0, 0], [1, bb0.w / 2], [2, bb0.w]]) for (const t of tx) { const d = t - (bb0.x + dx + off); if (Math.abs(d) < th && (!bx || Math.abs(d) < Math.abs(bx.d))) bx = { d, t }; }
+      for (const off of [0, bb0.h / 2, bb0.h]) for (const t of ty) { const d = t - (bb0.y + dy + off); if (Math.abs(d) < th && (!by || Math.abs(d) < Math.abs(by.d))) by = { d, t }; }
+      if (bx) { dx += bx.d; guides.push({ x: bx.t }); } if (by) { dy += by.d; guides.push({ y: by.t }); }
+      if (gridOn && !bx) dx = Math.round((bb0.x + dx) / 20) * 20 - bb0.x; if (gridOn && !by) dy = Math.round((bb0.y + dy) / 20) * 20 - bb0.y;
+    }
+    for (const it of drag.items) { it.e.x = Math.round(it.ox + dx); it.e.y = Math.round(it.oy + dy); const d = elDom(it.e.id); if (d) { d.style.left = it.e.x + "px"; d.style.top = it.e.y + "px"; } }
+    const one1 = drag.items.length === 1 ? drag.items[0].e : null;
+    renderOverlay({ guides, tag: one1 ? `${one1.x}, ${one1.y}` : "" }); return;
+  }
+  if (drag.kind === "rot") {
+    let a = (Math.atan2(p.y - drag.cy, p.x - drag.cx) * 180) / Math.PI + 90; if (ev.shiftKey) a = Math.round(a / 15) * 15; else for (const s of [0, 90, 180, 270, 360, -90]) if (Math.abs(a - s) < 3) a = s;
+    a = Math.round(((a % 360) + 360) % 360); drag.e.rot = a > 180 ? a - 360 : a; const d = elDom(drag.e.id); if (d) d.style.transform = `rotate(${drag.e.rot}deg)` + (drag.e.flipX ? " scaleX(-1)" : "") + (drag.e.flipY ? " scaleY(-1)" : "");
+    renderOverlay({ tag: drag.e.rot + "°" }); return;
+  }
+  if (drag.kind === "resize") { doResize(drag, p, ev); return; }
+  if (drag.kind === "mq") {
+    const x = Math.min(p.x, drag.start.x), y = Math.min(p.y, drag.start.y), w = Math.abs(p.x - drag.start.x), h = Math.abs(p.y - drag.start.y);
+    const hit = els().filter((e) => !e.hidden && !e.locked && e.x < x + w && e.x + e.w > x && e.y < y + h && e.y + e.h > y).map((e) => e.id);
+    sel = [...new Set([...drag.base, ...hit])]; renderOverlay({ mq: { x, y, w, h } }); return;
+  }
+});
+addEventListener("mouseup", () => {
+  if (!drag) return; const d = drag; drag = null;
+  if (d.kind === "draw") { finishDraw(d.pts); return; }
+  if (d.kind === "mq") { renderOverlay(); renderInsp(); markLayers(); return; }
+  if (d.kind === "move" && !d.moved) return;
+  pushUndo(d.before); changed({});
+});
+function doResize(d, p, ev) {
+  const dx = p.x - d.start.x, dy = p.y - d.start.y;
+  const sx = d.dir.includes("e") ? 1 : d.dir.includes("w") ? -1 : 0, sy = d.dir.includes("s") ? 1 : d.dir.includes("n") ? -1 : 0;
+  const corner = sx && sy;
+  if (d.items.length > 1) { // scale a whole selection around the opposite corner
+    const bb = d.bb; let nw = Math.max(10, bb.w + sx * dx), nh = Math.max(10, bb.h + sy * dy); const k = Math.max(nw / bb.w, nh / bb.h); nw = bb.w * k; nh = bb.h * k;
+    const ax = sx > 0 ? bb.x : bb.x + bb.w, ay = sy > 0 ? bb.y : bb.y + bb.h;
+    for (const it of d.items) { const o = it.o; it.e.x = Math.round(ax + (o.x - ax) * k); it.e.y = Math.round(ay + (o.y - ay) * k); it.e.w = Math.round(o.w * k); it.e.h = Math.round(o.h * k); if (o.type === "text") it.e.size = Math.max(6, Math.round(o.size * k * 10) / 10); }
+    renderCanvas(); return;
+  }
+  const it = d.items[0], o = it.o, e = it.e, rad = ((o.rot || 0) * Math.PI) / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+  const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos;
+  const keep = corner && (["image", "icon", "emoji", "text", "chart"].includes(o.type) !== ev.shiftKey);
+  const fromCenter = ev.altKey;
+  let nw = Math.max(8, o.w + sx * lx * (fromCenter ? 2 : 1)), nh = Math.max(8, o.h + sy * ly * (fromCenter ? 2 : 1));
+  if (o.type === "shape" && o.shape === "line") nh = o.h;
+  if (keep) { const k = Math.abs(nw / o.w - 1) > Math.abs(nh / o.h - 1) ? nw / o.w : nh / o.h; nw = Math.max(8, o.w * k); nh = Math.max(8, o.h * k); }
+  const ox = fromCenter ? 0 : (sx * (nw - o.w)) / 2, oy = fromCenter ? 0 : (sy * (nh - o.h)) / 2;
+  const cx = o.x + o.w / 2 + ox * cos - oy * sin, cy = o.y + o.h / 2 + ox * sin + oy * cos;
+  e.w = Math.round(nw); e.h = Math.round(nh); e.x = Math.round(cx - nw / 2); e.y = Math.round(cy - nh / 2);
+  if (o.type === "text" && keep) e.size = Math.max(6, Math.round(o.size * (nw / o.w) * 10) / 10);
+  if (o.type === "text" && !corner && sx) e.h = o.h; // width change: let words reflow, height grows by itself
+  const dom = elDom(e.id); if (dom) { const n = CK.renderEl(e, "ed"); n.style.position = "absolute"; dom.replaceWith(n); }
+  renderOverlay({ tag: `${e.w} × ${e.h}` });
+}
+function finishDraw(pts) {
+  if (pts.length < 2) return;
+  let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9; for (const [x, y] of pts) { x1 = Math.min(x1, x); y1 = Math.min(y1, y); x2 = Math.max(x2, x); y2 = Math.max(y2, y); }
+  const w = Math.max(10, x2 - x1), h = Math.max(10, y2 - y1); const nx = (x) => (((x - x1) / w) * 100).toFixed(2), ny = (y) => (((y - y1) / h) * 100).toFixed(2);
+  let d = `M ${nx(pts[0][0])} ${ny(pts[0][1])}`;
+  for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; d += ` Q ${nx(pts[i][0])} ${ny(pts[i][1])} ${nx(mx)} ${ny(my)}`; }
+  d += ` L ${nx(pts[pts.length - 1][0])} ${ny(pts[pts.length - 1][1])}`;
+  addEl({ type: "path", d, stroke: pen.color, strokeW: pen.w, x: Math.round(x1), y: Math.round(y1), w: Math.round(w), h: Math.round(h) }, { select: false });
+}
+// text editing in place
+$("#stage").addEventListener("dblclick", (ev) => { const d = ev.target.closest("#world .el"); if (!d) return; const e = byId(d.dataset.id); if (e && e.type === "text" && !e.locked && !e.curve) startEdit(e.id); else if (e && e.type === "image") openPanel("photos"); });
+function startEdit(id, selectAll) {
+  const e = byId(id); const d = elDom(id); if (!e || !d) return;
+  const tx = d.querySelector(".tx"); if (!tx) return;
+  editing = { id, before: snapshot() }; sel = [id]; renderOverlay();
+  tx.contentEditable = "true"; tx.focus();
+  const r = document.createRange(); r.selectNodeContents(tx); if (!selectAll) r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  tx.addEventListener("input", () => { e.html = tx.innerHTML; const need = d.scrollHeight; if (need > e.h) { e.h = need; d.style.height = need + "px"; } });
+  tx.addEventListener("keydown", (k) => { if (k.key === "Escape") { k.preventDefault(); stopEdit(); } k.stopPropagation(); });
+  tx.addEventListener("blur", () => setTimeout(() => editing && editing.id === id && stopEdit(), 80), { once: true });
+}
+function stopEdit() { if (!editing) return; const e = byId(editing.id); const d = elDom(editing.id); if (e && d) { const tx = d.querySelector(".tx"); e.html = CK.clean(tx.innerHTML); } const b = editing.before; editing = null; pushUndo(b); changed({}); }
+
+// drop from panels and from the computer
+$("#stage").addEventListener("dragover", (e) => e.preventDefault());
+$("#stage").addEventListener("drop", async (ev) => {
+  ev.preventDefault(); const p = toWorld(ev);
+  const data = ev.dataTransfer.getData("application/x-cipher-el");
+  if (data) { const o = JSON.parse(data); if (o.photo) return addPhoto(o.photo, p, ev); addEl(o, { at: p }); return; }
+  for (const f of [...ev.dataTransfer.files].filter((x) => /^(image|video)\//.test(x.type))) await addUpload(f, p, ev);
+});
+
+// ---------- keyboard ----------
+addEventListener("keydown", (ev) => {
+  if (editing || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable || $(".scrim") || $(".present")) return;
+  const k = ev.key.toLowerCase(), c = ev.ctrlKey || ev.metaKey;
+  const S = selected();
+  if (c && k === "z") { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if (c && k === "y") { ev.preventDefault(); redo(); return; }
+  if (c && k === "s") { ev.preventDefault(); save.flush(); toast("Saved."); return; }
+  if (c && k === "a") { ev.preventDefault(); sel = els().filter((e) => !e.locked && !e.hidden).map((e) => e.id); renderOverlay(); renderInsp(); markLayers(); return; }
+  if (c && ev.altKey && k === "c" && S[0]) { styleClip = styleOf(S[0]); toast("Style copied. Select something and press Ctrl+Alt+V."); return; }
+  if (c && ev.altKey && k === "v" && styleClip) { edit(() => S.forEach((e) => applyStyle(e, styleClip))); return; }
+  if (c && k === "c" && S.length) { clip = JSON.stringify(S); return; }
+  if (c && k === "x" && S.length) { clip = JSON.stringify(S); del(); return; }
+  if (c && k === "v" && clip) { ev.preventDefault(); paste(); return; }
+  if (c && k === "d" && S.length) { ev.preventDefault(); duplicate(); return; }
+  if (c && k === "g") { ev.preventDefault(); ev.shiftKey ? ungroup() : group(); return; }
+  if (c && k === "l") { ev.preventDefault(); toggleLock(); return; }
+  if (c && (k === "]" || k === "[")) { ev.preventDefault(); layer(k === "]" ? (ev.shiftKey ? "front" : "up") : ev.shiftKey ? "back" : "down"); return; }
+  if (c && (k === "=" || k === "+")) { ev.preventDefault(); setZoom(zoom * 1.2); return; }
+  if (c && k === "-") { ev.preventDefault(); setZoom(zoom / 1.2); return; }
+  if (c && k === "0") { ev.preventDefault(); zoomFit = true; fit(); return; }
+  if (c && k === "m") { ev.preventDefault(); addSlide(); return; }
+  if (c && k === "enter" || k === "f5") { ev.preventDefault(); present(cur); return; }
+  if (k === "delete" || k === "backspace") { if (S.length) { ev.preventDefault(); del(); } return; }
+  if (k === "escape") { if (tool !== "select") setTool("select"); sel = []; renderOverlay(); renderInsp(); markLayers(); return; }
+  if (k.startsWith("arrow") && S.length) { ev.preventDefault(); const n = ev.shiftKey ? 10 : 1; edit(() => S.forEach((e) => { if (e.locked) return; if (k === "arrowleft") e.x -= n; if (k === "arrowright") e.x += n; if (k === "arrowup") e.y -= n; if (k === "arrowdown") e.y += n; }), { noFilm: true }); return; }
+  if (k === "pagedown") { go(cur + 1); return; } if (k === "pageup") { go(cur - 1); return; }
+  if (c) return;
+  if (k === "v") setTool("select"); if (k === "t") setTool("text"); if (k === "p") { setTool("draw"); openPanel("draw"); }
+  if (k === "r") addShape("rect"); if (k === "o") addShape("circle"); if (k === "l") addShape("line");
+  if (k === "enter" && S.length === 1 && S[0].type === "text") { ev.preventDefault(); startEdit(S[0].id); }
+  if (k === "'") { gridOn = !gridOn; $("#gridBtn").classList.toggle("on", gridOn); renderCanvas(); }
+});
+function setTool(t) { tool = t; $("#stage").classList.toggle("draw", t === "draw"); $("#stage").classList.toggle("texttool", t === "text"); renderRail(); }
+function del() { edit(() => { slide().els = els().filter((e) => !sel.includes(e.id) || e.locked); sel = []; }); }
+function duplicate() { const S = selected(); const g = {}; const ids = []; edit(() => { for (const e of S) { const n = JSON.parse(JSON.stringify(e)); n.id = SK.id(); n.x += 20; n.y += 20; if (n.g) n.g = g[n.g] || (g[n.g] = "g" + SK.id()); els().push(n); ids.push(n.id); } normZ(); sel = ids; }); }
+function paste() { const list = JSON.parse(clip); const ids = []; edit(() => { for (const e of list) { const n = { ...e, id: SK.id(), x: e.x + 24, y: e.y + 24 }; els().push(n); ids.push(n.id); } normZ(); sel = ids; }); clip = JSON.stringify(list.map((e) => ({ ...e, x: e.x + 24, y: e.y + 24 }))); }
+function group() { if (sel.length < 2) return; const g = "g" + SK.id(); edit(() => selected().forEach((e) => (e.g = g))); toast("Grouped. Alt-click to pick one item inside."); }
+function ungroup() { edit(() => selected().forEach((e) => delete e.g)); }
+function toggleLock() { const S = selected(); if (!S.length) return; const lock = !S.every((e) => e.locked); edit(() => S.forEach((e) => (e.locked = lock))); }
+function layer(dir) { edit(() => { normZ(); const L = els(); const S = selected(); if (dir === "front") S.forEach((e) => (e.z = 1e6 + e.z)); else if (dir === "back") S.forEach((e) => (e.z = -1e6 + e.z)); else for (const e of dir === "up" ? [...S].reverse() : S) { const i = L.indexOf(e), j = dir === "up" ? i + 1 : i - 1; if (j >= 0 && j < L.length && !sel.includes(L[j].id)) { const t = L[j].z; L[j].z = e.z; e.z = t; L.sort((a, b) => a.z - b.z); } } normZ(); }); }
+const STYLE_KEYS = ["font", "size", "weight", "color", "lh", "ls", "italic", "underline", "upper", "align", "fx", "fxColor", "grad", "bg", "pad", "radius", "fill", "stroke", "strokeW", "dash", "blur", "opacity", "sh", "fblur", "blend", "filter", "adj", "mask"];
+const styleOf = (e) => Object.fromEntries(STYLE_KEYS.filter((k) => e[k] !== undefined).map((k) => [k, JSON.parse(JSON.stringify(e[k]))]));
+const applyStyle = (e, s) => { for (const [k, v] of Object.entries(s)) if (!(k === "size" && e.type !== "text")) e[k] = JSON.parse(JSON.stringify(v)); };
+function align(how) {
+  const S = selected().filter((e) => !e.locked); if (!S.length) return; const bb = S.length > 1 ? bbox(S) : { x: 0, y: 0, w: W, h: H };
+  edit(() => S.forEach((e) => { if (how === "l") e.x = bb.x; if (how === "c") e.x = Math.round(bb.x + bb.w / 2 - e.w / 2); if (how === "r") e.x = bb.x + bb.w - e.w; if (how === "t") e.y = bb.y; if (how === "m") e.y = Math.round(bb.y + bb.h / 2 - e.h / 2); if (how === "b") e.y = bb.y + bb.h - e.h; }));
+}
+function distribute(axis) {
+  const S = selected().filter((e) => !e.locked); if (S.length < 3) return toast("Pick 3 or more things to space evenly.");
+  edit(() => { const k = axis === "h" ? "x" : "y", s = axis === "h" ? "w" : "h"; S.sort((a, b) => a[k] - b[k]); const tot = S.reduce((a, e) => a + e[s], 0), span = S[S.length - 1][k] + S[S.length - 1][s] - S[0][k]; const gap = (span - tot) / (S.length - 1); let pos = S[0][k]; for (const e of S) { e[k] = Math.round(pos); pos += e[s] + gap; } });
+}
+function setZoom(z) { zoomFit = false; zoom = Math.max(0.1, Math.min(4, z)); fit(); }
+$("#stage").addEventListener("wheel", (ev) => { if (ev.ctrlKey) { ev.preventDefault(); setZoom(zoom * (ev.deltaY < 0 ? 1.1 : 0.9)); } }, { passive: false });
+addEventListener("resize", () => fit());
+new ResizeObserver(() => requestAnimationFrame(() => { if (deck) fit(); })).observe($("#stage"));
+
+// ---------- adding things ----------
+function addShape(shape, at) {
+  const th = theme(); const base = { type: "shape", shape, fill: th.c.accent, w: 240, h: 240, role: "user" };
+  if (shape === "line") Object.assign(base, { w: 360, h: 6, stroke: th.c.ink, strokeW: 6, fill: undefined });
+  if (shape === "pill") Object.assign(base, { w: 320, h: 110 }); if (shape === "arrow") Object.assign(base, { w: 300, h: 160 }); if (shape === "wave") Object.assign(base, { w: 600, h: 200 });
+  if (shape === "ring") Object.assign(base, { fill: th.c.accent2 || th.c.accent });
+  if (shape === "rect") base.radius = 18;
+  addEl(base, { at });
+}
+async function addPhoto(ph, at, ev) {
+  const dropOn = ev && ev.target.closest && ev.target.closest("#world .el-image"); const target = dropOn ? byId(dropOn.dataset.id) : one() && one().type === "image" && !one().src ? one() : null;
+  toast("Adding photo…"); const r = await api.image(ph.full || ph.thumb); const src = r.data || (await api.image(ph.thumb)).data;
+  if (!src) return toast(r.error || "Couldn't load that photo.");
+  const credit = ph.by ? `Photo: ${ph.by}${ph.license ? " (" + ph.license + ")" : ""}` : "";
+  if (target) { edit(() => { target.src = src; target.credit = credit; }); return; }
+  const img = new Image(); img.onload = () => { const k = Math.min(560 / img.width, 420 / img.height, 1); addEl({ type: "image", src, w: Math.round(img.width * k), h: Math.round(img.height * k), fit: "cover", credit }, { at }); }; img.src = src;
+}
+// uploads: shrink locally, then place (or fill an empty frame)
+async function placeData(src, at, ev) {
+  const dropOn = ev && ev.target && ev.target.closest && ev.target.closest("#world .el-image"); const target = dropOn ? byId(dropOn.dataset.id) : one() && one().type === "image" && !one().src ? one() : null;
+  if (target) { edit(() => (target.src = src)); return; }
+  const img = new Image(); img.onload = () => { const k = Math.min(560 / img.width, 420 / img.height, 1); addEl({ type: "image", src, w: Math.round(img.width * k), h: Math.round(img.height * k), fit: "cover" }, { at }); }; img.src = src;
+}
+// videos: the file is encrypted into Cloud on its own; the deck keeps a small poster frame
+async function addVideoFile(f, at) {
+  if (f.size > 50 * 1048576) return toast("Videos can be up to 50 MB.");
+  toast("Saving video…");
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  const up = await api.upload({ name: f.name, mime: f.type || "video/mp4", data: bytes, category: "Projects" }); if (up.error) return toast(up.error);
+  const url = URL.createObjectURL(new Blob([bytes], { type: f.type || "video/mp4" })); CK.media[up.id] = url;
+  const v = document.createElement("video"); v.muted = true; v.src = url; v.preload = "auto";
+  await new Promise((res) => { v.onloadeddata = res; v.onerror = res; setTimeout(res, 6000); });
+  try { v.currentTime = Math.min(0.5, (v.duration || 1) / 3); await new Promise((res) => { v.onseeked = res; setTimeout(res, 1500); }); } catch {}
+  const vw = v.videoWidth || 1280, vh = v.videoHeight || 720; const c = document.createElement("canvas"); c.width = 480; c.height = Math.round(480 * vh / vw);
+  let poster = ""; try { c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); poster = c.toDataURL("image/jpeg", 0.8); } catch {}
+  const k = Math.min(640 / vw, 400 / vh); addEl({ type: "video", media: up.id, poster, w: Math.round(vw * k), h: Math.round(vh * k), loop: true, autoplay: true, fit: "cover", radius: 12 }, { at });
+}
+async function loadMedia() {
+  const ids = [...new Set(deck.slides.flatMap((s) => s.els.filter((e) => e.type === "video" && e.media && !CK.media[e.media]).map((e) => e.media)))];
+  for (const id of ids) { const r = await api.read(id); if (r.error || !r.data) continue; const b = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0)); CK.media[id] = URL.createObjectURL(new Blob([b], { type: (r.item && r.item.mime) || "video/mp4" })); }
+  if (ids.length) renderCanvas();
+}
+const addUpload = async (f, at, ev) => { if (/^video\//.test(f.type)) return addVideoFile(f, at); const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }); const s = await api.shrink(data); if (s.error) return toast(s.error); deck.uploads = [s.data, ...(deck.uploads || [])].slice(0, 24); await placeData(s.data, at, ev); if (panelKind === "uploads") renderPanel(); };
+$("#upIn").onchange = async (e) => { for (const f of e.target.files) await addUpload(f); e.target.value = ""; };
+addEventListener("paste", async (ev) => { if (editing || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; const f = [...(ev.clipboardData.files || [])].filter((x) => x.type.startsWith("image/")); if (f.length) { ev.preventDefault(); for (const x of f) await addUpload(x); } });
+
+// ---------- slides ----------
+function go(i) { if (i < 0 || i >= deck.slides.length) return; if (editing) stopEdit(); cur = i; sel = []; renderCanvas(); renderFilm(); renderInsp(); $("#notesTa").value = slide().notes || ""; }
+function addSlide(sp, at = cur + 1) { const s = sp ? SK.build(deck.theme, sp) : { id: SK.id(), bg: { type: "color", value: theme().bg }, els: [], notes: "", layout: "blank", transition: "fade" }; edit(() => { deck.slides.splice(at, 0, s); cur = at; sel = []; }); $("#notesTa").value = ""; }
+function renderFilm() {
+  const f = $("#film"); f.innerHTML = "";
+  deck.slides.forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "fs" + (i === cur ? " on" : ""); d.draggable = true; d.dataset.i = i; d.title = `Slide ${i + 1}`;
+    d.appendChild(CK.thumb(s, 150)); d.insertAdjacentHTML("beforeend", `<i>${i + 1}</i>`);
+    d.onclick = () => go(i);
+    d.oncontextmenu = (e) => { e.preventDefault(); go(i); CK.menu({ getBoundingClientRect: () => ({ left: e.clientX, right: e.clientX, top: e.clientY - 200, bottom: e.clientY - 200 }) }, [{ t: "New slide after", icon: I.plus, run: () => addSlide() }, { t: "Duplicate with Morph", icon: I.sparkle, run: () => { const n = JSON.parse(JSON.stringify(slide())); n.id = SK.id(); n.els.forEach((x) => { x.mk = x.mk || x.id; x.id = SK.id(); }); n.transition = "morph"; edit(() => { deck.slides.splice(cur + 1, 0, n); cur++; }); toast("Copied with Morph. Move or resize things on this slide and they glide there when you present."); } }, { t: "Duplicate slide", icon: I.copy, run: () => { const n = JSON.parse(JSON.stringify(slide())); n.id = SK.id(); n.els.forEach((x) => { x.mk = x.mk || x.id; x.id = SK.id(); }); edit(() => { deck.slides.splice(cur + 1, 0, n); cur++; }); } }, { t: "Delete slide", icon: I.trash, danger: true, run: () => { if (deck.slides.length < 2) return toast("A deck needs at least one slide."); edit(() => { deck.slides.splice(cur, 1); cur = Math.max(0, cur - 1); sel = []; }); } }]); };
+    d.ondragstart = (e) => { e.dataTransfer.setData("text/slide", String(i)); };
+    d.ondragover = (e) => { if ([...e.dataTransfer.types].includes("text/slide")) { e.preventDefault(); d.classList.add("dragover"); } };
+    d.ondragleave = () => d.classList.remove("dragover");
+    d.ondrop = (e) => { e.preventDefault(); d.classList.remove("dragover"); const from = +e.dataTransfer.getData("text/slide"); if (isNaN(from) || from === i) return; edit(() => { const [m] = deck.slides.splice(from, 1); deck.slides.splice(i, 0, m); cur = i; }); };
+    f.appendChild(d);
+  });
+  const a = document.createElement("button"); a.className = "add"; a.title = "New slide (Ctrl M)"; a.setAttribute("aria-label", "New slide"); a.innerHTML = icon(I.plus); a.onclick = () => openPanel("layouts"); f.appendChild(a);
+  const n = document.createElement("button"); n.className = "btn sm ghost"; n.style.flex = "none"; n.textContent = "Notes"; n.onclick = () => { $("#notes").classList.toggle("on"); fit(); }; f.appendChild(n);
+  f.querySelector(".fs.on") && f.querySelector(".fs.on").scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+$("#notesTa").addEventListener("input", (e) => { slide().notes = e.target.value; save(); });
+
+// ---------- left rail + panels ----------
+const RAIL = [["templates", "Templates", IC.layout], ["design", "Styles", IC.palette], ["layouts", "Layouts", IC.layout], ["elements", "Elements", IC.el], ["text", "Text", IC.text], ["icons", "Icons", IC.icons], ["photos", "Photos", IC.photo], ["uploads", "Uploads", IC.upload], ["draw", "Draw", IC.pen], ["charts", "Charts", IC.chart], ["bg", "Background", IC.bg], ["ai", "AI", IC.ai]];
+function renderRail() {
+  $("#rail").innerHTML = `<button data-tool="select" class="${tool === "select" ? "on" : ""}" title="Select (V)">${icon(IC.cursor)}Select</button><button data-tool="text" class="${tool === "text" ? "on" : ""}" title="Text tool (T)">${icon(IC.text)}Type</button><hr>` +
+    RAIL.map(([k, t, ic]) => `<button data-p="${k}" class="${!$("#panel").classList.contains("shut") && panelKind === k ? "on" : ""}">${icon(ic)}${t}</button>`).join("");
+}
+$("#rail").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.tool) { setTool(b.dataset.tool); return; } if (panelKind === b.dataset.p && !$("#panel").classList.contains("shut")) { $("#panel").classList.add("shut"); if (tool === "draw") setTool("select"); renderRail(); setTimeout(fit, 320); return; } openPanel(b.dataset.p); };
+$("#panelX").onclick = () => { $("#panel").classList.add("shut"); if (tool === "draw") setTool("select"); renderRail(); setTimeout(fit, 320); };
+function openPanel(k) { panelKind = k; $("#panel").classList.remove("shut"); if (k === "draw") setTool("draw"); else if (tool === "draw") setTool("select"); renderRail(); renderPanel(); setTimeout(fit, 320); }
+const shapeSvg = (sh) => sh === "rect" ? '<rect x="8" y="8" width="84" height="84" rx="10" fill="currentColor"/>' : sh === "circle" ? '<circle cx="50" cy="50" r="44" fill="currentColor"/>' : sh === "pill" ? '<rect x="4" y="30" width="92" height="40" rx="20" fill="currentColor"/>' : sh === "line" ? '<rect x="4" y="47" width="92" height="6" rx="3" fill="currentColor"/>' : `<path d="${CK.SHAPES[sh]}" fill="currentColor" fill-rule="evenodd"/>`;
+const dragAttr = (o) => `draggable="true" data-drag='${esc(JSON.stringify(o))}'`;
+function renderPanel() {
+  const pb = $("#pb"), th = theme(); pb.onclick = null; const T = { templates: "Templates", design: "Styles", layouts: "Layouts", elements: "Elements", text: "Text", icons: "Icons", photos: "Photos", uploads: "Uploads", draw: "Draw", charts: "Charts", bg: "Background", ai: "AI tools" };
+  $("#panelT").textContent = T[panelKind];
+  if (panelKind === "templates") {
+    pb.innerHTML = `<p class="muted" style="font-size:12px;margin:4px 0 10px">Whole decks to start from. Every slide is yours to change.</p><div class="themes" id="tpG"></div><p class="muted" style="font-size:10.5px;margin-top:12px">Some styles are rebuilt from open-source Slidev and reveal.js themes (MIT).</p>`;
+    for (const tp of SK.TEMPLATES) { const b = document.createElement("button"); b.appendChild(CK.thumb(SK.build(tp.theme, tp.slides[0]), 128)); b.insertAdjacentHTML("beforeend", `<small>${esc(tp.name)} · ${tp.slides.length} slides</small>`); b.onclick = () => useTemplate(tp); $("#tpG").appendChild(b); }
+  } else if (panelKind === "design") {
+    pb.innerHTML = `<button class="btn pri" id="pMagic" style="width:100%;justify-content:center;margin:4px 0 6px">${icon(I.sparkle)}Draft a deck from an idea</button><p class="muted" style="font-size:12px">Pick a style for the whole deck. Then make it yours.</p><div class="ps"><span>Styles</span></div><div class="themes" id="thG"></div>`;
+    const g = $("#thG"); for (const [k, t] of Object.entries(SK.THEMES)) { const b = document.createElement("button"); b.className = k === deck.theme ? "on" : ""; b.appendChild(CK.thumb(SK.build(k, SK.SAMPLE), 128)); b.insertAdjacentHTML("beforeend", `<small>${esc(t.name)}</small>`); b.onclick = () => { edit(() => { deck.theme = k; deck.slides = deck.slides.map((s) => SK.reskin(s, k)); }); renderPanel(); }; g.appendChild(b); }
+    $("#pMagic").onclick = magic;
+    pb.insertAdjacentHTML("beforeend", myStyleHtml()); bindMyStyle(pb);
+  } else if (panelKind === "layouts") {
+    const LS = [["title", "Title"], ["bullets", "List"], ["split", "Photo + text"], ["bleed", "Full photo"], ["device", "Laptop mockup"], ["grid", "Cards"], ["stats", "Big numbers"], ["timeline", "Timeline"], ["compare", "Compare"], ["pricing", "Pricing"], ["team", "Team"], ["gallery", "Photo grid"], ["agenda", "Agenda"], ["quote", "Quote"], ["section", "Section"], ["big", "Statement"], ["closing", "Closing"], ["blank", "Blank"]];
+    const sample = { title: { title: "Presentation title", subtitle: "Subtitle goes here" }, bullets: { title: "Key points", bullets: ["First point", "Second point", "Third point"] }, split: { title: "Tell the story", bullets: ["A short point", "Another point"], image: "x" }, grid: { title: "Three ideas", items: [{ title: "Idea one", text: "Short description" }, { title: "Idea two", text: "Short description" }, { title: "Idea three", text: "Short description" }] }, stats: { title: "By the numbers", stats: [{ value: "85%", label: "Label" }, { value: "2x", label: "Label" }, { value: "10k", label: "Label" }] }, quote: { quote: "A great quote goes here.", by: "Someone" }, section: { num: "01", title: "Section title" }, big: { title: "One bold statement." }, closing: { title: "Thank you", subtitle: "Questions?" },
+      bleed: { title: "Big photo moment", subtitle: "A short caption", image: "x" }, device: { title: "Show the product", subtitle: "One line about it", image: "x" }, timeline: { title: "Timeline", items: [{ title: "2024", text: "Start" }, { title: "2025", text: "Grow" }, { title: "2026", text: "Launch" }] },
+      compare: { title: "How we compare", cols: ["", "Us", "Them"], rows: [["Private", "✓", "✕"], ["Fast", "✓", "✓"], ["Price", "Free", "$12"]] }, pricing: { title: "Plans", items: [{ title: "Basic", value: "Free", text: "The basics" }, { title: "Pro", value: "$7", text: "Everything" }] },
+      team: { title: "Team", items: [{ title: "Name", text: "Role" }, { title: "Name", text: "Role" }, { title: "Name", text: "Role" }] }, gallery: { title: "Photos", images: ["", "", ""] }, agenda: { title: "Agenda", bullets: ["Intro", "Main part", "Wrap up"] } };
+    pb.innerHTML = `<p class="muted" style="font-size:12px;margin:4px 0 10px">New slide in your current style.</p><div class="lay" id="layG"></div>`;
+    for (const [k, t] of LS) { const b = document.createElement("button"); const sp = k === "blank" ? null : { layout: k, ...sample[k] }; b.appendChild(CK.thumb(sp ? SK.build(deck.theme, sp) : { bg: { type: "color", value: th.bg }, els: [] }, 128)); b.insertAdjacentHTML("beforeend", `<small>${t}</small>`); b.onclick = () => addSlide(sp); $("#layG").appendChild(b); }
+  } else if (panelKind === "elements") {
+    pb.innerHTML = `<div class="ps"><span>Shapes</span></div><div class="tg" id="shG">${SK.SHAPE_LIST.map((s) => `<button data-shape="${s}" title="${s}" style="color:${th.c.accent}" ${dragAttr({ type: "shape", shape: s, fill: th.c.accent, w: s === "line" ? 360 : 240, h: s === "line" ? 6 : 240, stroke: s === "line" ? th.c.ink : undefined, strokeW: s === "line" ? 6 : undefined })}><svg viewBox="0 0 100 100">${shapeSvg(s)}</svg></button>`).join("")}</div>
+      <div class="ps"><span>Frames</span><small class="muted" style="text-transform:none;letter-spacing:0">drop a photo in</small></div><div class="tg" id="frG">${["none", "rounded", "circle", "blob", "arch", "hex", "diamond"].map((m) => `<button data-frame="${m}" title="${m} frame"><svg viewBox="0 0 100 100"><g style="color:var(--mute)">${m === "none" ? '<rect x="10" y="20" width="80" height="60" fill="currentColor" opacity=".4"/>' : m === "rounded" ? '<rect x="10" y="10" width="80" height="80" rx="16" fill="currentColor" opacity=".4"/>' : m === "circle" ? '<circle cx="50" cy="50" r="40" fill="currentColor" opacity=".4"/>' : m === "hex" ? '<path d="M28 6 L72 6 L96 50 L72 94 L28 94 L4 50Z" fill="currentColor" opacity=".4"/>' : m === "diamond" ? '<path d="M50 4 L96 50 L50 96 L4 50Z" fill="currentColor" opacity=".4"/>' : `<path d="${CK.SHAPES[m]}" fill="currentColor" opacity=".4"/>`}</g></svg></button>`).join("")}</div>
+      <div class="ps"><span>Stickers</span></div><div class="tg e5">${SK.EMOJI.map((e) => `<button data-emoji="${e}" ${dragAttr({ type: "emoji", char: e, w: 140, h: 140 })}>${e}</button>`).join("")}</div>
+      <p class="muted" style="font-size:11px;margin-top:14px">Tip: drag anything onto the slide. Press R for a rectangle, O for a circle, L for a line.</p>`;
+    pb.onclick = (e) => { const s = e.target.closest("[data-shape]"); if (s) return addShape(s.dataset.shape); const f = e.target.closest("[data-frame]"); if (f) return addEl({ type: "image", src: "", w: 420, h: f.dataset.frame === "none" ? 300 : 420, mask: f.dataset.frame === "rounded" ? "none" : f.dataset.frame, radius: f.dataset.frame === "rounded" ? 28 : 0 }); const m = e.target.closest("[data-emoji]"); if (m) addEl({ type: "emoji", char: m.dataset.emoji, w: 140, h: 140 }); };
+  } else if (panelKind === "text") {
+    pb.innerHTML = `<div class="tp">${SK.TEXT_PRESETS.map((t, i) => `<button data-tp="${i}" style="font:${t.el.weight} ${Math.min(26, t.el.size / 2.4)}px ${t.el.font}">${esc(t.label)}</button>`).join("")}</div>
+      <div class="ps"><span>Font combinations</span></div><div class="combo">${SK.COMBOS.map((c, i) => `<button data-cb="${i}"><div><div style="font-family:'${c.a.font}';font-weight:${c.a.weight || 400};font-size:20px;${CK.FX ? "" : ""}" class="cpv" data-fx="${c.a.fx || ""}">${esc(c.a.html)}</div><div style="font-family:'${c.b.font}';font-size:10px;opacity:.75;margin-top:4px">${esc(c.b.html)}</div></div></button>`).join("")}</div>
+      <p class="muted" style="font-size:11px;margin-top:14px">Press T and click anywhere to type. Double-click text to edit it.</p>`;
+    pb.querySelectorAll("[data-tp]").forEach((b) => (b.onclick = () => { const t = SK.TEXT_PRESETS[+b.dataset.tp].el; addEl({ type: "text", role: "user", color: th.c.ink, ...t, font: t.font === "Geist" ? th.body : t.font }); }));
+    pb.querySelectorAll("[data-cb]").forEach((b) => (b.onclick = () => { const c = SK.COMBOS[+b.dataset.cb]; const g = "g" + SK.id(); const a = newEl({ type: "text", role: "user", color: th.c.ink, w: 900, h: 130, lh: 1.05, ...c.a, align: "center", g }); a.x = (W - a.w) / 2; a.y = 250; const bb = newEl({ type: "text", role: "user", color: th.c.muted, w: 700, h: 40, ...c.b, align: "center", g }); bb.x = (W - bb.w) / 2; bb.y = 400; edit(() => { els().push(a, bb); normZ(); sel = [a.id, bb.id]; }); }));
+  } else if (panelKind === "icons") iconsPanel(pb);
+  else if (panelKind === "photos") photosPanel(pb);
+  else if (panelKind === "uploads") {
+    pb.innerHTML = `<button class="btn pri" id="upB" style="width:100%;justify-content:center;margin:4px 0 8px">${icon(I.upload)}Upload photos or videos</button><p class="muted" style="font-size:12px">You can also drop files on the slide.</p><div class="ps"><span>In this deck</span></div><div class="photos" id="upG"></div>`;
+    $("#upB").onclick = () => $("#upIn").click();
+    const srcs = [...new Set([...(deck.uploads || []), ...deck.slides.flatMap((s) => s.els.filter((e) => e.type === "image" && e.src).map((e) => e.src))])].slice(0, 40);
+    $("#upG").innerHTML = srcs.map((s, i) => `<button data-u="${i}"><img alt="" src="${s}"></button>`).join("") || '<p class="muted" style="font-size:12px">Nothing yet.</p>';
+    $("#upG").onclick = (e) => { const b = e.target.closest("[data-u]"); if (b) placeData(srcs[+b.dataset.u]); };
+  } else if (panelKind === "draw") {
+    pb.innerHTML = `<p class="muted" style="font-size:12px;margin:4px 0 12px">Draw on the slide with your mouse or pen. Press Esc or V when you're done.</p><div class="ps"><span>Color</span></div><div class="tg e5" id="pc">${["#ff4f7b", "#ffd400", "#1fae74", "#2563eb", "#8f7bff", "#ff8a3d", "#ffffff", "#0a0a0a", th.c.accent, th.c.ink].map((c) => `<button data-c="${c}" style="background:${c};border:2px solid ${c === pen.color ? "var(--c)" : "transparent"}"></button>`).join("")}</div>
+      <div class="ps"><span>Thickness</span><b class="rv" id="pwv">${pen.w}</b></div><input type="range" class="rng" id="pw" min="1" max="40" value="${pen.w}" style="width:100%">`;
+    $("#pc").onclick = (e) => { const b = e.target.closest("[data-c]"); if (b) { pen.color = b.dataset.c; renderPanel(); } };
+    $("#pw").oninput = (e) => { pen.w = +e.target.value; $("#pwv").textContent = pen.w; };
+  } else if (panelKind === "charts") {
+    pb.innerHTML = `<p class="muted" style="font-size:12px;margin:4px 0 10px">Add a chart, then type your numbers in the Design panel on the right.</p><div class="lay">${["bar", "line", "donut", "pie"].map((k) => `<button data-ch="${k}" style="background:var(--card);padding:10px"><div style="height:80px">${CK.chartSvg({ kind: k, w: 220, h: 120, data: [{ l: "A", v: 3 }, { l: "B", v: 6 }, { l: "C", v: 4 }, { l: "D", v: 8 }], colors: [th.c.accent, th.c.accent2 || "#3fe0d0", "#ff8a3d", "#ff4f7b"], color: "var(--mute)", size: 14 })}</div><small>${k[0].toUpperCase() + k.slice(1)}</small></button>`).join("")}</div>`;
+    pb.onclick = (e) => { const b = e.target.closest("[data-ch]"); if (b) addEl({ type: "chart", kind: b.dataset.ch, w: 620, h: 360, data: [{ l: "Q1", v: 12 }, { l: "Q2", v: 19 }, { l: "Q3", v: 15 }, { l: "Q4", v: 26 }], colors: [th.c.accent, th.c.accent2 || "#3fe0d0", "#ff8a3d", "#ff4f7b", "#ffd400", "#1fae74"], color: th.c.ink, size: 18, font: th.body }); };
+  } else if (panelKind === "bg") {
+    pb.innerHTML = `<div class="ps"><span>Colors</span></div><div class="tg e5" id="bgc">${[th.bg, ...SK.SWATCHES].map((c, i) => `<button data-b="${i}" style="background:${c}" title="${i ? c : "Style background"}"></button>`).join("")}</div>
+      <div class="ps"><span>Gradients</span></div><div class="tg" id="bgg">${SK.GRADIENTS.map((g, i) => `<button data-g="${i}" style="background:${g}"></button>`).join("")}</div>
+      <div class="ps"><span>Custom</span></div><button class="btn sm" id="bgCustom" style="width:100%;justify-content:center">Pick any color or gradient…</button>
+      <div class="ps"><span>Photo background</span></div><p class="muted" style="font-size:12px">Select a photo on the slide, then:</p><button class="btn sm" id="bgPhoto" style="width:100%;justify-content:center;margin-top:6px">${icon(I.image)}Use selected photo as background</button>
+      <div class="ps"><span>Apply</span></div><button class="btn sm" id="bgAll" style="width:100%;justify-content:center">Use this background on every slide</button>`;
+    const all = [th.bg, ...SK.SWATCHES];
+    $("#bgc").onclick = (e) => { const b = e.target.closest("[data-b]"); if (b) edit(() => (slide().bg = { type: "color", value: all[+b.dataset.b] })); };
+    $("#bgg").onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) edit(() => (slide().bg = { type: "color", value: SK.GRADIENTS[+b.dataset.g] })); };
+    $("#bgCustom").onclick = (e) => colorPop(e.currentTarget, slide().bg.type === "color" ? slide().bg.value : "#ffffff", (v) => { slide().bg = { type: "color", value: v }; renderCanvas(); }, { gradient: true });
+    $("#bgPhoto").onclick = () => { const e = one(); if (!e || e.type !== "image" || !e.src) return toast("Select a photo on the slide first."); edit(() => { slide().bg = { type: "image", value: e.src, tint: "rgba(0,0,0,.25)" }; slide().els = els().filter((x) => x.id !== e.id); sel = []; }); };
+    $("#bgAll").onclick = () => { const b = JSON.stringify(slide().bg); edit(() => deck.slides.forEach((s) => (s.bg = JSON.parse(b)))); toast("Background applied to every slide."); };
+  } else if (panelKind === "ai") {
+    pb.innerHTML = `<button class="btn pri" id="aiMagic" style="width:100%;justify-content:center;margin:4px 0 12px">${icon(I.sparkle)}Draft a deck from an idea</button>
+      <div class="ps"><span>Selected text</span></div><div class="tp">${[["improve", "Make it stronger"], ["headline", "Turn into a headline"], ["bullets", "Turn into bullet points"], ["shorten", "Make shorter"], ["fix", "Fix spelling"]].map(([k, t]) => `<button data-ai="${k}">${icon(I.sparkle)} ${t}</button>`).join("")}</div>
+      <div class="ps"><span>This slide</span></div><div class="tp"><button data-notes>${icon(I.book)} Write speaker notes</button></div>
+      <p class="muted" style="font-size:11px;margin-top:14px">Only the words you pick are sent to Jay. Your deck stays encrypted.</p>`;
+    $("#aiMagic").onclick = magic;
+    pb.querySelectorAll("[data-ai]").forEach((b) => (b.onclick = async () => { const e = one(); if (!e || e.type !== "text") return toast("Select a text box first."); const text = new DOMParser().parseFromString(e.html, "text/html").body.textContent; b.disabled = true; const r = await api.ai({ kind: b.dataset.ai, text }); b.disabled = false; if (r.error) return toast(r.error); const lines = r.text.trim().split("\n").map((l) => l.replace(/^[-•]\s*/, "")).filter(Boolean); edit(() => (e.html = lines.length > 1 ? `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` : esc(lines[0] || r.text))); }));
+    pb.querySelector("[data-notes]").onclick = async (ev) => { const txt = els().filter((e) => e.type === "text").map((e) => new DOMParser().parseFromString(e.html, "text/html").body.textContent).join("\n"); ev.currentTarget.disabled = true; const r = await api.ai({ kind: "write", ask: "Write 3 to 5 sentences of natural speaker notes for presenting this slide. Plain text.", text: txt }); ev.currentTarget.disabled = false; if (r.error) return toast(r.error); slide().notes = r.text.trim(); $("#notesTa").value = slide().notes; $("#notes").classList.add("on"); fit(); save(); };
+  }
+  pb.querySelectorAll("[data-drag]").forEach((b) => (b.ondragstart = (e) => e.dataTransfer.setData("application/x-cipher-el", b.dataset.drag)));
+}
+// icon packs load only when you open Icons
+const PACKS = { line: ["elements/tabler.js", "PACK_TABLER", 24, "stroke"], duotone: ["elements/phosphor-duotone.js", "PACK_PH_DUOTONE", 256, "fill"], fill: ["elements/phosphor-fill.js", "PACK_PH_FILL", 256, "fill"] };
+let iconStyle = "line", iconQ = "";
+const loadPack = (k) => new Promise((res) => { const p = PACKS[k]; if (window[p[1]]) return res(window[p[1]]); const s = document.createElement("script"); s.src = p[0]; s.onload = () => res(window[p[1]]); s.onerror = () => res({}); document.head.appendChild(s); });
+async function iconsPanel(pb) {
+  pb.innerHTML = `<input class="field" id="icQ" placeholder="Search thousands of icons" value="${esc(iconQ)}" style="height:36px;margin:4px 0 8px"><div class="seg" id="icS">${[["line", "Line"], ["duotone", "Duotone"], ["fill", "Filled"]].map(([k, t]) => `<button data-s="${k}" class="${k === iconStyle ? "on" : ""}">${t}</button>`).join("")}</div><div class="tg ic" id="icG" style="margin-top:10px"><span class="muted" style="grid-column:1/-1;font-size:12px"><span class="spin"></span> Loading icons…</span></div><p class="muted" style="font-size:10.5px;margin-top:12px">Line icons: Tabler Icons (MIT). Duotone and filled: Phosphor Icons (MIT).</p>`;
+  const pack = await loadPack(iconStyle); const P2 = PACKS[iconStyle];
+  const POP = iconStyle === "line" ? "home star heart rocket bulb chart-bar target users bolt shield-check lock clock world leaf book mail phone code camera music flag trophy gift map-pin sun moon flame search settings brain plane shopping-cart message-circle eye link arrow-right circle-check x plus calendar coffee school briefcase coin trending-up award puzzle palette microphone video cloud device-laptop building car bike tree paw pizza mood-smile thumb-up sparkles crown diamond infinity atom flask dna planet compass anchor umbrella key"
+    : "house star heart rocket lightbulb chart-bar target users lightning shield-check lock clock globe leaf book-open envelope phone code camera music-notes flag trophy gift map-pin sun moon fire magnifying-glass gear brain airplane shopping-cart chat-circle eye link arrow-right check-circle x-circle plus-circle calendar coffee graduation-cap briefcase coins trend-up medal puzzle-piece palette microphone video-camera cloud laptop buildings car bicycle tree paw-print pizza smiley thumbs-up sparkle crown diamond infinity atom flask dna planet compass anchor umbrella key";
+  const draw = () => { const q = iconQ.toLowerCase().trim(); const all = Object.keys(pack); const pop = POP.split(" ").filter((n) => pack[n]); const names = (q ? all.filter((n) => n.includes(q) || (Array.isArray(pack[n]) && pack[n][1].includes(q))).sort((a, b) => (a.startsWith(q) ? 0 : 1) - (b.startsWith(q) ? 0 : 1)) : [...pop, ...all.filter((n) => !pop.includes(n))]).slice(0, 180);
+    $("#icG").innerHTML = names.map((n) => { const svg = Array.isArray(pack[n]) ? pack[n][0] : pack[n]; return `<button data-n="${esc(n)}" title="${esc(n)}"><svg viewBox="0 0 ${P2[2]} ${P2[2]}" style="fill:${P2[3] === "stroke" ? "none" : "currentColor"};stroke:${P2[3] === "stroke" ? "currentColor" : "none"};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">${svg}</svg></button>`; }).join("") || '<span class="muted" style="grid-column:1/-1;font-size:12px">No icons match.</span>'; };
+  draw();
+  $("#icQ").oninput = CK.debounce((e) => { iconQ = e.target.value; draw(); }, 120);
+  $("#icS").onclick = (e) => { const b = e.target.closest("[data-s]"); if (b) { iconStyle = b.dataset.s; iconsPanel(pb); } };
+  $("#icG").onclick = (e) => { const b = e.target.closest("[data-n]"); if (!b) return; const n = b.dataset.n; const svg = Array.isArray(pack[n]) ? pack[n][0] : pack[n]; addEl({ type: "icon", name: n, svg, vb: P2[2], mode: P2[3], color: theme().c.accent, strokeW: 1.6, w: 160, h: 160 }); };
+}
+let photoQ = "", photoRes = [];
+async function photosPanel(pb) {
+  pb.innerHTML = `<input class="field" id="phQ" placeholder="Search free photos" value="${esc(photoQ)}" style="height:36px;margin:4px 0 6px"><p class="muted" style="font-size:11px;margin-bottom:10px">Free licensed photos (Openverse). Blue Jay fetches them for you, so sites can't track you. Credits are saved with each photo.</p><div class="photos" id="phG"></div>`;
+  const draw = () => { $("#phG").innerHTML = photoRes.map((p, i) => `<button data-i="${i}" draggable="true"><img alt="" src="${esc(p.thumb)}" loading="lazy" referrerpolicy="no-referrer"><small>${esc(p.by || p.source)}</small></button>`).join(""); $$("#phG [data-i]").forEach((b) => (b.ondragstart = (e) => e.dataTransfer.setData("application/x-cipher-el", JSON.stringify({ photo: photoRes[+b.dataset.i] })))); };
+  const run = async () => { photoQ = $("#phQ").value.trim(); if (!photoQ) return; $("#phG").innerHTML = '<span class="muted" style="font-size:12px"><span class="spin"></span> Searching…</span>'; const r = await api.images(photoQ); photoRes = r.images || []; if (r.error) $("#phG").innerHTML = `<span class="muted">${esc(r.error)}</span>`; else draw(); };
+  $("#phQ").onkeydown = (e) => { if (e.key === "Enter") run(); };
+  $("#phG").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) addPhoto(photoRes[+b.dataset.i]); };
+  if (photoRes.length) draw(); else { $("#phQ").value = photoQ || "nature"; run(); }
+}
+
+// ---------- color picker (solid, gradient, eyedropper, brand + document colors) ----------
+let cpopEl = null;
+function closePop() { if (cpopEl) { cpopEl.remove(); cpopEl = null; } }
+function docColors() { const s = new Set(); for (const sl of deck.slides) for (const e of sl.els) for (const k of ["fill", "color", "stroke"]) if (typeof e[k] === "string" && /^#[0-9a-f]{6}$/i.test(e[k])) s.add(e[k].toLowerCase()); return [...s].slice(0, 18); }
+function colorPop(anchor, value, onChange, { gradient = false, onDone } = {}) {
+  closePop(); const before = snapshot();
+  const p = document.createElement("div"); p.className = "cpop"; cpopEl = p; document.body.appendChild(p);
+  let isGrad = /gradient/.test(value || ""); let gs = { a: "#8f7bff", b: "#3fe0d0", ang: 135, radial: false };
+  if (isGrad) { const c = String(value).match(/#[0-9a-f]{3,8}/gi) || []; gs.a = c[0] || gs.a; gs.b = c[1] || gs.b; gs.ang = +(String(value).match(/(-?\d+)deg/) || [0, 135])[1]; gs.radial = /radial/.test(value); }
+  const gradStr = () => gs.radial ? `radial-gradient(circle,${gs.a},${gs.b})` : `linear-gradient(${gs.ang}deg,${gs.a},${gs.b})`;
+  const set = (v) => { value = v; onChange(v); paint(); };
+  const sw = (list) => list.map((c) => `<button data-c="${esc(c)}" style="background:${c}" title="${esc(c)}"></button>`).join("");
+  function paint() {
+    const hex = /^#[0-9a-f]{6}$/i.test(value || "") ? value : "#ffffff"; const th = theme();
+    p.innerHTML = `${gradient ? `<div class="seg" style="margin-bottom:10px"><button data-m="s" class="${isGrad ? "" : "on"}">Solid</button><button data-m="g" class="${isGrad ? "on" : ""}">Gradient</button></div>` : ""}
+      ${isGrad ? `<div class="gp" style="background:${gradStr()}"></div><div class="pick"><input type="color" data-ga value="${gs.a}" aria-label="First color"><input type="color" data-gb value="${gs.b}" aria-label="Second color"><button class="btn sm" data-gr>${gs.radial ? "Radial" : "Linear"}</button></div>${gs.radial ? "" : `<div class="row"><label>Angle</label><input type="range" class="rng" data-ang min="0" max="360" value="${gs.ang}"><span class="rv">${gs.ang}°</span></div>`}<div class="cl"><span>Presets</span></div><div class="cs" style="grid-template-columns:repeat(6,1fr)">${sw(SK.GRADIENTS)}</div>`
+      : `<div class="pick"><input type="color" data-nat value="${hex}" aria-label="Pick color"><input type="text" data-hex value="${esc(value || "")}" aria-label="Color code" spellcheck="false">${window.EyeDropper ? `<button class="ib" data-eye title="Pick a color from the screen" aria-label="Eyedropper">${icon(IC.drop)}</button>` : ""}</div>
+      <div class="cl"><span>Brand colors</span><button data-addb>+ Save current</button></div><div class="cs">${sw(deck.brand || [])}${(deck.brand || []).length ? "" : '<small class="muted" style="grid-column:1/-1;font-size:11px">Save your brand colors here.</small>'}</div>
+      <div class="cl"><span>In this deck</span></div><div class="cs">${sw(docColors())}</div>
+      <div class="cl"><span>Style</span></div><div class="cs">${sw([th.c.ink, th.c.muted, th.c.accent, th.c.accent2].filter((x) => /^#/.test(x)))}</div>
+      <div class="cl"><span>Basics</span></div><div class="cs">${sw(["#ffffff", "#000000", "transparent", ...SK.SWATCHES.slice(4)])}</div>`}`;
+  }
+  paint();
+  p.addEventListener("input", (e) => { const t = e.target; if (t.dataset.nat != null) set(t.value); if (t.dataset.ga != null) { gs.a = t.value; set(gradStr()); } if (t.dataset.gb != null) { gs.b = t.value; set(gradStr()); } if (t.dataset.ang != null) { gs.ang = +t.value; set(gradStr()); } });
+  p.addEventListener("change", (e) => { if (e.target.dataset.hex != null) set(e.target.value.trim()); });
+  p.addEventListener("click", async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.m) { isGrad = b.dataset.m === "g"; set(isGrad ? gradStr() : gs.a); }
+    else if (b.dataset.c != null) { if (/gradient/.test(b.dataset.c)) { const c = b.dataset.c.match(/#[0-9a-f]{3,8}/gi) || []; gs.a = c[0] || gs.a; gs.b = c[1] || gs.b; gs.radial = /radial/.test(b.dataset.c); } set(b.dataset.c); }
+    else if (b.dataset.gr != null) { gs.radial = !gs.radial; set(gradStr()); }
+    else if (b.dataset.eye != null) { try { const r = await new EyeDropper().open(); set(r.sRGBHex); } catch {} }
+    else if (b.dataset.addb != null && /^#/.test(value || "")) { deck.brand = [...new Set([value, ...(deck.brand || [])])].slice(0, 18); paint(); save(); }
+  });
+  const r = anchor.getBoundingClientRect(); const ph = p.offsetHeight;
+  p.style.left = Math.max(8, Math.min(r.left - 120, innerWidth - 272)) + "px"; p.style.top = (r.bottom + ph + 8 > innerHeight ? Math.max(8, r.top - ph - 8) : r.bottom + 6) + "px";
+  const off = (e) => { if (cpopEl && !cpopEl.contains(e.target) && e.target !== anchor) { removeEventListener("mousedown", off, true); closePop(); pushUndo(before); changed({}); onDone && onDone(); } };
+  setTimeout(() => addEventListener("mousedown", off, true), 0);
+}
+
+// ---------- inspector ----------
+$$(".insp .tabs button").forEach((b) => (b.onclick = () => { inspTab = b.dataset.t; $$(".insp .tabs button").forEach((x) => x.classList.toggle("on", x === b)); renderInsp(); }));
+const F = { // small form builders
+  num: (k, lab, v, opts = {}) => `<div class="num"><b data-scrub="${k}" title="Drag to change">${lab}</b><input data-k="${k}" type="number" value="${v ?? ""}" ${opts.step ? `step="${opts.step}"` : ""} ${opts.min != null ? `min="${opts.min}"` : ""}></div>`,
+  rng: (k, lab, v, min, max, step = 1, unit = "") => `<div class="row"><label>${lab}</label><input class="rng" type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><span class="rv" data-rv="${k}">${v}${unit}</span></div>`,
+  sel: (k, lab, v, opts) => `<div class="row"><label>${lab}</label><select class="sel2" data-k="${k}">${opts.map((o) => { const [val, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v) ? "selected" : ""}>${esc(t)}</option>`; }).join("")}</select></div>`,
+  col: (k, lab, v, grad) => `<div class="row"><label>${lab}</label><button class="sw" data-col="${k}" data-grad="${grad ? 1 : ""}" style="background:${esc(v || "transparent")}" aria-label="${lab} color"></button><span class="rv" style="width:auto;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(/gradient/.test(v || "") ? "Gradient" : v || "None")}</span></div>`,
+  chk: (k, lab, v) => `<label class="tgl"><input type="checkbox" data-k="${k}" ${v ? "checked" : ""}>${lab}</label>`,
+};
+function renderInsp() {
+  const box = $("#insp");
+  if (inspTab === "layers") return renderLayers(box);
+  const S = selected(), e = one();
+  if (!S.length) {
+    const s = slide();
+    box.innerHTML = `<div class="sec"><h4><span>Slide ${cur + 1}</span></h4>${F.col("bg", "Background", s.bg && s.bg.type === "color" ? s.bg.value : "Photo", true)}${s.bg && s.bg.type === "image" ? F.rng("tint", "Darken", Math.round(parseFloat((s.bg.tint || "rgba(0,0,0,0)").split(",")[3]) * 100) || 0, 0, 90, 1, "%") : ""}${F.sel("transition", "Transition", s.transition || "fade", SM.TRANSITIONS)}${F.sel("bgmotion", "Motion", (s.bg && s.bg.motion) || "none", SM.BG)}${s.bg && s.bg.motion && s.bg.motion !== "none" ? F.col("bgmc", "Motion color", s.bg.mc || theme().c.accent) : ""}<div class="row"><label></label><button class="btn sm" id="prevSlide" style="flex:1;justify-content:center">▶ Preview this slide</button></div></div>
+      <div class="sec"><h4><span>Deck</span></h4>${F.sel("theme", "Style", deck.theme, Object.entries(SK.THEMES).map(([k, t]) => [k, t.name]))}<div class="row"><label>Size</label><span class="muted" style="font-size:12px">1280 × 720 (16:9)</span></div></div>
+      <div class="empty-insp"><b style="color:var(--ink)">Shortcuts</b><br><span class="kbd">V</span> select · <span class="kbd">T</span> text · <span class="kbd">P</span> draw · <span class="kbd">R</span> <span class="kbd">O</span> <span class="kbd">L</span> shapes<br><span class="kbd">Ctrl D</span> duplicate · <span class="kbd">Ctrl G</span> group · <span class="kbd">Ctrl L</span> lock<br><span class="kbd">Ctrl ]</span> forward · <span class="kbd">Ctrl Alt C/V</span> copy style<br><span class="kbd">Shift</span> keep shape · <span class="kbd">Alt</span> resize from center<br><span class="kbd">'</span> grid · <span class="kbd">Ctrl Enter</span> present</div>`;
+    bindInsp(box, { slideMode: true }); return;
+  }
+  const t = e ? e.type : "multi";
+  let h = `<div class="sec"><h4><span>${e ? esc(label(e)) : S.length + " selected"}</span>${e && e.locked ? '<span class="chip">Locked</span>' : ""}</h4>`;
+  if (e) h += `<div class="row">${F.num("x", "X", Math.round(e.x))}${F.num("y", "Y", Math.round(e.y))}</div><div class="row">${F.num("w", "W", Math.round(e.w), { min: 1 })}${F.num("h", "H", Math.round(e.h), { min: 1 })}</div><div class="row">${F.num("rot", "°", Math.round(e.rot || 0))}<div class="btns"><button data-act="flipX" title="Flip horizontal" class="${e.flipX ? "on" : ""}">${icon(IC.flipH)}</button><button data-act="flipY" title="Flip vertical" class="${e.flipY ? "on" : ""}">${icon(IC.flipV)}</button></div></div>`;
+  h += F.rng("opacity", "Opacity", Math.round((e ? e.opacity ?? 1 : 1) * 100), 0, 100, 1, "%");
+  h += `<div class="row"><label>Align</label><div class="btns">${[["l", IC.alL], ["c", IC.alC], ["r", IC.alR], ["t", IC.alT], ["m", IC.alM], ["b", IC.alB]].map(([k, ic]) => `<button data-al="${k}" title="Align ${S.length > 1 ? "selection" : "to slide"}">${icon(ic)}</button>`).join("")}</div></div>`;
+  if (S.length > 2) h += `<div class="row"><label>Space</label><div class="btns"><button data-dist="h" title="Space evenly across">${icon(IC.dH)}</button><button data-dist="v" title="Space evenly down">${icon(IC.dV)}</button></div></div>`;
+  h += `<div class="row"><label>Layer</label><div class="btns"><button data-layer="front" title="Bring to front (Ctrl Shift ])">${icon(IC.front)}</button><button data-layer="up" title="Forward (Ctrl ])">↑</button><button data-layer="down" title="Backward (Ctrl [)">↓</button><button data-layer="back" title="Send to back (Ctrl Shift [)">${icon(IC.back)}</button></div></div></div>`;
+  if (t === "text") {
+    h += `<div class="sec"><h4><span>Text</span></h4>${F.sel("font", "Font", e.font, SK.FONTS)}<div class="row">${F.num("size", "Aa", e.size, { min: 4, step: 1 })}${F.num("weight", "Wt", e.weight || 400, { step: 100, min: 100 })}</div>${F.col("color", "Color", e.color)}
+      <div class="row"><label>Style</label><div class="btns"><button data-tog="italic" class="${e.italic ? "on" : ""}"><i>I</i></button><button data-tog="underline" class="${e.underline ? "on" : ""}"><u>U</u></button><button data-tog="upper" class="${e.upper ? "on" : ""}">AA</button><button data-act="list" title="Bullet list">•≡</button></div></div>
+      <div class="row"><label>Align</label><div class="btns">${["left", "center", "right", "justify"].map((a) => `<button data-set="align" data-v="${a}" class="${(e.align || "left") === a ? "on" : ""}">${a[0].toUpperCase()}</button>`).join("")}<button data-act="valign" title="Vertical position">↕ ${e.valign || "top"}</button></div></div>
+      ${F.rng("lh", "Line height", e.lh || 1.2, 0.7, 2.5, 0.05)}${F.rng("ls", "Spacing", e.ls || 0, -0.1, 0.5, 0.01)}${F.rng("curve", "Curve", e.curve || 0, -100, 100, 1)}</div>
+      <div class="sec"><h4><span>Text effect</span></h4>${F.sel("fx", "Effect", e.fx || "none", CK.FX.map((x) => [x, x[0].toUpperCase() + x.slice(1)]))}${["glow", "neon", "echo", "highlight"].includes(e.fx) ? F.col("fxColor", "Effect color", e.fxColor || "#ff3df2") : ""}${e.fx === "gradient" ? F.col("grad", "Gradient", e.grad || "linear-gradient(90deg,#ff7a59,#ff3d9a,#7a5cff)", true) : ""}
+      ${F.col("bg", "Box fill", e.bg || "", true)}${e.bg ? F.rng("pad", "Padding", e.pad || 0, 0, 80) + F.rng("radius", "Corners", e.radius || 0, 0, 80) : ""}</div>`;
+  } else if (t === "shape") {
+    h += `<div class="sec"><h4><span>Shape</span></h4>${F.sel("shape", "Kind", e.shape, SK.SHAPE_LIST)}${e.shape !== "line" ? F.col("fill", "Fill", e.fill, true) : ""}${F.col("stroke", e.shape === "line" ? "Color" : "Border", e.stroke || "")}${e.stroke || e.shape === "line" ? F.rng("strokeW", "Thickness", e.strokeW || 2, 1, 40) : ""}${e.stroke && ["rect", "circle", "pill"].includes(e.shape) ? F.chk("dash", "Dashed", e.dash) : ""}${e.shape === "rect" ? F.rng("radius", "Corners", e.radius || 0, 0, 300) : ""}${["rect", "circle", "pill"].includes(e.shape) ? F.rng("blur", "Glass blur", e.blur || 0, 0, 40) : ""}</div>`;
+  } else if (t === "image") {
+    const a = e.adj || {};
+    h += `<div class="sec"><h4><span>Photo</span></h4><div class="btns" style="margin-bottom:8px"><button data-act="replace" style="flex:1">${icon(I.image)} Replace</button><button data-act="asbg" style="flex:1">Set as background</button></div>
+      ${F.sel("fit", "Fit", e.fit || "cover", [["cover", "Fill frame"], ["contain", "Fit inside"]])}${F.sel("mask", "Frame", e.mask || "none", Object.keys(CK.MASKS))}${F.rng("radius", "Corners", e.radius || 0, 0, 300)}
+      ${F.rng("zoom", "Crop zoom", e.zoom || 1, 1, 3, 0.05)}${F.rng("posX", "Crop ←→", parseInt((e.pos || "50% 50%").split(" ")[0]), 0, 100, 1, "%")}${F.rng("posY", "Crop ↑↓", parseInt((e.pos || "50% 50%").split(" ")[1]), 0, 100, 1, "%")}
+      ${F.col("stroke", "Border", e.stroke || "")}${e.stroke ? F.rng("strokeW", "Thickness", e.strokeW || 4, 1, 30) : ""}${e.credit ? `<p class="muted" style="font-size:11px">${esc(e.credit)}</p>` : ""}</div>
+      <div class="sec"><h4><span>Adjust</span><button class="btn sm ghost" data-act="resetAdj">Reset</button></h4>${F.sel("filter", "Filter", e.filter || "none", Object.keys(CK.FILTERS))}${F.rng("adj.br", "Brightness", a.br ?? 100, 0, 200)}${F.rng("adj.ct", "Contrast", a.ct ?? 100, 0, 200)}${F.rng("adj.sat", "Saturation", a.sat ?? 100, 0, 250)}${F.rng("adj.warm", "Warmth", a.warm || 0, 0, 100)}${F.rng("adj.hue", "Hue", a.hue || 0, -180, 180)}${F.rng("adj.gray", "Grayscale", a.gray || 0, 0, 100)}${F.rng("adj.blur", "Blur", a.blur || 0, 0, 20, 0.5)}</div>`;
+  } else if (t === "icon") {
+    h += `<div class="sec"><h4><span>Icon</span></h4>${F.col("color", "Color", e.color)}${e.mode === "stroke" || !e.svg ? F.rng("strokeW", "Line weight", e.strokeW || 1.6, 0.5, 4, 0.1) : ""}</div>`;
+  } else if (t === "emoji") {
+    h += `<div class="sec"><h4><span>Sticker</span></h4><div class="row"><label>Emoji</label><input class="sel2" data-k="char" value="${esc(e.char)}" maxlength="8"></div></div>`;
+  } else if (t === "path") {
+    h += `<div class="sec"><h4><span>Drawing</span></h4>${F.col("stroke", "Color", e.stroke)}${F.rng("strokeW", "Thickness", e.strokeW || 4, 1, 60)}${F.col("fill", "Fill", e.fill || "", false)}</div>`;
+  } else if (t === "video") {
+    h += `<div class="sec"><h4><span>Video</span></h4>${F.sel("fit", "Fit", e.fit || "cover", [["cover", "Fill frame"], ["contain", "Fit inside"]])}${F.sel("mask", "Frame", e.mask || "none", ["none", "rounded", "circle", "hex", "diamond"])}${F.rng("radius", "Corners", e.radius || 0, 0, 300)}<div style="display:grid;gap:8px;margin-top:6px">${F.chk("autoplay", "Play by itself", e.autoplay !== false)}${F.chk("loop", "Loop", e.loop !== false)}${F.chk("sound", "Sound on when presenting", !!e.sound)}</div></div>`;
+  } else if (t === "chart") {
+    h += `<div class="sec"><h4><span>Chart</span></h4>${F.sel("kind", "Type", e.kind, ["bar", "line", "donut", "pie"])}<label style="font-size:11.5px;color:var(--ink-2);display:block;margin:6px 0">Data: one per line, like <span class="kbd">Q1, 12</span></label><textarea class="ta" data-chart>${esc((e.data || []).map((d) => d.l + ", " + d.v).join("\n"))}</textarea>${F.col("color", "Labels", e.color)}<div class="row">${F.num("size", "Aa", e.size || 16)}</div>${F.sel("font", "Font", e.font || "Geist", SK.FONTS)}<div class="row"><label>Colors</label><div class="btns">${(e.colors || []).slice(0, 6).map((c, i) => `<button class="sw" data-ccol="${i}" style="background:${c};width:24px;height:24px;min-width:24px"></button>`).join("")}</div></div></div>`;
+  }
+  if (e) {
+    const sh = e.sh || {};
+    h += `<div class="sec"><h4><span>Effects</span></h4>${F.chk("sh.on", "Drop shadow", sh.on)}${sh.on ? `<div class="row" style="margin-top:8px">${F.num("sh.x", "X", sh.x || 0)}${F.num("sh.y", "Y", sh.y ?? 10)}${F.num("sh.b", "Bl", sh.b ?? 24, { min: 0 })}</div>${F.col("sh.c", "Shadow", sh.c || "#000000")}${F.rng("sh.o", "Strength", Math.round((sh.o ?? 0.35) * 100), 0, 100, 1, "%")}` : ""}
+      <div style="height:8px"></div>${F.rng("fblur", "Layer blur", e.fblur || 0, 0, 60)}${F.sel("blend", "Blend", e.blend || "normal", ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"])}</div>
+      <div class="sec"><h4><span>Animate</span></h4>${(() => { const a = e.anim || {}, on = (x) => x && x !== "none", any = on(a.type) || on(a.text) || on(a.emph) || on(a.loop) || on(a.exit);
+        return F.sel("anim.type", "Entrance", a.type || "none", SM.ENTER) + (e.type === "text" ? F.sel("anim.text", "Text effect", a.text || "none", SM.TEXT) : "") + (e.type === "chart" ? F.sel("anim.chart", "Chart", a.chart || "grow", SM.CHART) : "")
+          + F.sel("anim.emph", "Emphasis", a.emph || "none", SM.EMPH) + F.sel("anim.loop", "Loop", a.loop || "none", SM.LOOP) + F.sel("anim.exit", "Exit", a.exit || "none", SM.EXIT)
+          + (any ? F.sel("anim.start", "Start", a.start || "with", SM.START) + F.sel("anim.ease", "Feel", a.ease || "smooth", SM.EASES) + F.rng("anim.delay", "Delay", a.delay || 0, 0, 5, 0.1, "s") + F.rng("anim.dur", "Speed", a.dur || 0.7, 0.2, 3, 0.1, "s") + F.num("anim.order", "Order", a.order ?? "", { min: 1 }) : "")
+          + `<div class="row"><label></label><button class="btn sm" id="prevSlide" style="flex:1;justify-content:center">▶ Preview</button></div>`; })()}</div>`;
+  }
+  h += `<div class="sec"><div class="btns"><button data-act="dup" title="Duplicate (Ctrl D)">${icon(I.copy)}</button><button data-act="lock" title="Lock (Ctrl L)">${icon(S.every((x) => x.locked) ? IC.unlock : IC.lock)}</button>${S.length > 1 ? `<button data-act="group" title="Group (Ctrl G)">${icon(IC.group)}</button>` : ""}${S.some((x) => x.g) ? `<button data-act="ungroup" title="Ungroup">⊟</button>` : ""}<button data-act="copystyle" title="Copy style (Ctrl Alt C)">${icon(IC.palette)}</button>${styleClip ? `<button data-act="pastestyle" title="Paste style (Ctrl Alt V)">⇩</button>` : ""}<span style="flex:1"></span><button data-act="del" title="Delete" style="color:var(--bad)">${icon(I.trash)}</button></div></div>`;
+  box.innerHTML = h; bindInsp(box, {});
+}
+const getK = (e, k) => k.split(".").reduce((o, x) => (o == null ? undefined : o[x]), e);
+function setK(e, k, v) { const ps = k.split("."); let o = e; for (let i = 0; i < ps.length - 1; i++) { if (o[ps[i]] == null || typeof o[ps[i]] !== "object") o[ps[i]] = {}; o = o[ps[i]]; } o[ps[ps.length - 1]] = v; }
+function applyProp(k, v, live) {
+  const S = selected();
+  for (const e of S) {
+    if (k === "opacity") e.opacity = v / 100; else if (k === "posX" || k === "posY") { const [px, py] = (e.pos || "50% 50%").split(" ").map(parseFloat); e.pos = k === "posX" ? `${v}% ${py}%` : `${px}% ${v}%`; }
+    else if (k === "sh.o") setK(e, k, v / 100); else if (k === "w" && e.type === "shape" && e.shape === "circle") { e.w = v; } else setK(e, k, v);
+  }
+  if (live) { renderCanvas(); } else changed({});
+}
+function bindInsp(box, { slideMode }) {
+  let before = null;
+  const pv = box.querySelector("#prevSlide"); if (pv) pv.onclick = () => present(cur, { only: true });
+  const num = (v) => (v === "" || isNaN(+v) ? v : +v);
+  box.querySelectorAll("[data-k]").forEach((inp) => {
+    const k = inp.dataset.k;
+    const isNum = inp.type === "number" || inp.type === "range";
+    inp.addEventListener("focus", () => (before = snapshot()));
+    inp.addEventListener("pointerdown", () => (before = snapshot()));
+    const apply = (live) => {
+      let v = inp.type === "checkbox" ? inp.checked : isNum ? num(inp.value) : inp.value;
+      if (slideMode) {
+        const s = slide();
+        if (k === "transition") s.transition = v; else if (k === "bgmotion") { s.bg = s.bg || { type: "color", value: theme().bg }; s.bg.motion = v; if (!s.bg.mc) s.bg.mc = theme().c.accent; } else if (k === "theme") { deck.theme = v; deck.slides = deck.slides.map((x) => SK.reskin(x, v)); } else if (k === "tint") s.bg.tint = `rgba(0,0,0,${v / 100})`;
+        if (live) renderCanvas(); else changed({}); return;
+      }
+      if (k === "chart") return;
+      const rv = box.querySelector(`[data-rv="${k}"]`); if (rv) rv.textContent = v + (/opacity|sh\.o|pos/.test(k) ? "%" : /anim/.test(k) ? "s" : "");
+      applyProp(k, v, live);
+    };
+    inp.addEventListener("input", () => apply(true));
+    inp.addEventListener("change", () => { apply(false); if (before) { pushUndo(before); before = null; } if (inp.type === "checkbox" || inp.tagName === "SELECT") renderInsp(); });
+    inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") inp.blur(); });
+  });
+  // drag on a field label to scrub the number (like pro tools)
+  box.querySelectorAll("[data-scrub]").forEach((lab) => lab.addEventListener("pointerdown", (ev) => { const inp = lab.nextElementSibling; const start = ev.clientX, v0 = +inp.value || 0; const b = snapshot(); lab.setPointerCapture(ev.pointerId); const mv = (m) => { inp.value = Math.round(v0 + (m.clientX - start) * (m.shiftKey ? 10 : 1)); inp.dispatchEvent(new Event("input")); }; const up = () => { lab.removeEventListener("pointermove", mv); lab.removeEventListener("pointerup", up); pushUndo(b); changed({}); }; lab.addEventListener("pointermove", mv); lab.addEventListener("pointerup", up); }));
+  box.querySelectorAll("[data-col]").forEach((b) => (b.onclick = () => { const k = b.dataset.col; if (slideMode && k === "bgmc") return colorPop(b, slide().bg.mc || theme().c.accent, (v) => { slide().bg.mc = v; renderCanvas(); b.style.background = v; }, { onDone: () => { changed({}); renderInsp(); } });
+    if (slideMode) return colorPop(b, slide().bg.type === "color" ? slide().bg.value : "#ffffff", (v) => { const o = slide().bg || {}; slide().bg = { type: "color", value: v, ...(o.motion ? { motion: o.motion, mc: o.mc } : {}) }; renderCanvas(); b.style.background = v; }, { gradient: true, onDone: renderInsp }); const e = selected()[0]; colorPop(b, getK(e, k) || "#ffffff", (v) => { for (const x of selected()) setK(x, k, v); renderCanvas(); b.style.background = v; }, { gradient: !!b.dataset.grad, onDone: renderInsp }); }));
+  box.querySelectorAll("[data-ccol]").forEach((b) => (b.onclick = () => { const e = one(); const i = +b.dataset.ccol; colorPop(b, e.colors[i], (v) => { e.colors[i] = v; renderCanvas(); b.style.background = v; }); }));
+  const ta = box.querySelector("[data-chart]"); if (ta) { ta.onfocus = () => (before = snapshot()); ta.oninput = () => { const e = one(); e.data = ta.value.split("\n").map((l) => { const m = l.split(/[,:\t]/); return { l: (m[0] || "").trim(), v: parseFloat(m[1]) }; }).filter((d) => d.l && isFinite(d.v)); renderCanvas(); }; ta.onchange = () => { pushUndo(before); changed({}); }; }
+  box.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => align(b.dataset.al)));
+  box.querySelectorAll("[data-dist]").forEach((b) => (b.onclick = () => distribute(b.dataset.dist)));
+  box.querySelectorAll("[data-layer]").forEach((b) => (b.onclick = () => layer(b.dataset.layer)));
+  box.querySelectorAll("[data-tog]").forEach((b) => (b.onclick = () => edit(() => selected().forEach((e) => (e[b.dataset.tog] = !e[b.dataset.tog])))));
+  box.querySelectorAll("[data-set]").forEach((b) => (b.onclick = () => edit(() => selected().forEach((e) => (e[b.dataset.set] = b.dataset.v)))));
+  box.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => {
+    const a = b.dataset.act, e = one();
+    if (a === "flipX" || a === "flipY") edit(() => selected().forEach((x) => (x[a] = !x[a])));
+    if (a === "valign") edit(() => selected().forEach((x) => (x.valign = { top: "middle", middle: "bottom", bottom: "top" }[x.valign || "top"])));
+    if (a === "list" && e) edit(() => { const txt = new DOMParser().parseFromString(e.html, "text/html").body; const has = txt.querySelector("li"); e.html = has ? [...txt.querySelectorAll("li")].map((l) => `<p>${l.innerHTML}</p>`).join("") : `<ul>${(txt.innerText || txt.textContent).split(/\n+/).filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`; });
+    if (a === "replace") openPanel("photos");
+    if (a === "asbg" && e) edit(() => { slide().bg = { type: "image", value: e.src, tint: "rgba(0,0,0,.25)" }; slide().els = els().filter((x) => x.id !== e.id); sel = []; });
+    if (a === "resetAdj") edit(() => selected().forEach((x) => { delete x.adj; x.filter = "none"; }));
+    if (a === "dup") duplicate(); if (a === "lock") toggleLock(); if (a === "group") group(); if (a === "ungroup") ungroup(); if (a === "del") del();
+    if (a === "copystyle" && e) { styleClip = styleOf(e); toast("Style copied."); renderInsp(); } if (a === "pastestyle") edit(() => selected().forEach((x) => applyStyle(x, styleClip)));
+  }));
+}
+// layers panel
+function renderLayers(box) {
+  const L = [...els()].reverse();
+  const tIc = { text: IC.text, shape: IC.shapes, image: I.image, icon: IC.icons, emoji: IC.el, path: IC.pen, chart: IC.chart, video: I.play };
+  box.innerHTML = `<div class="layers">${L.map((e) => `<div class="ly ${sel.includes(e.id) ? "on" : ""} ${e.hidden ? "hidden" : ""}" draggable="true" data-ly="${e.id}">${e.g ? `<span class="gi" style="background:hsl(${(parseInt(e.g.slice(-4), 36) || 0) % 360} 70% 60%)" title="Grouped"></span>` : ""}${icon(tIc[e.type] || IC.shapes)}<span class="lt">${esc(label(e))}${e.role === "deco" ? ' <span class="muted" style="font-size:10.5px">· style</span>' : ""}</span><button data-vis="${e.id}" class="${e.hidden ? "act" : ""}" title="${e.hidden ? "Show" : "Hide"}">${icon(e.hidden ? IC.eyeoff : IC.eye)}</button><button data-lk="${e.id}" class="${e.locked ? "act" : ""}" title="${e.locked ? "Unlock" : "Lock"}">${icon(e.locked ? IC.lock : IC.unlock)}</button></div>`).join("") || '<p class="empty-insp">This slide is empty. Add something from the left.</p>'}</div><p class="muted" style="font-size:11px;margin-top:12px">Drag to reorder. Double-click a name to rename it. Top of the list is in front.</p>`;
+  box.querySelectorAll("[data-ly]").forEach((r) => {
+    r.onclick = (ev) => { if (ev.target.closest("button")) return; const id = r.dataset.ly; sel = ev.shiftKey ? (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]) : [id]; renderOverlay(); markLayers(); };
+    r.ondblclick = async () => { const e = byId(r.dataset.ly); const n = await CK.prompt("Rename layer", label(e)); if (n != null) edit(() => (e.name = n.trim() || undefined)); };
+    r.ondragstart = (ev) => ev.dataTransfer.setData("text/layer", r.dataset.ly);
+    r.ondragover = (ev) => { if ([...ev.dataTransfer.types].includes("text/layer")) { ev.preventDefault(); r.classList.add("drag-over"); } };
+    r.ondragleave = () => r.classList.remove("drag-over");
+    r.ondrop = (ev) => { ev.preventDefault(); r.classList.remove("drag-over"); const from = byId(ev.dataTransfer.getData("text/layer")), to = byId(r.dataset.ly); if (!from || from === to) return; edit(() => { const arr = els(); arr.splice(arr.indexOf(from), 1); arr.splice(arr.indexOf(to) + 1, 0, from); arr.forEach((x, i) => (x.z = i + 1)); }); };
+  });
+  box.querySelectorAll("[data-vis]").forEach((b) => (b.onclick = () => edit(() => { const e = byId(b.dataset.vis); e.hidden = !e.hidden; if (e.hidden) sel = sel.filter((x) => x !== e.id); })));
+  box.querySelectorAll("[data-lk]").forEach((b) => (b.onclick = () => edit(() => { const e = byId(b.dataset.lk); e.locked = !e.locked; })));
+}
+function markLayers() { if (inspTab === "layers") $$(".ly").forEach((r) => r.classList.toggle("on", sel.includes(r.dataset.ly))); else renderInsp(); }
+
+// ---------- Presenter window: current slide, next slide, notes, timer; drives the main presentation ----------
+function presenterMode() {
+  document.title = "Presenter · " + (deck.title || "Deck");
+  const chan = new BroadcastChannel("cypher-present-" + (ID || "deck"));
+  let i = 0, t0 = Date.now();
+  const app = document.getElementById("app"); if (app) app.hidden = true; scrollTo(0, 0);
+  const v = document.createElement("div"); v.className = "pv"; document.body.appendChild(v);
+  const paint = () => {
+    const s = deck.slides[i], nx = deck.slides[i + 1];
+    v.innerHTML = `<div class="pvh"><span class="tm" id="pvT">0:00</span><span class="clk" id="pvC"></span><div style="flex:1"></div><span>Slide ${i + 1} of ${deck.slides.length}</span><button class="btn sm" id="pvR">Reset timer</button></div>
+      <div class="cur" id="pvCur"></div><div class="side"><div style="font-size:12px;color:#9a9893">Next</div><div class="nxt" id="pvNx">${nx ? "" : '<div style="padding:30px;text-align:center;color:#9a9893">End of the deck</div>'}</div><div class="notes2">${esc(s.notes || "No notes for this slide.")}</div></div>
+      <div class="ft"><button class="btn" id="pvP">← Back</button><button class="btn pri" id="pvN">Next →</button><button class="btn" id="pvE">End show</button></div>`;
+    const w = Math.min(innerWidth * 0.6 - 30, 900);
+    v.querySelector("#pvCur").appendChild(CK.thumb(s, w));
+    if (nx) v.querySelector("#pvNx").appendChild(CK.thumb(nx, Math.min(innerWidth * 0.36 - 30, 460)));
+    v.querySelector("#pvP").onclick = () => chan.postMessage({ type: "go", dir: -1 });
+    v.querySelector("#pvN").onclick = () => chan.postMessage({ type: "go", dir: 1 });
+    v.querySelector("#pvE").onclick = () => chan.postMessage({ type: "end" });
+    v.querySelector("#pvR").onclick = () => { t0 = Date.now(); };
+  };
+  setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000), T = v.querySelector("#pvT"), C = v.querySelector("#pvC"); if (T) T.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; if (C) C.textContent = new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); }, 1000);
+  chan.onmessage = (m) => { const d = m.data || {}; if (d.type === "at") { i = Math.max(0, Math.min(deck.slides.length - 1, d.i)); if (d.t0) t0 = d.t0; paint(); } if (d.type === "ended") v.insertAdjacentHTML("afterbegin", '<div style="grid-column:1/-1;padding:8px 12px;background:rgba(224,138,60,.15);border-radius:8px">The show ended. You can close this window.</div>'); };
+  addEventListener("keydown", (e) => { if (["ArrowRight", " ", "PageDown"].includes(e.key)) { e.preventDefault(); chan.postMessage({ type: "go", dir: 1 }); } if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); chan.postMessage({ type: "go", dir: -1 }); } });
+  addEventListener("resize", paint);
+  paint(); chan.postMessage({ type: "hello" });
+}
+
+// ---------- Make it yours: your own style (colors, background, fonts, corners) + saved brand style ----------
+function registerCustom(ct) {
+  if (!ct) return;
+  const base = SK.THEMES[ct.base] && ct.base !== "custom" ? SK.THEMES[ct.base] : SK.THEMES.aurora;
+  SK.THEMES.custom = { ...base, name: "My style", bg: ct.bg || base.bg, c: { ...base.c, ...(ct.accent ? { accent: ct.accent } : {}), ...(ct.accent2 ? { accent2: ct.accent2 } : {}), ...(ct.ink ? { ink: ct.ink } : {}) },
+    title: ct.title || base.title, body: ct.body || base.body, radius: ct.radius ?? base.radius, deco: ct.deco === false ? () => [] : base.deco };
+}
+function myStyleHtml() {
+  const ct = deck.custom || {}, base = SK.THEMES[ct.base || (deck.theme === "custom" ? "aurora" : deck.theme)] || SK.THEMES.aurora, th = theme();
+  const fonts = SK.FONTS.map((f) => `<option ${f === (ct.title || th.title) ? "selected" : ""}>${esc(f)}</option>`).join(""), fontsB = SK.FONTS.map((f) => `<option ${f === (ct.body || th.body) ? "selected" : ""}>${esc(f)}</option>`).join("");
+  let brand = null; try { brand = JSON.parse(localStorage.getItem("cypher.slides.brandStyle") || "null"); } catch {}
+  return `<div class="ps"><span>Make it yours</span></div><div class="mys">
+    <div class="row"><label>Main color</label><button class="sw" data-my="accent" style="background:${esc(ct.accent || th.c.accent)}"></button></div>
+    <div class="row"><label>Second color</label><button class="sw" data-my="accent2" style="background:${esc(ct.accent2 || th.c.accent2)}"></button></div>
+    <div class="row"><label>Text color</label><button class="sw" data-my="ink" style="background:${esc(ct.ink || th.c.ink)}"></button></div>
+    <div class="row"><label>Background</label><button class="sw" data-my="bg" data-grad="1" style="background:${esc(ct.bg || th.bg)}"></button></div>
+    <div class="row"><label>Title font</label><select class="sel2" data-myf="title">${fonts}</select></div>
+    <div class="row"><label>Body font</label><select class="sel2" data-myf="body">${fontsB}</select></div>
+    <div class="row"><label>Corners</label><input class="rng" type="range" min="0" max="40" step="2" data-myr value="${ct.radius ?? th.radius ?? 16}"><span class="rv">${ct.radius ?? th.radius ?? 16}</span></div>
+    <label class="tgl"><input type="checkbox" data-mydeco ${ct.deco === false ? "" : "checked"}>Keep the style's decorations</label>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" data-mysave style="flex:1;justify-content:center">Save as my brand</button>${brand ? '<button class="btn sm pri" data-myuse style="flex:1;justify-content:center">Use my brand</button>' : ""}</div>
+    ${deck.theme === "custom" ? '<button class="btn sm" data-myreset style="width:100%;justify-content:center;margin-top:6px">Back to the original style</button>' : ""}</div>`;
+}
+function setMy(patch) {
+  edit(() => {
+    const keepBase = deck.theme === "custom" ? (deck.custom && deck.custom.base) || "aurora" : deck.theme;
+    deck.custom = { ...(deck.custom || {}), base: keepBase, ...patch };
+    registerCustom(deck.custom); deck.theme = "custom"; deck.slides = deck.slides.map((x) => SK.reskin(x, "custom"));
+  });
+}
+function bindMyStyle(pb) {
+  pb.querySelectorAll("[data-my]").forEach((b) => (b.onclick = () => { const k = b.dataset.my, th = theme();
+    let picked = null;
+    colorPop(b, (deck.custom || {})[k] || (k === "bg" ? th.bg : th.c[k]), (v) => { picked = v; b.style.background = v; }, { gradient: !!b.dataset.grad, onDone: () => { if (picked) setMy({ [k]: picked }); renderPanel(); } }); }));
+  pb.querySelectorAll("[data-myf]").forEach((sl) => (sl.onchange = () => { setMy({ [sl.dataset.myf]: sl.value }); renderPanel(); }));
+  const r = pb.querySelector("[data-myr]"); if (r) { r.oninput = () => (r.nextElementSibling.textContent = r.value); r.onchange = () => { setMy({ radius: +r.value }); renderPanel(); }; }
+  const dc = pb.querySelector("[data-mydeco]"); if (dc) dc.onchange = () => { setMy({ deco: dc.checked }); renderPanel(); };
+  const sv = pb.querySelector("[data-mysave]"); if (sv) sv.onclick = () => { const th = theme(); const st = { base: (deck.custom && deck.custom.base) || deck.theme, accent: th.c.accent, accent2: th.c.accent2, ink: th.c.ink, bg: th.bg, title: th.title, body: th.body, radius: th.radius, deco: deck.custom ? deck.custom.deco : true };
+    try { localStorage.setItem("cypher.slides.brandStyle", JSON.stringify(st)); } catch {} toast("Saved as your brand. Use it on any deck from Styles."); renderPanel(); };
+  const us = pb.querySelector("[data-myuse]"); if (us) us.onclick = () => { let st = null; try { st = JSON.parse(localStorage.getItem("cypher.slides.brandStyle")); } catch {} if (st) { deck.custom = null; setMy(st); toast("Your brand is on every slide."); renderPanel(); } };
+  const rs = pb.querySelector("[data-myreset]"); if (rs) rs.onclick = () => { const b = (deck.custom && deck.custom.base) || "aurora"; edit(() => { deck.theme = b; deck.slides = deck.slides.map((x) => SK.reskin(x, b)); }); renderPanel(); };
+}
+
+// ---------- present ----------
+function present(start = 0, opts = {}) {
+  if (editing) stopEdit();
+  const pr = document.createElement("div"); pr.className = "present"; pr.innerHTML = `<div class="pw"></div><div class="pbar"></div><div class="pc"></div>`; document.body.appendChild(pr);
+  let i = start, ctl = null, node = null, busy = false; const pw = pr.querySelector(".pw");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const last = opts.only ? start : deck.slides.length - 1, first = opts.only ? start : 0;
+  const scale = () => { const k = Math.min(innerWidth / W, innerHeight / H); pw.style.transform = `scale(${k})`; };
+  const show = async (n, dir = 1) => {
+    if (busy) return; busy = true;
+    const prevI = i, prevNode = node, prevSlide = deck.slides[prevI];
+    if (ctl && prevNode && n !== prevI) { await ctl.exit(); ctl.stop(); }
+    i = Math.max(first, Math.min(last, n)); const s = deck.slides[i];
+    node = CK.renderSlide(s, { scale: 1, uid: "p" + i + "-" + Date.now() });
+    const tr = s.transition || "fade", morph = tr === "morph" && prevNode && dir > 0 && prevI !== i && !reduce;
+    if (morph) { pw.appendChild(node); SM.morph(prevNode, prevSlide, node, s); }
+    else { if (tr !== "none" && !reduce && tr !== "morph") node.style.animation = `t-${tr} .6s cubic-bezier(.16,1,.3,1) both`; pw.innerHTML = ""; pw.appendChild(node); }
+    ctl = SM.play(node, s, { reduce, skip: morph ? new Set(SM.pairs(prevSlide, s).keys()) : null });
+    node.querySelectorAll("video").forEach((v) => { const e = s.els.find((x) => x.id === v.parentElement.dataset.id); v.currentTime = 0; if (e && e.sound) v.muted = false; v.play().catch(() => {}); });
+    pr.querySelector(".pbar").style.width = ((i + 1) / deck.slides.length) * 100 + "%"; pr.querySelector(".pc").textContent = `${i + 1} / ${deck.slides.length}`;
+    paintHud(); try { chan.postMessage({ type: "at", i, t0 }); } catch {}
+    busy = false;
+  };
+  // speaker help: N shows notes, next slide and a timer on this screen; P opens a presenter window
+  const t0 = Date.now(); let hud = null, hudTick = null;
+  const chan = new BroadcastChannel("cypher-present-" + (ID || "deck"));
+  chan.onmessage = (m) => { const d = m.data || {}; if (d.type === "go") { if (d.dir > 0) forward(); else show(i - 1, -1); } else if (d.type === "hello") chan.postMessage({ type: "at", i, t0 }); else if (d.type === "end") close(); };
+  const elapsed = () => { const s = Math.floor((Date.now() - t0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  function paintHud() {
+    if (!hud) return;
+    const nx = deck.slides[i + 1];
+    hud.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span class="tm">${elapsed()}</span><span style="opacity:.6">Slide ${i + 1} of ${deck.slides.length} · N hides</span></div>
+      <div class="nx">${nx ? "" : '<div style="padding:16px;text-align:center;opacity:.6">Last slide</div>'}</div><div class="nt">${esc(deck.slides[i].notes || "No notes for this slide.")}</div>`;
+    if (nx) hud.querySelector(".nx").appendChild(CK.thumb(nx, 330));
+  }
+  const toggleHud = () => { if (hud) { hud.remove(); hud = null; clearInterval(hudTick); return; } hud = document.createElement("div"); hud.className = "hud"; hud.onclick = (e) => e.stopPropagation(); pr.appendChild(hud); paintHud(); hudTick = setInterval(() => { const t = hud && hud.querySelector(".tm"); if (t) t.textContent = elapsed(); }, 1000); };
+  const openPresenter = () => { window.open(`slides.html?id=${encodeURIComponent(ID || "")}&presenter=1`, "cypher-presenter", "width=1200,height=760"); toast("Presenter window opened. Move it to your laptop screen."); };
+  const forward = () => { if (busy) return; if (ctl && ctl.next()) return; if (i < last) show(i + 1); else if (opts.only) close(); };
+  const close = () => { clearInterval(hudTick); try { chan.postMessage({ type: "ended" }); chan.close(); } catch {} ctl && ctl.stop(); removeEventListener("keydown", key, true); removeEventListener("resize", scale); document.fullscreenElement && document.exitFullscreen().catch(() => {}); pr.remove(); go(i); };
+  const key = (e) => { e.stopPropagation(); if (["ArrowRight", "ArrowDown", " ", "PageDown", "Enter"].includes(e.key)) { e.preventDefault(); forward(); } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1, -1); } else if (e.key === "Escape") { e.preventDefault(); close(); } else if (e.key === "Home") show(first, -1); else if (e.key === "End") show(last, -1); else if (e.key === "n" || e.key === "N") toggleHud(); else if (e.key === "p" || e.key === "P") openPresenter(); };
+  addEventListener("keydown", key, true); addEventListener("resize", scale);
+  pr.onclick = (e) => (e.clientX < innerWidth * 0.25 ? show(i - 1, -1) : forward());
+  let mt; pr.onmousemove = () => { pr.classList.add("mv"); clearTimeout(mt); mt = setTimeout(() => pr.classList.remove("mv"), 1600); };
+  if (!opts.only) pr.requestFullscreen && pr.requestFullscreen().catch(() => {});
+  scale(); show(i);
+}
+
+// ---------- export ----------
+async function exportPdf() {
+  const pr = $("#print"); pr.innerHTML = "";
+  for (const s of deck.slides) { const pg = document.createElement("div"); pg.className = "pg"; pg.appendChild(CK.renderSlide(s, { scale: 1 })); pr.appendChild(pg); }
+  toast("Making your PDF…"); await new Promise((r) => setTimeout(r, 300));
+  const r = await api.pdf({ name: deck.title || "Deck", w: 13.333, h: 7.5 }); pr.innerHTML = "";
+  if (r.ok) toast("Saved to " + r.path); else if (r.error) toast(r.error);
+}
+
+// ---------- templates ----------
+async function fillPhotos(slides) {
+  for (const s of slides) for (const e of s.els.filter((x) => x.type === "image" && x.q && !x.src)) {
+    const res = await api.images(e.q); const p = (res.images || [])[0]; if (!p) continue;
+    const img = await api.image(p.full); const src = img.data || (await api.image(p.thumb)).data; if (!src) continue;
+    e.src = src; e.credit = p.by ? `Photo: ${p.by} (${p.license})` : ""; delete e.q; renderCanvas(); renderFilm(); save();
+  }
+}
+function useTemplate(tp) {
+  const slides = tp.slides.map((sp, i) => ({ ...SK.build(tp.theme, { ...sp, num: String(i).padStart(2, "0") }), transition: "fade" }));
+  const empty = deck.slides.length === 1 && deck.slides[0].els.filter((e) => e.role !== "deco").length <= 3 && !undoS.length;
+  edit(() => { if (empty) { deck.slides = slides; deck.theme = tp.theme; if (deck.title === "Untitled deck") deck.title = tp.name; cur = 0; } else { deck.slides.splice(cur + 1, 0, ...slides); cur++; } sel = []; });
+  $("#title").value = deck.title; toast("Template added. Finding photos…"); fillPhotos(slides);
+}
+// ---------- Magic Design ----------
+function magic(opts = {}) {
+  let pick = deck && deck.theme || "aurora";
+  CK.modal(`<div class="magic"><h2>${icon(I.sparkle)}Draft a deck</h2><p>Tell Blue Jay what it's about. You get a first draft with photos to finish yourself.</p>
+    <textarea id="mgT" placeholder="Like a 5 minute talk for my class on why coral reefs are dying"></textarea>
+    <label>Style</label><div class="mth" id="mgS"></div>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:14px"><select class="sel2" id="mgN" style="max-width:150px;flex:none">${[5, 7, 10, 12].map((n) => `<option ${n === 7 ? "selected" : ""}>${n}</option>`).join("")}</select><span class="muted" style="font-size:12px;flex:1;margin-left:8px">slides</span><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>Make draft</button></div>
+    <p class="muted" style="font-size:11px;margin-top:10px">Only your description is sent to Jay. The finished deck is encrypted.</p></div>`, (m, close) => {
+    const g = m.querySelector("#mgS"); for (const [k, t] of Object.entries(SK.THEMES)) { const b = document.createElement("button"); b.className = k === pick ? "on" : ""; b.appendChild(CK.thumb(SK.build(k, SK.SAMPLE), 92)); b.insertAdjacentHTML("beforeend", `<small>${esc(t.name)}</small>`); b.onclick = () => { pick = k; g.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }; g.appendChild(b); }
+    m.querySelector("[data-x]").onclick = () => { close(); if (opts.fresh && !ID) location.href = "cloud.html"; };
+    m.querySelector("[data-go]").onclick = async () => {
+      const topic = m.querySelector("#mgT").value.trim(); if (!topic) return m.querySelector("#mgT").focus();
+      close(); const gen = document.createElement("div"); gen.className = "gen"; gen.innerHTML = `<div class="gb"><div class="orb"></div><b>Drafting your deck</b><p>Planning the slides</p></div>`; document.body.appendChild(gen);
+      const r = await api.deck({ topic, count: +m.querySelector("#mgN").value });
+      if (r.error) { gen.remove(); toast(r.error); if (opts.fresh && !ID) magic(opts); return; }
+      gen.querySelector("p").textContent = "Laying out slides";
+      const slides = r.slides.map((sp, i) => SK.build(pick, { ...sp, num: String(i).padStart(2, "0") }));
+      const fresh = !deck || (deck.slides.length === 1 && !deck.slides[0].els.length);
+      if (fresh) { deck = { v: 1, title: r.title || topic.slice(0, 60), theme: pick, slides, brand: deck ? deck.brand : [] }; cur = 0; undoS = []; }
+      else edit(() => { deck.slides.splice(cur + 1, 0, ...slides); cur++; });
+      if (!ID) { const c = await api.create("slides", { name: deck.title }, JSON.stringify(deck)); if (c.error) { gen.remove(); return toast(c.error); } ID = c.id; history.replaceState(null, "", "slides.html?id=" + ID); }
+      gen.remove(); boot2(); toast("Draft ready. Adding photos…");
+      await fillPhotos(slides);
+    };
+  });
+}
+
+// photos for slides that only have a search phrase yet (Magic Design, or a deck made from a doc), fetched privately
+async function fillPhotos(slides) {
+  const todo = []; for (const sl of slides) for (const e of sl.els) if (e.type === "image" && e.q && !e.src) todo.push(e);
+  if (!todo.length) return;
+  for (const e of todo) {
+    const res = await api.images(e.q); const p = (res.images || [])[0]; if (!p) { delete e.q; continue; }
+    const img = await api.image(p.full); const src = img.data || (await api.image(p.thumb)).data; if (!src) { delete e.q; continue; }
+    e.src = src; e.credit = p.by ? `Photo: ${p.by} (${p.license})` : ""; delete e.q; renderCanvas(); renderFilm(); save();
+  }
+  save.flush(); toast("Photos added.");
+}
+
+// ---------- PowerPoint and Google Slides ----------
+async function exportPptx(forGoogle) {
+  save.flush(); toast("Making the PowerPoint…");
+  let u8; try { u8 = await OK.pptx(deck, CK); } catch (e) { return toast("Couldn't make the PowerPoint: " + (e.message || e)); }
+  const r = await api.saveFile({ name: (deck.title || "Deck").replace(/[\\/:*?"<>|]+/g, " ").trim() + ".pptx", data: OK.b64(u8) });
+  if (!r.ok) return;
+  if (!forGoogle) return toast("Saved to " + r.path);
+  CK.modal(`<h2>Open it in Google Slides</h2><p>Your PowerPoint file is saved:</p><p class="muted" style="font-size:12.5px;word-break:break-all">${esc(r.path)}</p>
+    <ol style="font-size:13.5px;line-height:1.7;margin:10px 0 0 18px"><li>Open Google Drive.</li><li>Drag the file in (or New → File upload).</li><li>Double-click it, then <b>Open with Google Slides</b>.</li></ol>
+    <p class="muted" style="font-size:11.5px;margin-top:10px">Text stays editable. Blue Jay made the file on this computer; nothing goes to Google unless you upload it.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-x>Close</button><button class="btn pri" data-go>Open Google Drive</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close; m.querySelector("[data-go]").onclick = () => { close(); api.open("https://drive.google.com/drive/my-drive"); };
+  });
+}
+
+// ---------- boot ----------
+function boot2() {
+  $("#app").hidden = false; $("#title").value = deck.title || ""; document.title = (deck.title || "Untitled deck") + " · Blue Jay Slides";
+  if (innerWidth < 1250 && !boot2.done) $("#panel").classList.add("shut"); boot2.done = true;
+  renderRail(); renderPanel(); renderFilm(); fit(); renderCanvas(); renderInsp(); $("#notesTa").value = slide().notes || ""; loadMedia();
+  $("#saved").innerHTML = `${icon(I.lock)}Saved`;
+}
+async function load() {
+  if (ID) {
+    const r = await api.read(ID); if (r.error) { document.body.innerHTML = `<div style="display:grid;place-items:center;height:100vh;color:var(--mute)">${esc(r.error)}</div>`; return; }
+    try { deck = JSON.parse(r.content || "null"); } catch {}
+    if (deck && deck.custom) registerCustom(deck.custom); // the deck's own style, before anything draws
+    ITEM = r.item;
+    if (!deck || !deck.slides || !deck.slides.length) deck = { v: 1, title: r.item.name, theme: "aurora", slides: [SK.build("aurora", { layout: "title", title: r.item.name === "Untitled deck" ? "Your big idea" : r.item.name, subtitle: "Click to edit" })], brand: [] };
+    if (P.get("presenter")) { presenterMode(); return; }
+    boot2(); if (ITEM && ITEM.collab) startLive();
+    if (deck.slides.some((sl) => sl.els.some((e) => e.type === "image" && e.q && !e.src))) { toast("Adding photos…"); fillPhotos(deck.slides); }
+  } else if (P.get("new") === "magic") { deck = null; $("#app").hidden = true; magic({ fresh: true }); }
+  else { deck = { v: 1, title: "Untitled deck", theme: "aurora", slides: [SK.build("aurora", { layout: "title", title: "Your big idea", subtitle: "Click to edit" })], brand: [] }; const c = await api.create("slides", { name: deck.title }, JSON.stringify(deck)); ID = c.id; history.replaceState(null, "", "slides.html?id=" + ID); boot2(); }
+}
+$("#home").innerHTML = icon(I.back); $("#home").onclick = () => { save.flush(); api.open("bluejay://cloud"); };
+$("#undo").innerHTML = icon(I.undo); $("#undo").onclick = undo; $("#redo").innerHTML = icon(I.redo); $("#redo").onclick = redo;
+$("#zin").onclick = () => setZoom(zoom * 1.2); $("#zout").onclick = () => setZoom(zoom / 1.2); $("#zval").onclick = () => { zoomFit = true; fit(); };
+$("#gridBtn").innerHTML = icon(IC.grid); $("#gridBtn").onclick = () => { gridOn = !gridOn; $("#gridBtn").classList.toggle("on", gridOn); renderCanvas(); };
+$("#snapBtn").innerHTML = icon(IC.snap); $("#snapBtn").onclick = () => { snapOn = !snapOn; $("#snapBtn").classList.toggle("on", snapOn); toast(snapOn ? "Smart snapping on" : "Smart snapping off (hold Ctrl to skip it once)"); };
+$("#magicBtn").innerHTML = icon(I.sparkle) + "Draft a deck"; $("#magicBtn").onclick = () => magic();
+$("#playBtn").innerHTML = icon(I.play) + "Present"; $("#playBtn").onclick = () => present(cur);
+$("#exportBtn").innerHTML = icon(I.download) + "Export"; $("#exportBtn").onclick = (e) => CK.menu(e.currentTarget, [{ t: "Invite people to edit", icon: I.link, run: invite }, "-", { t: "Download PDF", icon: I.download, run: exportPdf }, { t: "PowerPoint (.pptx)", icon: I.download, run: () => exportPptx(false) }, { t: "Google Slides", icon: I.download, run: () => exportPptx(true) }, { t: "Present from start", icon: I.play, run: () => present(0) }, "-", { t: "Share link (in Cloud)", icon: I.link, run: () => { save.flush(); api.open("bluejay://cloud"); toast("In Cloud, open the deck's ⋯ menu and choose Share link."); } }], { right: true });
+$("#title").addEventListener("input", (e) => { deck.title = e.target.value; document.title = (deck.title || "Untitled deck") + " · Blue Jay Slides"; save(); });
+addEventListener("beforeunload", () => save.flush());
+document.addEventListener("visibilitychange", () => { if (document.hidden && deck) save.flush(); });
+// ---------- live editing: each element is its own key, so two people can move different things at once ----------
+let ITEM = null, room = null, dmap = null, applyingRemote = false;
+const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i += 7) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length.toString(36); };
+function serialize() {
+  const out = new Map(), big = (v) => { if (typeof v === "string" && v.length > 3000) { const k = "x:" + hashStr(v); out.set(k, v); return k; } return v; };
+  out.set("meta", JSON.stringify({ title: deck.title, theme: deck.theme, brand: deck.brand || [], custom: deck.custom || null }));
+  out.set("order", JSON.stringify(deck.slides.map((s) => s.id)));
+  for (const s of deck.slides) {
+    const { els: E, ...rest } = s; if (rest.bg && rest.bg.type === "image") rest.bg = { ...rest.bg, value: big(rest.bg.value) };
+    out.set("s:" + s.id, JSON.stringify(rest));
+    for (const e of E) out.set("e:" + s.id + ":" + e.id, JSON.stringify({ ...e, src: big(e.src), poster: big(e.poster) }));
+  }
+  return out;
+}
+function deserialize() {
+  const get = (k) => { const v = dmap.get(k); return v && v.startsWith && v.startsWith("x:") ? dmap.get(v) : v; };
+  const order = JSON.parse(dmap.get("order") || "[]"), meta = JSON.parse(dmap.get("meta") || "{}");
+  const slides = order.map((sid) => { const raw = dmap.get("s:" + sid); if (!raw) return null; const s = JSON.parse(raw); if (s.bg && s.bg.type === "image") s.bg.value = get(s.bg.value) || s.bg.value;
+    s.els = [...dmap.keys()].filter((k) => k.startsWith("e:" + sid + ":")).map((k) => { const e = JSON.parse(dmap.get(k)); if (e.src) e.src = get(e.src); if (e.poster) e.poster = get(e.poster); return e; }).sort((a, b) => (a.z || 0) - (b.z || 0)); return s; }).filter(Boolean);
+  if (meta.custom) registerCustom(meta.custom);
+  return { ...deck, title: meta.title ?? deck.title, theme: meta.theme || deck.theme, brand: meta.brand || deck.brand, custom: meta.custom || deck.custom, slides: slides.length ? slides : deck.slides };
+}
+const pushLive = CK.debounce(() => {
+  if (!room || applyingRemote) return; const m = serialize();
+  room.doc.transact(() => { for (const [k, v] of m) if (dmap.get(k) !== v) dmap.set(k, v); for (const k of [...dmap.keys()]) if (!m.has(k) && !k.startsWith("x:")) dmap.delete(k); }, "local");
+  room.set({ slide: slide().id, sel });
+}, 120);
+const applyRemote = CK.debounce(() => {
+  if (drag || editing) return applyRemote();
+  applyingRemote = true;
+  const keep = slide().id; deck = deserialize(); const i = deck.slides.findIndex((s) => s.id === keep); cur = i >= 0 ? i : Math.min(cur, deck.slides.length - 1);
+  sel = sel.filter((id) => byId(id)); $("#title").value = deck.title || ""; changed({ remote: true }); applyingRemote = false;
+}, 60);
+async function startLive() {
+  if (room || !window.Y || !ID) return;
+  room = CC.room(ID, { name: (CK.state || {}).name || "Someone", onPeers: (ps, joined) => { CC.faces($("#peers"), ps); renderOverlay(); if (joined) toast(`${ps.get(joined).name} joined`); } });
+  dmap = room.doc.getMap("d");
+  room.doc.on("update", (_u, origin) => { if (origin === "remote") applyRemote(); });
+  const r = await room.ready; if (r && r.error) { toast(r.error); room = null; return; }
+  if (!dmap.size) pushLive.flush(); else applyRemote.flush();
+  setInterval(() => room && room.set({ slide: slide().id, sel }), 1000);
+}
+async function invite() {
+  save.flush(); const r = await api.invite(ID);
+  if (r.error) return toast(/sign in|sync/i.test(r.error) ? "Turn on Cloud sync first (Cloud → settings → Turn on sync)." : r.error);
+  api.copy(r.link); toast("Invite link copied. Anyone with Blue Jay and the link can edit with you.");
+  if (ITEM) ITEM.collab = true; startLive();
+}
+CK.boot(async () => {
+  const join = P.get("join");
+  if (join && location.hash.length > 5) { const r = await api.accept(join, location.hash.slice(1)); if (r.error) { document.body.innerHTML = `<div style="display:grid;place-items:center;height:100vh;color:var(--mute)">${esc(r.error)}</div>`; return; } location.replace((r.kind === "doc" ? "docs.html" : "slides.html") + "?id=" + r.id); return; }
+  load();
+});
+</script>
+</body>
+</html>

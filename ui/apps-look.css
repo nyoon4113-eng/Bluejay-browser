@@ -1,0 +1,12 @@
+/* Jay's apps in the same calm surfaces as the rest of Blue Jay (look.css). */
+@font-face{font-family:"Inter Tight";font-weight:100 900;font-display:swap;src:url(fonts/inter-tight.woff2) format("woff2-variations")}
+:root,[data-theme=dark]{--f-u:"Inter Tight","Segoe UI",system-ui,sans-serif;--f-m:var(--f-u);--f-ui:var(--f-u);--bg:#1c1c1f;--card:#242428;--card-2:#2a2a2e;--raise:#343439;--panel:#242428;--panel-2:#2a2a2e;--line:rgba(255,255,255,.09);--line-2:rgba(255,255,255,.17);--ink:#f5f5f7;--ink-2:#d1d1d6;--mute:#98989f;--sh:none;--sh-2:0 18px 44px -20px rgba(0,0,0,.7);--out:cubic-bezier(.32,.72,0,1);--ease:var(--out);--spring:var(--out);color-scheme:dark}
+[data-theme=light]{--f-u:"Inter Tight","Segoe UI",system-ui,sans-serif;--bg:#fbfbfd;--card:#fff;--card-2:#f0f0f3;--raise:#e8e8ec;--panel:#fff;--panel-2:#f0f0f3;--line:rgba(0,0,0,.08);--line-2:rgba(0,0,0,.16);--ink:#1d1d1f;--ink-2:#3a3a3c;--mute:#6e6e73;--sh:none;--sh-2:0 18px 40px -22px rgba(30,40,80,.35);color-scheme:light}
+html body{background:var(--bg)!important}html *,html *::before,html *::after{backdrop-filter:none!important}
+.btn,.ib,.field,.chip,button,input,select,textarea{border-radius:10px}
+.btn.pri,.primary{background:#0a84ff!important;color:#fff!important;border:0;border-radius:999px;box-shadow:none}
+.grain,.dots{display:none!important}
+/* Blue Jay's own buttons sit at the top right. */
+.shell>.bar,.top{padding-right:190px!important}
+#lockBtn,#syncRow,.nav[data-v=shared],.nav[data-v=capsules],[data-sample]{display:none!important}
+#shareBtn,#share,#inviteBtn{display:none!important}

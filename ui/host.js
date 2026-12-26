@@ -41,7 +41,7 @@ function resolve(q) {
   q = String(q || "").trim();
   const search = /^resource:\/\/cypherui\/search\.html\?q=(.*)$/.exec(q);
   if (search) return SEARCH + search[1];
-  if (/^https?:\/\//i.test(q) || q.startsWith(SEARCH)) return q;
+  if (/^https?:\/\//i.test(q) || isOwn(q)) return q;
   if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(q)) return "http://" + q;
   if (/^[^\s/]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(q)) return "https://" + q;
   return SEARCH + encodeURIComponent(q);
@@ -53,7 +53,7 @@ function load(t, q) {
   push(); show();
 }
 /* What to call a page that has not said its name. */
-function nameOf(u) { if (!isOwn(u)) return hostOf(u); try { return new URL(u).searchParams.get("q") || "Search"; } catch { return "Search"; } }
+function nameOf(u) { if (!isOwn(u)) return hostOf(u); try { const x = new URL(u), n = x.hostname; return x.searchParams.get("q") || n[0].toUpperCase() + n.slice(1); } catch { return "Blue Jay"; } }
 function newTab(url, s = space) {
   const t = { id: next++, space: s, url: "", title: "New tab", scroll: 0, page: -1, change: -1, fields: [], pic: "", site: "" };
   tabs.push(t); choose(t); if (url) load(t, url);
@@ -69,7 +69,7 @@ function closeTab(id) {
   const t = tab(id); if (!t) return;
   const list = inSpace(t.space), at = list.indexOf(t);
   if (list.length === 1) newTab("", t.space); else if (t.id === active) choose(list[at + 1] || list[at - 1]);
-  tabs = tabs.filter((x) => x !== t); dropSheet(t); newPicture(t); ask("close", { tab: t.id }); push();
+  tabs = tabs.filter((x) => x !== t); dropSheet(t); dropFrame(t); newPicture(t); ask("close", { tab: t.id }); push();
 }
 function state() {
   return {
@@ -133,9 +133,9 @@ function remember(t) {
 
 /* ---------- the page box ---------- */
 const page = document.createElement("div"); page.id = "bj-page";
-page.innerHTML = '<div class="sheets"></div><iframe title="Blue Jay page"></iframe><div class="load"></div><div class="under"></div>';
+page.innerHTML = '<div class="sheets"></div><div class="load"></div><div class="under"></div>';
 $("content").after(page);
-const sheets = page.querySelector(".sheets"), own = page.querySelector("iframe"), under = page.querySelector(".under");
+const sheets = page.querySelector(".sheets"), under = page.querySelector(".under");
 let box = { w: 0, h: 0 };
 function layout(r) {
   if (!r || !(r.width > 0)) return;
@@ -147,18 +147,31 @@ function layout(r) {
 function sizes() { if (box.w) ask("size", { w: box.w / zoom(), h: box.h / zoom() }); wake(); }
 
 /* Shows the open tab: a website as PRISM's picture, Blue Jay's own pages in a frame. */
-let ownAt = "";
 function show() {
   const t = tab(); if (!t) return;
-  const at = t.error ? "error.html?u=" + encodeURIComponent(t.url) + "&desc=" + why(t.error) : isOwn(t.url) ? "search.html" + new URL(t.url).search : t.url ? "" : "newtab.html?" + t.id;
+  const at = t.error ? "error.html?u=" + encodeURIComponent(t.url) + "&desc=" + why(t.error) : isOwn(t.url) ? ownFile(t.url) : t.url ? "" : "newtab.html?" + t.id;
   page.classList.toggle("own", !!at); page.classList.toggle("loading", !!t.loading);
-  if (at && at !== ownAt) own.contentWindow.location.replace(at); else if (!at && ownAt) own.contentWindow.location.replace("about:blank");
-  ownAt = at; under.classList.remove("on");
-  const from = document.activeElement === own;
+  if (at) frameOf(t, at); else dropFrame(t);
+  for (const x of tabs) if (x.frame) x.frame.classList.toggle("on", x === t);
+  under.classList.remove("on");
+  const from = document.activeElement && document.activeElement.tagName === "IFRAME";
   if (at) turnTo(null); else { turnTo(sheetOf(t)); wake(); }
   if (from && !at) shown.el.focus({ preventScroll: true });
   pill();
 }
+/* Blue Jay's own pages (new tab, search, Jay's apps, errors). Each tab keeps its page, so going back to it finds it as
+   it was, with nothing lost and nothing asked again. */
+const APPS = ["docs", "slides", "cloud", "notes", "calendar", "study", "forms"];
+function ownFile(u) { const x = new URL(u), n = x.hostname; if (n === "docs" && !x.searchParams.get("id")) return "cloud.html?show=docs"; return (APPS.includes(n) ? n : "search") + ".html" + x.search + x.hash; }
+function frameOf(t, at) {
+  const f = t.frame; if (f && t.frameAt === at) return f;
+  if (f && f.contentWindow) { flush(f); f.contentWindow.location.replace(new URL(at, location.href)); }
+  else { const n = t.frame = document.createElement("iframe"); n.title = "Blue Jay page"; n.src = at; n.addEventListener("load", () => ready(t, n)); page.querySelector(".load").before(n); }
+  t.frameAt = at; return t.frame;
+}
+const flush = (f) => { try { f.contentWindow.CK.flushAll(); } catch { /* not one of the apps */ } };
+/* What it still had to save goes out before it does. */
+function dropFrame(t) { const f = t.frame; if (!f) return; t.frame = null; t.frameAt = ""; flush(f); f.classList.remove("on"); setTimeout(() => f.remove(), 1500); }
 function why(e) {
   if (/crash/i.test(e)) return "ERR_FAILED";
   if (/resolve|dns|lookup|not known|no such host|host not found/i.test(e)) return "ERR_NAME_NOT_RESOLVED";
@@ -342,6 +355,10 @@ function newTabPicture() {
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><text x="567" y="160" text-anchor="middle" font-family="Georgia,serif" font-size="82" fill="${ink}">${day}</text><rect x="320" y="258" width="494" height="148" rx="22" fill="${card}" stroke="${line}"/><text x="358" y="355" font-family="Georgia,serif" font-size="26" fill="${ink}">Good to see you.</text><rect x="320" y="481" width="494" height="46" rx="23" fill="${card}" stroke="${line}"/><rect x="731" y="485" width="79" height="38" rx="19" fill="#0a84ff"/></svg>`);
 }
 
+function appPicture(t) {
+  const [bg, ink] = light() ? ["#fbfbfd", "#1d1d1f"] : ["#1c1c1f", "#f5f5f7"], q = String(t.title).slice(0, 30).replace(/[&<>]/g, " ");
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><text x="567" y="450" text-anchor="middle" font-family="Georgia,serif" font-size="76" fill="${ink}">${q}</text></svg>`);
+}
 function searchPicture(t) {
   const [bg, ink, card] = light() ? ["#fbfbfd", "#1d1d1f", "#ececf0"] : ["#1c1c1f", "#f5f5f7", "#2a2a2e"], q = String(t.title).slice(0, 34).replace(/[&<>]/g, " ");
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><rect x="117" y="330" width="900" height="130" rx="65" fill="${card}"/><circle cx="196" cy="390" r="20" fill="none" stroke="#0a84ff" stroke-width="8"/><path d="M211 405l18 18" stroke="#0a84ff" stroke-width="8" stroke-linecap="round"/><text x="262" y="409" font-family="Segoe UI,sans-serif" font-size="44" fill="${ink}">${q}</text></svg>`);
@@ -387,8 +404,8 @@ const pageCalls = {
   switchSpace: (id) => switchSpace(id),
   allowRisky: () => ({ error: "PRISM won’t open this address" }),
 };
-own.addEventListener("load", () => {
-  const w = own.contentWindow, d = own.contentDocument; if (!d || !ownAt) return;
+function ready(t, own) {
+  const w = own.contentWindow, d = own.contentDocument; if (!d) return;
   w.addEventListener("message", async (e) => {
     const m = e.data; if (e.source !== w || !m || !m.cy || m.dir !== "up" || m.type !== "call") return;
     const f = Object.hasOwn(pageCalls, m.method) ? pageCalls[m.method] : null, v = f ? await f(...(m.args || [])) : null;
@@ -396,17 +413,26 @@ own.addEventListener("load", () => {
   });
   d.addEventListener("keydown", keys, true);
   d.addEventListener("pointerdown", () => page.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })), true);
-  d.addEventListener("click", (e) => {
+  if (/newtab/.test(w.location.pathname)) d.addEventListener("click", (e) => {
     const b = e.target.closest("[data-soon]"); if (!b) return;
     e.stopImmediatePropagation(); if (/apps/i.test(b.textContent)) $("hbApps").click(); else emit("openDisk", 1);
   }, true);
+  if (/^bluejay:\/\/(?!search)/.test(t.url)) { const name = () => { const n = d.title.replace(/ · .*$/, ""); if (n && t.title !== n) { t.title = n; push(); } }; new MutationObserver(name).observe(d.head, { childList: true, subtree: true, characterData: true }); name(); }
   tint();
-});
+}
 /* The pages follow the system's light or dark; this makes them follow Blue Jay's. */
 function tint() {
-  const d = own.contentDocument; if (!d) return;
-  for (const s of d.styleSheets) { try { for (const r of s.cssRules) if (r.media && (r.bjTint || /prefers-color-scheme/.test(r.conditionText))) { r.bjTint = true; r.media.mediaText = light() ? "all" : "not all"; } } catch { /* a sheet still loading */ } }
+  for (const t of tabs) {
+    const d = t.frame && t.frame.contentDocument; if (!d) continue;
+    if (d.documentElement.dataset.theme) d.documentElement.dataset.theme = light() ? "light" : "dark";
+    for (const s of d.styleSheets) { try { for (const r of s.cssRules) if (r.media && (r.bjTint || /prefers-color-scheme/.test(r.conditionText))) { r.bjTint = true; r.media.mediaText = light() ? "all" : "not all"; } } catch { /* a sheet still loading */ } }
+  }
 }
+/* Reminders set in Calendar. */
+setInterval(async () => {
+  const r = await fetch("/api/file?id=reminders"); if (!r.ok) return; const l = await r.json(), due = l.filter((x) => !x.fired && x.at <= Date.now()); if (!due.length) return;
+  for (const x of due) { x.fired = true; toast("Reminder: " + x.title); } ask("file?id=reminders", l);
+}, 30000);
 
 /* ---------- the glass over the page: address, menu, Canvas, window buttons ---------- */
 const top = document.createElement("div"); top.id = "bj-top";
@@ -479,7 +505,7 @@ const calls = {
   sleepTab: (id) => { const t = tab(id); if (t && t.url && t.id !== active) { t.asleep = true; t.jump = t.scroll; dropSheet(t); ask("close", { tab: t.id }); push(); } },
   moveTab: (id, s) => { const t = tab(id); if (!t || t.space === s) return; const from = t.space; t.space = s; if (!inSpace(from).length) { const a = active; newTab("", from); active = a; } space = tab().space; push(); show(); },
   currentTabs: () => state().tabs,
-  tabPics: (ids) => { return Object.fromEntries((ids || []).map((id) => [id, tab(id)]).filter(([, x]) => x).map(([id, x]) => [id, isOwn(x.url) ? searchPicture(x) : x.url ? x.pic || x.site : newTabPicture()]).filter(([, p]) => p)); },
+  tabPics: (ids) => { return Object.fromEntries((ids || []).map((id) => [id, tab(id)]).filter(([, x]) => x).map(([id, x]) => [id, isOwn(x.url) ? (/^bluejay:\/\/search/.test(x.url) ? searchPicture(x) : appPicture(x)) : x.url ? x.pic || x.site : newTabPicture()]).filter(([, p]) => p)); },
   bmList: () => ({ items: bookmarks(), current: null }),
   bmHas: (u) => ({ can: /^https?:/.test(u || ""), on: bookmarks().some((b) => b.url === u) }),
   bmAdd: () => { const t = tab(); if (!t || !t.url || isOwn(t.url)) return { error: "Open a website first" }; bookmarks().unshift({ url: t.url, title: t.title, host: hostOf(t.url) }); keep(); return { ok: true }; },
@@ -499,7 +525,7 @@ const calls = {
 };
 const jay = window.bjJay({
   ask, tab, tabs: () => tabs, spaces: () => settings().spaces, store: () => store, keep, emit, load, newTab, zoom, page, calls,
-  scrollTo,
+  scrollTo, openTab: (u) => window.bjHost.openTab(u),
   music: (on) => { if (on) calls.beatsRadio("https://ice1.somafm.com/groovesalad-128-mp3", "Groove Salad"); else radio.pause(); },
   theme: (mode) => { calls.saveSettings({ theme: mode, look: { ...settings().look, mode } }); },
 });
@@ -542,5 +568,5 @@ window.bjReady = ask("store").then((s) => {
   for (const t of tabs) if (t.url) { iconOf(t); if (t.asleep) { t.asked = t.url; sitePicture(t); } }
   listen();
 });
-window.bjHost = { tab, tabs: () => tabs, load, newTab, state, store: () => store };
+window.bjHost = { tab, tabs: () => tabs, load, newTab, state, store: () => store, lookUp: (q) => jay.lookUp(q), openTab: (u) => { const t = tabs.find((x) => x.url === u); if (t) choose(t); else newTab(u); } };
 })();

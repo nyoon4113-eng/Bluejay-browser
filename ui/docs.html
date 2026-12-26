@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay Docs</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:hidden}
+.shell{display:grid;grid-template-rows:auto auto auto 1fr;height:100vh}
+.bar{display:flex;align-items:center;gap:6px;padding:9px 14px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);z-index:20}
+.crumb{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);min-width:0}
+.crumb button{color:var(--mute);padding:4px 6px;border-radius:6px}
+.crumb button:hover{background:var(--card-2);color:var(--ink)}
+.crumb b{color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.saved{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-left:10px;white-space:nowrap}
+.saved svg{width:13px;height:13px;color:var(--ok)}
+.bar .sp{flex:1}
+.body{display:flex;min-height:0;position:relative}
+.scroll{flex:1;overflow:auto;position:relative;scroll-behavior:smooth}
+.cover{height:210px;position:relative;transition:height .3s var(--out)}
+.cover .cb2{position:absolute;right:max(20px,calc(50% - 360px));bottom:12px;display:flex;gap:6px;opacity:0;transition:opacity .2s}
+.cover:hover .cb2{opacity:1}
+.cover .cb2 button{height:28px;padding:0 10px;border-radius:10px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;backdrop-filter:blur(6px)}
+.page{max-width:720px;margin:0 auto;padding:56px 32px 220px;position:relative}
+.page.wide{max-width:1040px}
+.cover+.page{padding-top:0}
+.icon{font-size:68px;line-height:1;width:84px;height:84px;display:grid;place-items:center;border-radius:14px;margin:-42px 0 6px -6px;position:relative;cursor:pointer;transition:background .15s,transform .2s var(--spring)}
+.icon:hover{background:var(--card-2);transform:scale(1.04)}
+.page:not(.hascover) .icon{margin-top:0}
+.addrow{display:flex;gap:4px;height:30px;opacity:0;transition:opacity .2s;margin-left:-8px}
+.page:hover .addrow,.addrow:focus-within{opacity:1}
+.addrow button{display:flex;align-items:center;gap:6px;height:28px;padding:0 8px;border-radius:6px;font-size:12.5px;color:var(--mute)}
+.addrow button:hover{background:var(--card-2);color:var(--ink-2)}
+.addrow svg{width:15px;height:15px}
+#title{font:600 42px/1.15 var(--f-d);letter-spacing:-.025em;outline:0;margin:6px 0 14px;word-break:break-word}
+#title:empty::before{content:"Untitled";color:var(--mute);opacity:.55}
+/* editor */
+#ed{outline:0;font-size:16px;line-height:1.7;color:var(--ink);caret-color:var(--c);min-height:50vh;word-break:break-word}
+.serif #ed{font-family:var(--f-d);font-size:17px}
+.mono #ed{font-family:var(--f-code);font-size:14.5px}
+#ed>*{margin:2px 0;padding:2px 2px;border-radius:6px;position:relative}
+#ed p{min-height:1.7em}
+#ed h1{font:600 30px/1.25 var(--f-d);letter-spacing:-.02em;margin-top:1.1em}
+#ed h2{font:600 23px/1.3 var(--f-u);letter-spacing:-.01em;margin-top:1em}
+#ed h3{font:600 18.5px/1.35 var(--f-u);margin-top:.8em}
+#ed ul,#ed ol{padding-left:1.6em}
+#ed li{padding:1px 0}
+#ed li::marker{color:var(--c)}
+#ed blockquote{border-left:3px solid var(--c);padding:2px 0 2px 16px;color:var(--ink-2);font-style:italic;border-radius:0}
+#ed pre{background:var(--card-2);border:1px solid var(--line);padding:14px 16px;border-radius:10px;font:13.5px/1.6 var(--f-code);white-space:pre-wrap;tab-size:2}
+#ed code{font:.88em var(--f-code);background:var(--card-2);padding:2px 5px;border-radius:6px;color:var(--c)}
+#ed pre code{background:none;padding:0;color:inherit}
+#ed hr{border:0;height:1px;background:var(--line-2);margin:18px 0;padding:0}
+#ed a{color:var(--c);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#ed mark{background:color-mix(in srgb,#ffd34d 45%,transparent);color:inherit;border-radius:6px;padding:0 2px}
+#ed img{max-width:100%;border-radius:10px;display:block;margin:8px 0}
+#ed .callout{display:flex;gap:12px;padding:14px 16px;border-radius:10px;background:var(--card-2);border:1px solid var(--line)}
+#ed .callout .ci{font-size:20px;line-height:1.4;cursor:pointer;user-select:none}
+#ed .callout .tx{flex:1;outline:0}
+#ed .todo{display:flex;gap:10px;align-items:flex-start}
+#ed .todo .cb{width:18px;height:18px;border-radius:6px;border:1.6px solid var(--line-2);margin-top:4px;flex:none;cursor:pointer;display:grid;place-items:center;transition:background .15s,border-color .15s,transform .15s var(--spring)}
+#ed .todo .cb:hover{border-color:var(--c)}
+#ed .todo[data-done="1"] .cb{background:var(--c);border-color:var(--c);transform:scale(1.05)}
+#ed .todo[data-done="1"] .cb::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+#ed .todo[data-done="1"] .tx{color:var(--mute);text-decoration:line-through}
+#ed .todo .tx{flex:1;outline:0;min-height:1.7em}
+#ed details{padding-left:4px}
+#ed summary{cursor:pointer;font-weight:500;outline:0}
+#ed summary::marker{color:var(--c)}
+#ed details>*:not(summary){margin-left:20px}
+#ed table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+#ed td,#ed th{border:1px solid var(--line-2);padding:7px 10px;min-width:60px;vertical-align:top}
+#ed th{background:var(--card-2);font-weight:600;text-align:left}
+#ed sup.cite a{font:600 10.5px var(--f-m);text-decoration:none;color:var(--c);padding:0 1px}
+#ed .srcs{font-size:13px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+#ed .ph::before{content:attr(data-ph);color:var(--mute);opacity:.6;position:absolute;pointer-events:none}
+#ed .ai-note{border-left:3px solid var(--c);padding-left:12px;border-radius:0}
+.flash{animation:flash 1.2s var(--out)}
+@keyframes flash{0%{background:color-mix(in srgb,var(--c) 25%,transparent)}100%{background:transparent}}
+/* floating toolbar */
+.ftb{position:fixed;z-index:60;display:flex;align-items:center;gap:1px;padding:4px;border-radius:10px;background:var(--card);border:1px solid var(--line-2);box-shadow:var(--sh-2);animation:menuIn .15s var(--out)}
+.ftb button{height:30px;min-width:30px;padding:0 7px;border-radius:10px;display:grid;place-items:center;font-size:13px;color:var(--ink-2)}
+.ftb button:hover{background:var(--card-2);color:var(--ink)}
+.ftb button.ai{display:flex;gap:6px;color:var(--c);font-weight:600;padding:0 10px}
+.ftb button.ai svg{width:15px;height:15px}
+.ftb i{width:1px;height:18px;background:var(--line-2);margin:0 3px}
+.ftb .sw{width:14px;height:14px;border-radius:6px}
+/* slash */
+.slash{position:fixed;z-index:70;width:300px;max-height:360px;overflow:auto;padding:6px;border-radius:14px;background:var(--card);border:1px solid var(--line-2);box-shadow:var(--sh-2);animation:menuIn .15s var(--out)}
+.slash .lab{padding:6px 8px 4px;font-size:10.5px;font-weight:600;color:var(--mute)}
+.slash button{display:flex;align-items:center;gap:11px;width:100%;padding:6px 8px;border-radius:10px;text-align:left}
+.slash button.on{background:var(--card-2)}
+.slash .sx{width:38px;height:38px;border-radius:10px;border:1px solid var(--line-2);background:var(--bg);display:grid;place-items:center;font:600 13px var(--f-u);color:var(--ink-2);flex:none}
+.slash .sx svg{width:18px;height:18px}
+.slash b{display:block;font-size:13.5px;font-weight:500}
+.slash small{font-size:11.5px;color:var(--mute)}
+/* AI */
+.aibox{position:fixed;z-index:65;width:min(560px,90vw);border-radius:14px;background:var(--card);border:1px solid color-mix(in srgb,var(--c) 45%,var(--line-2));box-shadow:var(--sh-2);animation:rise .25s var(--out);overflow:hidden}
+.aibox .in{display:flex;align-items:center;gap:8px;padding:8px 10px}
+.aibox .in svg{color:var(--c);width:18px;height:18px}
+.aibox .in input{flex:1;border:0;background:none;outline:0;font-size:14px;height:32px}
+.aibox .out{padding:4px 16px 12px;font-size:14.5px;line-height:1.65;max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.aibox .out p{margin:8px 0}
+.aibox .acts{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.aibox .think{padding:14px 16px;color:var(--mute);font-size:13px;display:flex;gap:8px;align-items:center}
+.aibox .note{padding:0 12px 8px;font-size:11px;color:var(--mute)}
+/* side panel */
+.side{width:0;overflow:hidden;border-left:1px solid var(--line);background:color-mix(in srgb,var(--card) 60%,var(--bg));transition:width .35s var(--out);display:flex;flex-direction:column}
+.side.on{width:380px}
+.side .sh{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.side .sh b{font:400 20px var(--f-d);letter-spacing:-.01em;flex:1}
+.side .tabs{display:flex;gap:4px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+.side .tabs button{height:28px;padding:0 10px;border-radius:10px;font-size:12.5px;color:var(--mute)}
+.side .tabs button.on{background:var(--card-2);color:var(--ink);font-weight:500}
+.side .pane{flex:1;overflow:auto;padding:14px 16px;min-width:380px}
+.rq{display:flex;gap:6px;margin-bottom:12px}
+.rq input{flex:1}
+.rcard{padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:12px;font-size:13.5px;line-height:1.6;animation:rise .3s var(--out)}
+.rcard h4{font:500 14px var(--f-u);margin-bottom:6px}
+.rcard p{margin:6px 0;color:var(--ink-2)}
+.rcard ul{padding-left:18px;color:var(--ink-2)}
+.rcard sup{font:600 10px var(--f-m);color:var(--c)}
+.rcard .srcl{display:grid;gap:4px;margin:10px 0;font-size:12px}
+.rcard .srcl a{color:var(--ink-2);text-decoration:none;display:flex;gap:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .srcl a:hover{color:var(--c)}
+.rcard .srcl a em{font-style:normal;font:600 10px var(--f-m);color:var(--c);flex:none;margin-top:2px}
+.rcard .ra{display:flex;gap:6px;flex-wrap:wrap}
+.rel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rel button{font-size:12px;padding:5px 9px;border-radius:999px;border:1px solid var(--line-2);color:var(--ink-2);text-align:left}
+.rel button:hover{border-color:var(--c);color:var(--ink)}
+.ol a{display:block;padding:5px 8px;border-radius:6px;font-size:13px;color:var(--ink-2);cursor:pointer;text-decoration:none}
+.ol a:hover{background:var(--card-2);color:var(--ink)}
+.ol a.h2{padding-left:20px}.ol a.h3{padding-left:32px;font-size:12.5px}
+.rp{font-size:13.5px;line-height:1.65;white-space:pre-wrap;color:var(--ink-2);padding:12px;border-radius:10px;background:var(--card);border:1px solid var(--line);max-height:58vh;overflow:auto}
+.rpc{display:flex;align-items:center;gap:8px;margin:12px 0}
+.rpc input{flex:1;accent-color:var(--c)}
+.rpc small{font:11.5px var(--f-m);color:var(--mute);white-space:nowrap}
+.pm{position:absolute;left:12px;width:3px;border-radius:6px;pointer-events:none;transition:top .2s var(--out),height .2s var(--out)}
+.pm b{position:absolute;left:8px;top:-2px;font:600 10.5px var(--f-u);color:#111;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.foot{position:fixed;left:16px;bottom:12px;font-size:11.5px;color:var(--mute);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 10px;border-radius:999px;backdrop-filter:blur(6px);z-index:5}
+.emo{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:4px}
+.emo button{font-size:22px;height:38px;border-radius:10px}
+.emo button:hover{background:var(--card-2)}
+.covers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.covers button{height:54px;border-radius:10px;border:2px solid transparent}
+.covers button:hover{border-color:var(--c)}
+@media print{.bar,.side,.foot,.addrow,.ftb,.cover .cb2{display:none !important}.shell{display:block;height:auto}.scroll{overflow:visible}body{overflow:visible;background:#fff;color:#111}.page{padding-top:0}#ed .ph::before{display:none}}
+
+/* one-click flow: Topic → Research → Report → Slides → Store */
+.modal:has(.flow){width:min(560px,94vw);overflow-x:hidden}
+.flow{width:100%}
+.flow textarea{width:100%;min-height:84px;resize:vertical;padding:10px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink);font:inherit;font-size:14px}
+.steps{display:flex;align-items:center;gap:5px;margin:14px 0 4px;flex-wrap:wrap}
+.steps .st{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);padding:5px 10px;border-radius:999px;border:1px solid var(--line)}
+.steps .st i{width:7px;height:7px;border-radius:50%;background:var(--line-2);display:inline-block}
+.steps .st.on{color:var(--ink);border-color:var(--c)}
+.steps .st.on i{background:var(--c);animation:pulse 1.1s ease-in-out infinite}
+.steps .st.done{color:var(--ink-2)}
+.steps .st.done i{background:var(--c)}
+.steps .ar{color:var(--mute);font-size:11px}
+.flow .log{font-size:12.5px;color:var(--ink-2);min-height:20px;margin-top:10px}
+.flow .opt{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:10px;color:var(--ink-2)}
+.flow .opt input{accent-color:var(--c)}
+@keyframes pulse{50%{opacity:.35}}
+#ed .conf{font:500 11px var(--f-m);color:var(--mute);margin-left:4px}
+
+/* always-visible formatting toolbar (what Google Docs and Word users look for) */
+.fmt{display:flex;align-items:center;gap:2px;padding:5px 14px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;scrollbar-width:none;z-index:15}
+.fmt button,.fmt select{height:28px;min-width:28px;padding:0 7px;border-radius:6px;display:inline-grid;place-items:center;font-size:13px;color:var(--ink-2);flex:none}
+.fmt button:hover{background:var(--card-2);color:var(--ink)}
+.fmt button.on{background:var(--card-2);color:var(--c)}
+.fmt button svg{width:15px;height:15px}
+.fmt select{appearance:none;border:1px solid var(--line);background:var(--card);padding:0 24px 0 9px;min-width:118px;text-align:left;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 13px) 12px,calc(100% - 9px) 12px;background-size:4px 4px;background-repeat:no-repeat}
+.fmt i{width:1px;height:18px;background:var(--line-2);margin:0 5px;flex:none}
+.fmt .grow{flex:1}
+.fmt .aiOff{font-size:11.5px;color:var(--mute);white-space:nowrap}
+/* start screen in an empty doc */
+.start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:2px 0 18px}
+.start[hidden]{display:none}
+.start button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-align:left;transition:border-color .15s,background .15s}
+.start button:hover{border-color:var(--c);background:var(--card-2)}
+.start b{font-size:13.5px;font-weight:600;color:var(--ink)}
+.start small{font-size:12px;color:var(--mute);line-height:1.4}
+.start svg{width:17px;height:17px;color:var(--c);margin-bottom:4px}
+body.noai .ai-only{display:none!important}
+
+/* page view: real page width and lines where each page ends (8.5x11 or A4 at 96 dpi, 1 inch margins) */
+.page.paper{max-width:816px;padding:96px;margin:28px auto 120px;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:var(--sh-1, 0 2px 14px rgba(0,0,0,.25));
+  background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 1054px,var(--line-2) 1054px,var(--line-2) 1056px);background-position:0 0}
+.page.paper.a4{max-width:794px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 1121px,var(--line-2) 1121px,var(--line-2) 1123px)}
+#ed .pagebreak{height:22px;margin:14px 0;border-top:1px dashed var(--line-2);position:relative;user-select:none}
+#ed .pagebreak::after{content:"Page break";position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:0 8px;background:var(--bg);color:var(--mute);font:500 10.5px var(--f-m)}
+.page.paper #ed .pagebreak::after{background:var(--card)}
+.findbar{position:fixed;top:104px;right:24px;z-index:60;display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:420px;padding:8px;border-radius:12px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh-1, 0 6px 24px rgba(0,0,0,.35))}.findbar .field{flex:1;min-width:0;height:30px;font-size:13px}.findbar small{color:var(--mute);min-width:52px;text-align:center;font-size:11.5px}.findbar .row2{display:flex;gap:6px;width:100%}
+::highlight(cy-find){background:rgba(224,138,60,.35)}::highlight(cy-find-cur){background:rgba(224,138,60,.85);color:#111}
+#ed .toc{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;user-select:none}#ed .toc p{font-weight:700;margin:0 0 6px}#ed .toc li{cursor:pointer;color:var(--accent, #e08a3c);list-style:none;margin:2px 0}#ed .toc li.l2{padding-left:16px}#ed .toc li.l3{padding-left:32px}
+#ed sup.fn{color:var(--accent, #e08a3c);font-weight:600;cursor:default}#ed .fns{border-top:1px solid var(--line);margin-top:28px;padding-top:8px;font-size:.88em}#ed .fns p{font-weight:700;margin:0 0 4px}
+#ed a.pg{color:var(--accent, #e08a3c);text-decoration:none;border-bottom:1px solid currentColor;cursor:pointer}#ed a.pg::before{content:"↗ ";font-size:.85em}
+.hf{display:none;font-size:11.5px;color:var(--muted);border-bottom:1px dashed var(--line);padding-bottom:6px;margin:-56px 0 40px;cursor:pointer;min-height:16px}.hf.ft{border-bottom:0;border-top:1px dashed var(--line);padding:6px 0 0;margin:48px 0 -56px}.page.paper .hf{display:flex;justify-content:space-between;gap:12px}.hf:empty::before{content:"Click to add a header";opacity:.6}.hf.ft:empty::before{content:"Click to add a footer"}
+.gi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;font-size:13px}.gi del{color:var(--bad);text-decoration:line-through}.gi ins{color:var(--good, #5aa25a);text-decoration:none;font-weight:600}.gi .why{color:var(--muted);font-size:11.5px;margin-top:3px}.gi .acts{display:flex;gap:6px;margin-top:8px}.gi.done{opacity:.45}
+@media print{#ed .pagebreak{break-before:page;border:0;height:0;margin:0}#ed .pagebreak::after{display:none}}
+
+/* comments and suggestions */
+#ed .cmt{background:color-mix(in srgb,#ffd34d 30%,transparent);border-bottom:2px solid #e0b43c;cursor:pointer;border-radius:2px}
+#ed .cmt.on{background:color-mix(in srgb,#ffd34d 55%,transparent)}
+#ed ins.sg{text-decoration:none;color:#2fb27a;border-bottom:1.5px solid #2fb27a;background:color-mix(in srgb,#2fb27a 12%,transparent)}
+#ed del.sg{color:#e0524a;text-decoration:line-through;background:color-mix(in srgb,#e0524a 10%,transparent)}
+#ed ins.sg.on,#ed del.sg.on{outline:2px solid var(--c);outline-offset:1px}
+.sgbar{display:none;align-items:center;gap:8px;padding:6px 14px;font-size:12.5px;color:#2fb27a;border-bottom:1px solid var(--line);background:color-mix(in srgb,#2fb27a 8%,var(--bg))}
+body.suggesting .sgbar{display:flex}
+.thread{padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;font-size:13px;line-height:1.5;cursor:pointer}
+.thread.on{border-color:var(--c)}
+.thread .q{font-size:12px;color:var(--mute);border-left:2px solid #e0b43c;padding-left:8px;margin-bottom:8px;max-height:3.2em;overflow:hidden}
+.thread .m{margin:6px 0}.thread .m b{font-weight:600;font-size:12.5px}.thread .m small{color:var(--mute);font-size:11px;margin-left:6px}
+.thread .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.thread textarea{width:100%;min-height:54px;resize:vertical;padding:8px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--card-2);color:var(--ink);font:inherit;font-size:13px;margin-top:6px}
+.thread.sgc .q{border-left-color:#2fb27a}.thread.sgc.del .q{border-left-color:#e0524a}
+.cpane-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:12.5px;color:var(--mute)}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="shell" id="shell" hidden>
+  <header class="bar">
+    <div class="crumb"><button id="home" title="Back to Drive"></button><span>/</span><b id="crumbT">Untitled</b></div>
+    <span class="saved" id="saved"></span>
+    <span class="sp"></span>
+    <button class="btn sm" id="cmdBtn" title="Commands: make a report, slides and more"></button>
+    <button class="btn sm ghost ai-only" id="aiBtn" title="Ask AI (Ctrl J)"></button>
+    <button class="btn sm ghost ai-only" id="resBtn" title="Research (Ctrl Shift R)"></button>
+    <span id="peers" style="display:flex;align-items:center;margin-right:6px"></span>
+    <button class="btn sm" id="shareBtn"></button>
+    <button class="ib" id="moreBtn" aria-label="More options"></button>
+  </header>
+  <div class="fmt" id="fmt" role="toolbar" aria-label="Formatting"></div>
+  <div class="sgbar" id="sgbar">✎ Suggesting: your edits show as suggestions others can accept or reject. <button class="btn sm" id="sgOff" style="margin-left:auto">Stop suggesting</button></div>
+  <div class="body">
+    <div class="scroll" id="scroll">
+      <div id="coverWrap"></div>
+      <div class="page" id="page">
+        <div id="iconWrap"></div>
+        <div class="addrow" id="addrow"></div>
+        <h1 id="title" contenteditable="true" spellcheck="true" aria-label="Title"></h1>
+        <div class="start" id="start" hidden></div>
+        <div id="ed" contenteditable="true" spellcheck="true" aria-label="Document" role="textbox" aria-multiline="true"></div>
+      </div>
+    </div>
+    <aside class="side" id="side" aria-label="Side panel">
+      <div class="sh"><b id="sideT">Research</b><button class="ib" id="sideX" aria-label="Close panel"></button></div>
+      <div class="tabs"><button data-p="comments">Comments</button><button data-p="research" class="on ai-only">Research</button><button data-p="grammar" class="ai-only">Grammar</button><button data-p="outline">Outline</button><button data-p="replay">Writing replay</button></div>
+      <div class="pane" id="pane"></div>
+    </aside>
+  </div>
+</div>
+<div class="foot" id="foot" hidden></div>
+<input type="file" id="imgIn" accept="image/*" hidden>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script src="slides-kit.js"></script>
+<script src="office-kit.js"></script>
+
+
+<script>
+const { $, $$, esc, icon, I, toast, api } = CK;
+const ID = new URLSearchParams(location.search).get("id");
+let DOC = { v: 1, html: "<p></p>", icon: "", cover: "", font: "sans", wide: false }, ITEM = null, ready = false;
+const ed = $("#ed"), titleEl = $("#title");
+document.execCommand("defaultParagraphSeparator", false, "p");
+document.execCommand("styleWithCSS", false, true);
+const EMOJI = "📝 📚 💡 🚀 🎯 ✅ 🔬 🧠 📊 💼 🎒 ✈️ 🏠 ❤️ 🌱 🔥 ⭐ 🎨 🎵 📷 🧾 💰 🗓️ 📌 🧪 🌍 ⚡ 🛠️ 🧭 🏆 🍀 ☕ 🎬 📖 🗂️ 🔒 🌙 ☀️ 🐱 🍕 💬 🧩 🎉 📈 🪐 🌊 🦋 🏔️".split(" ");
+const COVERS = ["linear-gradient(120deg,#ff9a8b,#ff6a88 45%,#ff99ac)", "linear-gradient(120deg,#3d6bff,#6a4dff 50%,#c04dff)", "linear-gradient(120deg,#1fb6ff,#2fe0b5)", "linear-gradient(120deg,#f6d365,#fda085)",
+  "linear-gradient(120deg,#0f2027,#203a43,#2c5364)", "linear-gradient(120deg,#d4fc79,#96e6a1)", "radial-gradient(circle at 20% 30%,#ff7a59 0,transparent 40%),radial-gradient(circle at 80% 60%,#7a5cff 0,transparent 45%),#151320", "linear-gradient(120deg,#e0c3fc,#8ec5fc)",
+  "linear-gradient(120deg,#232526,#414345)", "linear-gradient(120deg,#ff512f,#dd2476)", "linear-gradient(120deg,#134e5e,#71b280)", "repeating-linear-gradient(45deg,#f4efe6 0 14px,#ece5d8 14px 28px)"];
+
+// ---------- load & save ----------
+async function load() {
+  const r = await api.read(ID);
+  if (r.error) { document.body.innerHTML = `<div style="display:grid;place-items:center;height:100vh;color:var(--mute)">${esc(r.error)}</div>`; return; }
+  ITEM = r.item; try { DOC = { ...DOC, ...JSON.parse(r.content || "{}") }; } catch {}
+  titleEl.textContent = ITEM.name === "Untitled doc" ? "" : ITEM.name;
+  ed.innerHTML = CK.clean(DOC.html || "<p></p>", { allowEditable: true }) || "<p></p>";
+  fixEditables();
+  $("#shell").hidden = false; $("#foot").hidden = false;
+  paintHead(); count(); setSaved("saved"); ready = true; if (ITEM.collab) startLive(); $("#crumbT").textContent = docTitle(); document.title = docTitle() + " · Blue Jay Docs";
+  (titleEl.textContent ? ed : titleEl).focus();
+  if (!titleEl.textContent) placeCaret(titleEl, false);
+  paintStart(); requestAnimationFrame(count);
+  if (new URLSearchParams(location.search).get("flow") === "report" && aiOn()) flow();
+}
+function fixEditables() { ed.querySelectorAll(".todo .cb,.callout .ci,hr,.toc,sup.fn").forEach((x) => x.setAttribute("contenteditable", "false")); }
+const docTitle = () => titleEl.textContent.trim() || "Untitled doc";
+const save = CK.debounce(async () => {
+  if (!ready) return;
+  const html = ed.innerHTML.replace(/ class="ph"| data-ph="[^"]*"/g, "");
+  setSaved("saving");
+  const r = await api.write(ID, { ...DOC, html }, { name: docTitle(), emoji: DOC.icon || undefined });
+  setSaved(r.error ? "error" : "saved", r.error);
+}, 650);
+function setSaved(s, err) {
+  const el = $("#saved");
+  el.innerHTML = s === "saving" ? '<span class="spin" style="width:11px;height:11px"></span>Saving…' : s === "error" ? `<span style="color:var(--bad)">${esc(err || "Couldn't save")}</span>` : `${icon(I.lock)}Saved`;
+}
+let lastSnap = "";
+setInterval(() => { if (!ready) return; const t = docTitle() + "\n\n" + ed.innerText; if (t !== lastSnap) { lastSnap = t; api.snapshot(ID, t); } }, 15000);
+function changed() { refreshNotes(); save(); count(); paintStart(); if (room) pushLive(); $("#crumbT").textContent = docTitle(); document.title = docTitle() + " · Blue Jay Docs"; }
+function count() { const w = ((ed.innerText || ed.textContent).match(/\S+/g) || []).length; /* innerText is empty until the page is laid out */ $("#foot").textContent = `${w} word${w === 1 ? "" : "s"} · ${Math.max(1, Math.round(w / 230))} min read`; }
+
+// ---------- head: icon + cover ----------
+function paintHead() {
+  $("#coverWrap").innerHTML = DOC.cover ? `<div class="cover" style="background:${esc(DOC.cover)}"><div class="cb2"><button data-cv>Change cover</button><button data-rmcv>Remove</button></div></div>` : "";
+  $("#page").classList.toggle("hascover", !!DOC.cover);
+  $("#page").classList.toggle("wide", !!DOC.wide && !DOC.paper);
+  $("#page").classList.toggle("paper", !!DOC.paper); $("#page").classList.toggle("a4", DOC.paper === "a4");
+  paintHF();
+  document.body.classList.toggle("serif", DOC.font === "serif"); document.body.classList.toggle("mono", DOC.font === "mono");
+  $("#iconWrap").innerHTML = DOC.icon ? `<div class="icon" role="button" tabindex="0" aria-label="Change icon" data-ic>${esc(DOC.icon)}</div>` : "";
+  $("#addrow").innerHTML = `${DOC.icon ? "" : `<button data-ic>${icon('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01"/>')}Add icon</button>`}${DOC.cover ? "" : `<button data-cv>${icon(I.image)}Add cover</button>`}`;
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-ic]")) return pickIcon(e.target.closest("[data-ic]"));
+  if (e.target.closest("[data-cv]")) return pickCover(e.target.closest("[data-cv]"));
+  if (e.target.closest("[data-rmcv]")) { DOC.cover = ""; paintHead(); save(); }
+});
+function pickIcon(anchor) {
+  const m = CK.menu(anchor, []); m.style.width = "340px";
+  m.innerHTML = `<div class="emo">${EMOJI.map((x) => `<button data-e="${x}">${x}</button>`).join("")}</div><hr><button data-e="">Remove icon</button>`;
+  m.onclick = (e) => { const b = e.target.closest("[data-e]"); if (!b) return; DOC.icon = b.dataset.e; CK.closeMenu(); paintHead(); save(); };
+}
+function pickCover(anchor) {
+  const m = CK.menu(anchor, []); m.style.width = "360px"; m.style.padding = "12px";
+  m.innerHTML = `<div class="lab" style="padding:0 0 8px">Covers</div><div class="covers">${COVERS.map((c, i) => `<button data-c="${i}" style="background:${c}" aria-label="Cover ${i + 1}"></button>`).join("")}</div>`;
+  m.onclick = (e) => { const b = e.target.closest("[data-c]"); if (!b) return; DOC.cover = COVERS[+b.dataset.c]; CK.closeMenu(); paintHead(); save(); };
+}
+
+// ---------- caret helpers ----------
+const sel = () => getSelection();
+function blockOf(node) { while (node && node !== ed) { if (node.parentNode === ed) return node; node = node.parentNode; } return null; }
+function curBlock() { const s = sel(); return s.rangeCount ? blockOf(s.anchorNode) : null; }
+function placeCaret(el, atStart) { const r = document.createRange(); r.selectNodeContents(el); r.collapse(!!atStart); const s = sel(); s.removeAllRanges(); s.addRange(r); }
+function textBeforeCaret(block) { const s = sel(); if (!s.rangeCount) return ""; const r = s.getRangeAt(0).cloneRange(); r.setStart(block, 0); return r.toString(); }
+function editTarget(b) { return b.querySelector(":scope > .tx") || (b.tagName === "UL" || b.tagName === "OL" ? b.querySelector("li") : b.tagName === "DETAILS" ? b.querySelector("summary") : b); }
+function make(html) { const t = document.createElement("div"); t.innerHTML = html; return t.firstElementChild; }
+function replaceBlock(b, html) { const n = make(html); b.replaceWith(n); fixEditables(); const t = editTarget(n); t && placeCaret(t, false); changed(); return n; }
+function insertAfter(b, html, focus = true) { const n = make(html); (b && b.parentNode === ed ? b : ed.lastElementChild || ed).after(n); if (!ed.contains(n)) ed.appendChild(n); fixEditables(); if (focus) { const t = editTarget(n); t && placeCaret(t, true); } changed(); return n; }
+const inner = (b) => { const t = b.querySelector(":scope > .tx"); return (t || b).innerHTML.replace(/^\s*<br>\s*$/, ""); };
+
+// ---------- blocks ----------
+const BLOCKS = [
+  { k: "text", t: "Text", s: "Just start writing", x: "Aa", to: (h) => `<p>${h || "<br>"}</p>` },
+  { k: "h1", t: "Heading 1", s: "Big section title", x: "H1", to: (h) => `<h1>${h || "<br>"}</h1>` },
+  { k: "h2", t: "Heading 2", s: "Medium title", x: "H2", to: (h) => `<h2>${h || "<br>"}</h2>` },
+  { k: "h3", t: "Heading 3", s: "Small title", x: "H3", to: (h) => `<h3>${h || "<br>"}</h3>` },
+  { k: "todo", t: "To-do list", s: "Track tasks", x: "☐", to: (h) => `<div class="todo"><span class="cb" contenteditable="false"></span><div class="tx">${h || "<br>"}</div></div>` },
+  { k: "bullet", t: "Bulleted list", s: "A simple list", x: "•", to: (h) => `<ul><li>${h || "<br>"}</li></ul>` },
+  { k: "number", t: "Numbered list", s: "Steps in order", x: "1.", to: (h) => `<ol><li>${h || "<br>"}</li></ol>` },
+  { k: "toggle", t: "Toggle", s: "Hide details inside", x: "▸", to: (h) => `<details open><summary>${h || "Toggle"}</summary><p><br></p></details>` },
+  { k: "quote", t: "Quote", s: "Pull out a quote", x: "❝", to: (h) => `<blockquote>${h || "<br>"}</blockquote>` },
+  { k: "callout", t: "Callout", s: "Make it stand out", x: "💡", to: (h) => `<div class="callout"><span class="ci" contenteditable="false">💡</span><div class="tx">${h || "<br>"}</div></div>` },
+  { k: "code", t: "Code", s: "Code or plain text", x: "</>", to: (h) => `<pre><code>${h || "<br>"}</code></pre>` },
+  { k: "divider", t: "Divider", s: "Split sections", x: "—", insert: true, to: () => `<hr contenteditable="false">` },
+  { k: "pagebreak", t: "Page break", s: "Start a new page in print, PDF and Word", x: "⤓", insert: true, to: () => `<div class="pagebreak" contenteditable="false"></div>` },
+  { k: "table", t: "Table", s: "Rows and columns", x: "▦", insert: true, to: () => `<table><thead><tr><th>Column</th><th>Column</th><th>Column</th></tr></thead><tbody><tr><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table>` },
+  { k: "toc", t: "Table of contents", s: "Lists your headings, stays up to date", x: "≡", run: (b) => insertTOC(b) },
+  { k: "footnote", t: "Footnote", s: "A numbered note at the bottom", x: "¹", run: () => addFootnote() },
+  { k: "image", t: "Image", s: "Upload a picture", x: I.image, run: () => $("#imgIn").click() },
+  { g: "AI", k: "ai", t: "Write with AI", s: "Describe it and get a draft", x: I.sparkle, run: (b) => aiAsk(b) },
+  { g: "AI", k: "research", t: "Research", s: "Find real sources on the web", x: I.search, run: (b) => openSide("research", b && b.textContent.trim()) },
+  { g: "AI", k: "summary", t: "Summarize this page", s: "Key points at the top", x: I.book, run: () => aiRun("summarize", ed.innerText, { insertTop: true }) },
+  { g: "AI", k: "continue", t: "Continue writing", s: "Picks up where you stopped", x: I.redo, run: (b) => aiRun("continue", ed.innerText.slice(-3000), { after: b }) },
+];
+// slash menu
+let slashEl = null, slashIdx = 0, slashList = [];
+function showSlash(b) {
+  const q = (b.textContent.match(/\/([\w ]*)$/) || [])[1] ?? null; if (q === null) return hideSlash();
+  slashList = BLOCKS.filter((x) => (aiOn() || x.g !== "AI") && (x.t + " " + x.k + " " + x.s).toLowerCase().includes(q.toLowerCase().trim()));
+  if (!slashList.length) return hideSlash();
+  slashIdx = Math.min(slashIdx, slashList.length - 1);
+  if (!slashEl) { slashEl = document.createElement("div"); slashEl.className = "slash"; slashEl.setAttribute("role", "listbox"); document.body.appendChild(slashEl); slashEl.onmousedown = (e) => { e.preventDefault(); const bt = e.target.closest("[data-i]"); if (bt) pickSlash(+bt.dataset.i); }; }
+  let g = "", html = "";
+  slashList.forEach((x, i) => { const gg = x.g || "Blocks"; if (gg !== g) { g = gg; html += `<div class="lab">${g}</div>`; } html += `<button data-i="${i}" class="${i === slashIdx ? "on" : ""}" role="option"><span class="sx">${x.x.startsWith("<") ? icon(x.x) : esc(x.x)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span></button>`; });
+  slashEl.innerHTML = html;
+  const r = sel().getRangeAt(0).getBoundingClientRect(); const top = r.bottom + 8 + 360 > innerHeight ? r.top - 368 : r.bottom + 8;
+  slashEl.style.left = Math.min(r.left, innerWidth - 310) + "px"; slashEl.style.top = Math.max(8, top) + "px";
+  slashEl.querySelector(".on") && slashEl.querySelector(".on").scrollIntoView({ block: "nearest" });
+}
+function hideSlash() { if (slashEl) { slashEl.remove(); slashEl = null; } slashIdx = 0; }
+function pickSlash(i) {
+  const x = slashList[i]; const b = curBlock(); hideSlash(); if (!x) return;
+  if (b) { const t = editTarget(b) || b; t.innerHTML = t.innerHTML.replace(/\/[\w ]*$/, "") || "<br>"; if (!t.textContent) t.innerHTML = "<br>"; }
+  if (x.run) return x.run(b);
+  const h = b ? inner(b) : "";
+  if (x.insert) { const n = insertAfter(b, x.to(), false); if (b && !b.textContent.trim() && b.tagName === "P") b.remove(); const p = make("<p><br></p>"); n.after(p); if (n.tagName === "TABLE") placeCaret(n.querySelector("th"), false); else placeCaret(p, true); changed(); return; }
+  b ? replaceBlock(b, x.to(h)) : insertAfter(null, x.to(""));
+}
+// markdown shortcuts as you type
+const MD = [[/^#\s$/, "h1"], [/^##\s$/, "h2"], [/^###\s$/, "h3"], [/^[-*]\s$/, "bullet"], [/^1[.)]\s$/, "number"], [/^\[\s?\]\s$/, "todo"], [/^>\s$/, "quote"], [/^```$/, "code"], [/^!\s$/, "callout"], [/^>>\s$/, "toggle"]];
+ed.addEventListener("input", (e) => {
+  if (room) ensureIds();
+  const b = curBlock(); if (!b) return changed();
+  if (e.inputType === "insertText" && b.tagName === "P") {
+    const t = textBeforeCaret(b);
+    for (const [re, k] of MD) if (re.test(t)) { const rest = b.textContent.slice(t.length); replaceBlock(b, BLOCKS.find((x) => x.k === k).to(esc(rest))); return; }
+    if (t === "---") { replaceBlock(b, "<hr contenteditable=\"false\">"); insertAfter(ed.querySelector("hr:last-of-type") || b, "<p><br></p>"); return; }
+  }
+  if (e.inputType === "insertText" && e.data === "[" && /\[\[$/.test(textBeforeCaret(b))) { linkPage(); return changed(); }
+  if (/\/[\w ]*$/.test(b.textContent) && b.textContent.length < 40) { slashIdx = 0; showSlash(b); } else hideSlash();
+  markEmpty(); changed();
+});
+function markEmpty() { ed.querySelectorAll(".ph").forEach((x) => { x.classList.remove("ph"); x.removeAttribute("data-ph"); if (!x.className) x.removeAttribute("class"); }); const b = curBlock(); if (b && b.tagName === "P" && !b.textContent && !b.querySelector("img")) { b.classList.add("ph"); b.dataset.ph = "Type / for blocks, or press Space for AI"; } else if (b && /^H[123]$/.test(b.tagName) && !b.textContent) { b.classList.add("ph"); b.dataset.ph = "Heading"; } }
+document.addEventListener("selectionchange", () => { if (document.activeElement === ed) { markEmpty(); toolbar(); } else hideToolbar(); });
+
+ed.addEventListener("keydown", (e) => {
+  if (slashEl) {
+    if (e.key === "ArrowDown") { e.preventDefault(); slashIdx = (slashIdx + 1) % slashList.length; showSlash(curBlock()); return; }
+    if (e.key === "ArrowUp") { e.preventDefault(); slashIdx = (slashIdx - 1 + slashList.length) % slashList.length; showSlash(curBlock()); return; }
+    if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pickSlash(slashIdx); return; }
+    if (e.key === "Escape") { hideSlash(); return; }
+  }
+  const b = curBlock(); if (!b) return;
+  if (e.key === " " && b.tagName === "P" && !b.textContent && !e.shiftKey) { e.preventDefault(); return aiAsk(b); }
+  if (e.key === "Enter" && !e.shiftKey) {
+    if (b.tagName === "PRE") { e.preventDefault(); document.execCommand("insertText", false, "\n"); return; }
+    if (b.classList.contains("todo")) { e.preventDefault(); if (!b.textContent.trim()) return replaceBlock(b, "<p><br></p>"); splitInto(b, (h) => BLOCKS.find((x) => x.k === "todo").to(h)); return; }
+    if (b.classList.contains("callout") || b.tagName === "BLOCKQUOTE" || /^H[123]$/.test(b.tagName)) { e.preventDefault(); if (!b.textContent.trim() && b.tagName !== "P") return replaceBlock(b, "<p><br></p>"); splitInto(b, (h) => `<p>${h || "<br>"}</p>`); return; }
+  }
+  if (e.key === "Backspace") {
+    const t = editTarget(b); const s = sel();
+    const atStart = s.isCollapsed && textBeforeCaret(t === b ? b : t) === "";
+    if (atStart && (b.classList.contains("todo") || b.classList.contains("callout") || b.tagName === "BLOCKQUOTE" || /^H[123]$/.test(b.tagName))) { e.preventDefault(); replaceBlock(b, `<p>${inner(b) || "<br>"}</p>`); placeCaret(curBlock() || ed, true); return; }
+  }
+  if (e.key === "Tab") {
+    const cell = sel().anchorNode && (sel().anchorNode.nodeType === 1 ? sel().anchorNode : sel().anchorNode.parentElement).closest("td,th");
+    if (cell) { e.preventDefault(); const cells = [...cell.closest("table").querySelectorAll("td,th")]; let i = cells.indexOf(cell) + (e.shiftKey ? -1 : 1);
+      if (i >= cells.length) { const tr = cell.closest("tr").cloneNode(true); tr.querySelectorAll("td,th").forEach((c) => { const d = document.createElement("td"); d.innerHTML = "<br>"; c.replaceWith(d); }); cell.closest("table").querySelector("tbody").appendChild(tr); changed(); i = cells.length; }
+      const all = [...cell.closest("table").querySelectorAll("td,th")]; placeCaret(all[Math.max(0, i)], false); return; }
+    if (b.tagName === "UL" || b.tagName === "OL") { e.preventDefault(); document.execCommand(e.shiftKey ? "outdent" : "indent"); return; }
+  }
+});
+function splitInto(b, makeHtml) {
+  const t = editTarget(b) || b; const s = sel(); const r = s.getRangeAt(0); const tail = document.createRange(); tail.setStart(r.endContainer, r.endOffset); tail.setEnd(t, t.childNodes.length);
+  const frag = tail.extractContents(); const tmp = document.createElement("div"); tmp.appendChild(frag);
+  if (!t.textContent) t.innerHTML = "<br>";
+  const n = insertAfter(b, makeHtml(tmp.innerHTML.replace(/^<br>$/, "")), false); placeCaret(editTarget(n) || n, true); changed();
+}
+ed.addEventListener("click", (e) => {
+  const cb = e.target.closest(".todo .cb"); if (cb) { const t = cb.parentNode; t.dataset.done = t.dataset.done === "1" ? "0" : "1"; changed(); return; }
+  const ci = e.target.closest(".callout .ci"); if (ci) { const m = CK.menu(ci, []); m.style.width = "340px"; m.innerHTML = `<div class="emo">${EMOJI.map((x) => `<button data-e="${x}">${x}</button>`).join("")}</div>`; m.onclick = (ev) => { const bb = ev.target.closest("[data-e]"); if (bb) { ci.textContent = bb.dataset.e; CK.closeMenu(); changed(); } }; return; }
+  const a = e.target.closest("a[href]"); if (a && (e.ctrlKey || e.metaKey || a.closest("sup.cite") || a.classList.contains("pg"))) { e.preventDefault(); api.open(a.href); }
+});
+titleEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const f = ed.firstElementChild || insertAfter(null, "<p><br></p>"); placeCaret(editTarget(f) || f, true); } });
+titleEl.addEventListener("input", changed);
+titleEl.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\n/g, " ")); });
+
+// paste: keep only safe formatting; pictures get encrypted inside the doc
+ed.addEventListener("paste", async (e) => {
+  const files = [...(e.clipboardData.files || [])].filter((f) => f.type.startsWith("image/"));
+  if (files.length) { e.preventDefault(); for (const f of files) await insertImageFile(f); return; }
+  const html = e.clipboardData.getData("text/html");
+  if (html) { e.preventDefault(); document.execCommand("insertHTML", false, CK.clean(html).replace(/<(h1)>/g, "<h2>").replace(/<\/h1>/g, "</h2>")); fixEditables(); changed(); }
+});
+ed.addEventListener("drop", async (e) => { const f = [...(e.dataTransfer.files || [])].filter((x) => x.type.startsWith("image/")); if (f.length) { e.preventDefault(); for (const x of f) await insertImageFile(x); } });
+$("#imgIn").onchange = async (e) => { for (const f of e.target.files) await insertImageFile(f); e.target.value = ""; };
+async function insertImageFile(f) {
+  const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+  const s = await api.shrink(data); if (s.error) return toast(s.error);
+  insertAfter(curBlock(), `<p><img alt="" src="${s.data}"></p>`, false); changed();
+}
+
+// ---------- floating toolbar ----------
+let tb = null;
+function hideToolbar() { if (tb) { tb.remove(); tb = null; } }
+function toolbar() {
+  const s = sel(); if (!s.rangeCount || s.isCollapsed || !ed.contains(s.anchorNode) || slashEl || aiEl) return hideToolbar();
+  const r = s.getRangeAt(0).getBoundingClientRect(); if (!r.width) return hideToolbar();
+  if (!tb) {
+    tb = document.createElement("div"); tb.className = "ftb";
+    tb.innerHTML = `<button data-a="comment" title="Comment (Ctrl Alt M)" style="display:flex;gap:5px;padding:0 9px">💬<span style="font-size:12.5px">Comment</span></button><i></i><button class="ai ai-only" data-a="ai">${icon(I.sparkle)}Ask AI</button><i></i><button data-c="bold" title="Bold (Ctrl B)"><b>B</b></button><button data-c="italic" title="Italic (Ctrl I)"><i style="width:auto;height:auto;background:none;margin:0;font-style:italic">I</i></button><button data-c="underline" title="Underline"><u>U</u></button><button data-c="strikeThrough" title="Strikethrough"><s>S</s></button><button data-a="code" title="Code" style="font-family:var(--f-m);font-size:12px">&lt;/&gt;</button><button data-a="link" title="Link (Ctrl K)">${icon(I.link)}</button><i></i><button data-a="hl" title="Highlight"><span class="sw" style="background:#ffd34d"></span></button><button data-a="color" title="Text color"><span style="font-weight:700;color:var(--c)">A</span></button><i></i><button data-a="turn" title="Turn into">Aa ▾</button><button data-a="cite" title="Find sources for this">${icon(I.book)}</button>`;
+    tb.onmousedown = (e) => e.preventDefault();
+    tb.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.c) { document.execCommand(b.dataset.c); changed(); } else tbAction(b.dataset.a, b); };
+    document.body.appendChild(tb);
+  }
+  tb.style.left = Math.max(8, Math.min(r.left + r.width / 2 - tb.offsetWidth / 2, innerWidth - tb.offsetWidth - 8)) + "px";
+  const above = r.top - 46, minTop = (document.querySelector(".body") || ed).getBoundingClientRect().top + 6;
+  tb.style.top = (above >= minTop ? above : r.bottom + 8) + "px";
+}
+function tbAction(a, b) {
+  const s = sel(); const text = s.toString();
+  if (a === "ai") return aiMenu(b, text);
+  if (a === "code") { document.execCommand("insertHTML", false, `<code>${esc(text)}</code>`); changed(); }
+  if (a === "link") { const range = s.getRangeAt(0).cloneRange(); CK.prompt("Add a link", "https://", { ok: "Add link" }).then((u) => { if (!u || !/^https?:\/\//.test(u)) return; const s2 = sel(); s2.removeAllRanges(); s2.addRange(range); document.execCommand("createLink", false, u); changed(); }); }
+  if (a === "hl") CK.menu(b, [["Yellow", "#ffd34d"], ["Green", "#7ee08a"], ["Blue", "#7cc4ff"], ["Pink", "#ff9ccf"], ["Purple", "#c3a6ff"], ["None", "transparent"]].map(([t, c]) => ({ t, run: () => { document.execCommand("hiliteColor", false, c === "transparent" ? c : c + "77"); changed(); } })));
+  if (a === "color") CK.menu(b, [["Default", "inherit"], ["Gray", "#8a857a"], ["Orange", "#e08a3c"], ["Red", "#e0524a"], ["Green", "#2fb27a"], ["Blue", "#4f7cff"], ["Purple", "var(--c)"], ["Pink", "#ff4fa1"]].map(([t, c]) => ({ t, run: () => { document.execCommand("foreColor", false, c === "inherit" ? getComputedStyle(ed).color : c); changed(); } })));
+  if (a === "turn") { const bl = curBlock(); CK.menu(b, BLOCKS.filter((x) => x.to && !x.insert).map((x) => ({ t: x.t, run: () => bl && replaceBlock(bl, x.to(inner(bl))) }))); }
+  if (a === "cite") openSide("research", text.slice(0, 300));
+  if (a === "comment") addComment();
+}
+
+// ---------- AI ----------
+let aiEl = null;
+function closeAI() { if (aiEl) { aiEl.remove(); aiEl = null; } }
+const ACTIONS = [["improve", "Improve writing"], ["fix", "Fix spelling and grammar"], ["shorten", "Make shorter"], ["longer", "Make longer"], ["simplify", "Simplify"], ["formal", "More formal"], ["casual", "More casual"], ["summarize", "Summarize"], ["explain", "Explain this"]];
+function aiMenu(anchor, text) {
+  const range = sel().getRangeAt(0).cloneRange();
+  CK.menu(anchor, [{ label: "Edit with AI" }, ...ACTIONS.map(([k, t]) => ({ t, icon: I.sparkle, run: () => aiRun(k, text, { range }) })), "-", { t: "Ask AI anything about this…", icon: I.chat || I.sparkle, run: () => aiAsk(null, { range, text }) }]);
+}
+function aiFrame(anchorRect) {
+  closeAI(); hideToolbar();
+  aiEl = document.createElement("div"); aiEl.className = "aibox"; document.body.appendChild(aiEl);
+  const top = anchorRect.bottom + 8 + 260 > innerHeight ? Math.max(70, anchorRect.top - 280) : anchorRect.bottom + 8;
+  aiEl.style.left = Math.max(12, Math.min(anchorRect.left, innerWidth - aiEl.offsetWidth - 12)) + "px"; aiEl.style.top = top + "px";
+  aiEl.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAI(); ed.focus(); } });
+  return aiEl;
+}
+function rectFor(b) { if (b) return b.getBoundingClientRect(); const s = sel(); return s.rangeCount ? s.getRangeAt(0).getBoundingClientRect() : { left: 200, bottom: 200, top: 200 }; }
+function aiAsk(block, ctx = {}) {
+  const box = aiFrame(rectFor(block));
+  box.innerHTML = `<div class="in">${icon(I.sparkle)}<input placeholder="${ctx.text ? "What should I do with this text?" : "What should I write? Like an intro about bees"}" aria-label="Ask AI"><button class="btn sm pri">Go</button></div><div class="note">Only what you type${ctx.text ? " and the selected text" : ""} is sent to Jay. Your doc stays encrypted.</div>`;
+  const inp = box.querySelector("input"); inp.focus();
+  const go = () => { const q = inp.value.trim(); if (!q) return; aiRun(ctx.text ? "custom" : "write", ctx.text || "", { ask: q, range: ctx.range, after: block, replaceEmpty: block }); };
+  inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
+  box.querySelector(".btn").onclick = go;
+}
+async function aiRun(kind, text, opts = {}) {
+  const anchor = opts.range ? opts.range.getBoundingClientRect() : rectFor(opts.after || curBlock());
+  const box = aiFrame(anchor);
+  box.innerHTML = `<div class="think"><span class="spin"></span>${{ fix: "Fixing", improve: "Improving", summarize: "Summarizing", continue: "Writing", write: "Writing", explain: "Reading" }[kind] || "Working"}…</div>`;
+  const near = ed.innerText.slice(0, 3000);
+  const r = await api.ai({ kind, text, ask: opts.ask, context: kind === "write" ? docTitle() + "\n" + near : "" });
+  if (!aiEl || aiEl !== box) return;
+  if (r.error) { box.innerHTML = `<div class="think" style="color:var(--bad)">${esc(r.error)}</div><div class="acts">${r.limit ? '<button class="btn sm pri" data-up>See Pro</button>' : ""}<button class="btn sm" data-x>Close</button></div>`; box.querySelector("[data-x]").onclick = closeAI; const up = box.querySelector("[data-up]"); up && (up.onclick = () => window.cipherPage.openUpgrade()); return; }
+  const html = mdToHtml(r.text);
+  const canReplace = !!opts.range && !["explain"].includes(kind);
+  box.innerHTML = `<div class="out">${html}</div><div class="acts">${canReplace ? '<button class="btn sm pri" data-rep>Replace</button>' : ""}<button class="btn sm ${canReplace ? "" : "pri"}" data-ins>${opts.insertTop ? "Add to top" : "Insert below"}</button><button class="btn sm" data-cp>${icon(I.copy)}Copy</button><button class="btn sm ghost" data-again>${icon(I.sync)}Try again</button><span style="flex:1"></span><button class="btn sm ghost" data-x>Discard</button></div>`;
+  box.querySelector("[data-x]").onclick = () => { closeAI(); ed.focus(); };
+  box.querySelector("[data-cp]").onclick = () => { api.copy(r.text); toast("Copied."); };
+  box.querySelector("[data-again]").onclick = () => aiRun(kind, text, opts);
+  const rep = box.querySelector("[data-rep]");
+  rep && (rep.onclick = () => { ed.focus(); const s = sel(); s.removeAllRanges(); s.addRange(opts.range); const oneLine = !/\n/.test(r.text.trim()) && !/^[-#]/.test(r.text.trim()); document.execCommand("insertHTML", false, oneLine ? esc(r.text.trim()) : html); fixEditables(); closeAI(); changed(); });
+  box.querySelector("[data-ins]").onclick = () => {
+    const nodes = make(`<div>${html}</div>`); const list = [...nodes.children];
+    if (opts.insertTop) { const head = make(`<div class="callout"><span class="ci" contenteditable="false">📌</span><div class="tx"><b>Summary</b>${html}</div></div>`); ed.prepend(head); head.classList.add("flash"); }
+    else { let at = opts.replaceEmpty && !opts.replaceEmpty.textContent.trim() ? opts.replaceEmpty : null; let ref = opts.range ? blockOf(opts.range.endContainer) : opts.after || curBlock() || ed.lastElementChild;
+      for (const n of list) { n.classList.add("flash"); if (at) { at.replaceWith(n); at = null; } else if (ref && ref.parentNode === ed) ref.after(n); else ed.appendChild(n); ref = n; }
+      ref && placeCaret(editTarget(ref) || ref, false); }
+    fixEditables(); closeAI(); changed();
+  };
+}
+function mdToHtml(t) {
+  const lines = String(t || "").replace(/\r/g, "").split("\n"); let out = "", list = null;
+  const inl = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<i>$2</i>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  for (const raw of lines) {
+    const l = raw.trimEnd();
+    const li = l.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)/);
+    if (li) { const tag = li[1] ? "ol" : "ul"; if (list !== tag) { if (list) out += `</${list}>`; out += `<${tag}>`; list = tag; } out += `<li>${inl(li[2])}</li>`; continue; }
+    if (list) { out += `</${list}>`; list = null; }
+    if (!l.trim()) continue;
+    const h = l.match(/^(#{1,3})\s+(.*)/); if (h) { out += `<h${Math.min(3, h[1].length + 1)}>${inl(h[2])}</h${Math.min(3, h[1].length + 1)}>`; continue; }
+    out += `<p>${inl(l)}</p>`;
+  }
+  if (list) out += `</${list}>`;
+  return out || "<p></p>";
+}
+
+// ---------- side panel: research, outline, replay ----------
+let sideMode = "research", research = [];
+function openSide(mode, q) {
+  sideMode = mode; $("#side").classList.add("on"); $$(".side .tabs button").forEach((b) => b.classList.toggle("on", b.dataset.p === mode));
+  $("#sideT").textContent = { comments: "Comments", research: "Research", grammar: "Check grammar", outline: "Outline", replay: "Writing replay" }[mode]; paintSide();
+  if (mode === "research" && q) { $("#rqI").value = q; runResearch(q); }
+}
+$$(".side .tabs button").forEach((b) => (b.onclick = () => openSide(b.dataset.p)));
+function paintSide() {
+  const p = $("#pane");
+  if (sideMode === "comments") return paintComments(p);
+  if (sideMode === "grammar") return paintGrammar(p);
+  if (sideMode === "research") {
+    p.innerHTML = `<div class="rq"><input class="field" id="rqI" placeholder="What do you want to find out?" aria-label="Research question"><button class="btn pri" id="rqGo">${icon(I.search)}</button></div>
+      <p class="muted" style="font-size:12px;margin:-4px 0 12px">Searches the web and reads real pages. Insert answers with their sources cited. Only your question is sent.</p><div id="rlist"></div>`;
+    $("#rqGo").onclick = () => runResearch($("#rqI").value); $("#rqI").onkeydown = (e) => { if (e.key === "Enter") runResearch($("#rqI").value); };
+    paintResearch();
+  } else if (sideMode === "outline") {
+    const hs = [...ed.querySelectorAll("h1,h2,h3")];
+    p.innerHTML = hs.length ? `<div class="ol">${hs.map((h, i) => `<a class="${h.tagName.toLowerCase()}" data-h="${i}">${esc(h.textContent || "Untitled")}</a>`).join("")}</div>` : `<p class="muted" style="font-size:13px">Add headings (type # and a space) and they'll show up here.</p>`;
+    p.querySelectorAll("[data-h]").forEach((a) => (a.onclick = () => { const h = hs[+a.dataset.h]; h.scrollIntoView({ behavior: "smooth", block: "start" }); h.classList.add("flash"); setTimeout(() => h.classList.remove("flash"), 1300); }));
+  } else replayPane(p);
+}
+async function runResearch(q) {
+  q = String(q || "").trim(); if (!q) return;
+  const card = { q, loading: true }; research.unshift(card); paintResearch();
+  const r = await api.research(q); Object.assign(card, r, { loading: false }); paintResearch();
+}
+function citeHtml(text, sources) { return mdToHtml(text).replace(/\[(\d+)\]/g, (m, n) => { const s = sources[+n - 1]; return s ? `<sup class="cite"><a href="${esc(s.url)}" title="${esc(s.title || s.url)}">[${n}]</a></sup>` : ""; }); }
+function paintResearch() {
+  const L = $("#rlist"); if (!L) return;
+  L.innerHTML = research.map((c, i) => c.loading ? `<div class="rcard"><h4>${esc(c.q)}</h4><p class="muted"><span class="spin"></span> Searching the web and reading pages…</p></div>` :
+    c.error ? `<div class="rcard"><h4>${esc(c.q)}</h4><p style="color:var(--bad)">${esc(c.error)}</p></div>` :
+    `<div class="rcard"><h4>${esc(c.q)}</h4>${citeHtml(c.answer, c.sources || [])}<div class="srcl">${(c.sources || []).map((s, j) => `<a data-u="${esc(s.url)}"><em>${j + 1}</em>${esc(s.title || s.url)}</a>`).join("")}</div>
+      <div class="ra"><button class="btn sm pri" data-in="${i}">Insert with sources</button><button class="btn sm" data-in2="${i}">Insert as note</button></div>
+      ${(c.related || []).length ? `<div class="rel">${c.related.map((x) => `<button data-q="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}</div>`).join("") || `<div class="muted" style="font-size:13px;line-height:1.6">Try: <br>• “How do bees make honey?”<br>• “Causes of the French Revolution”<br>• Select text in your doc and press the book button to find sources for it.</div>`;
+  L.querySelectorAll("[data-u]").forEach((a) => (a.onclick = () => api.open(a.dataset.u)));
+  L.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { $("#rqI").value = b.dataset.q; runResearch(b.dataset.q); }));
+  L.querySelectorAll("[data-in],[data-in2]").forEach((b) => (b.onclick = () => {
+    const c = research[+(b.dataset.in ?? b.dataset.in2)]; const note = b.dataset.in2 != null;
+    const src = `<div class="srcs"><b>Sources</b><ol>${(c.sources || []).map((s) => `<li><a href="${esc(s.url)}">${esc(s.title || s.url)}</a></li>`).join("")}</ol></div>`;
+    const html = note ? `<div class="callout"><span class="ci" contenteditable="false">🔬</span><div class="tx"><b>${esc(c.q)}</b>${citeHtml(c.answer, c.sources || [])}${src}</div></div>` : `<h2>${esc(c.q)}</h2>${citeHtml(c.answer, c.sources || [])}${src}`;
+    const wrap = make(`<div>${html}</div>`); let ref = curBlock() || ed.lastElementChild;
+    for (const n of [...wrap.children]) { n.classList.add("flash"); ref && ref.parentNode === ed ? ref.after(n) : ed.appendChild(n); ref = n; }
+    fixEditables(); changed(); ref.scrollIntoView({ behavior: "smooth", block: "center" }); toast("Added with sources.");
+  }));
+}
+async function replayPane(p) {
+  p.innerHTML = `<p class="muted" style="font-size:12.5px;margin-bottom:10px">Every few seconds Blue Jay keeps a snapshot as you write. Play it back to see how this doc grew, step by step: proof it's your own work.</p><div class="rpc"><button class="ib" id="rpPlay" aria-label="Play">${icon(I.play)}</button><input type="range" id="rpR" min="0" max="0" value="0" aria-label="Replay position"><small id="rpT"></small></div><div class="rp" id="rpV"><span class="muted">Loading…</span></div>`;
+  const H = await api.history(ID); const r = $("#rpR"), v = $("#rpV"), t = $("#rpT");
+  if (!Array.isArray(H) || !H.length) { v.innerHTML = '<span class="muted">No snapshots yet. Keep writing, and check back in a minute.</span>'; return; }
+  r.max = H.length - 1; r.value = H.length - 1;
+  const show = (i) => { v.textContent = H[i].x; t.textContent = `${i + 1}/${H.length} · ${new Date(H[i].at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`; };
+  show(H.length - 1); r.oninput = () => show(+r.value);
+  let tm = null; $("#rpPlay").onclick = () => { if (tm) { clearInterval(tm); tm = null; return; } let i = 0; tm = setInterval(() => { r.value = i; show(i); if (++i >= H.length) { clearInterval(tm); tm = null; } }, Math.max(80, 4000 / H.length)); };
+}
+$("#sideX").onclick = () => $("#side").classList.remove("on");
+
+// ---------- export ----------
+function toMarkdown() {
+  const md = (n) => [...n.childNodes].map(inl).join("");
+  const inl = (n) => { if (n.nodeType === 3) return n.textContent; if (n.nodeType !== 1) return ""; const t = n.tagName, c = md(n);
+    if (t === "B" || t === "STRONG") return `**${c}**`; if (t === "I" || t === "EM") return `*${c}*`; if (t === "CODE") return "`" + c + "`"; if (t === "S") return `~~${c}~~`; if (t === "A") return `[${c}](${n.getAttribute("href")})`; if (t === "BR") return "\n"; return c; };
+  let out = `# ${docTitle()}\n\n`;
+  for (const b of ed.children) {
+    const t = b.tagName;
+    if (/^H[123]$/.test(t)) out += "#".repeat(+t[1] + 1) + " " + md(b) + "\n\n";
+    else if (t === "UL" || t === "OL") out += [...b.children].map((li, i) => (t === "OL" ? i + 1 + ". " : "- ") + md(li)).join("\n") + "\n\n";
+    else if (b.classList.contains("todo")) out += `- [${b.dataset.done === "1" ? "x" : " "}] ${md(b.querySelector(".tx"))}\n`;
+    else if (t === "BLOCKQUOTE") out += "> " + md(b) + "\n\n";
+    else if (t === "PRE") out += "```\n" + b.textContent + "\n```\n\n";
+    else if (t === "HR") out += "---\n\n";
+    else if (b.classList.contains("callout")) out += "> " + b.querySelector(".ci").textContent + " " + md(b.querySelector(".tx")) + "\n\n";
+    else out += md(b) + "\n\n";
+  }
+  return out.replace(/\n{3,}/g, "\n\n");
+}
+function moreMenu(btn) {
+  CK.menu(btn, [
+    { label: "Style" },
+    { t: "Sans", k: DOC.font === "sans" || !DOC.font ? "✓" : "", run: () => { DOC.font = "sans"; paintHead(); save(); } },
+    { t: "Serif", k: DOC.font === "serif" ? "✓" : "", run: () => { DOC.font = "serif"; paintHead(); save(); } },
+    { t: "Mono", k: DOC.font === "mono" ? "✓" : "", run: () => { DOC.font = "mono"; paintHead(); save(); } },
+    { t: "Full width", k: DOC.wide ? "✓" : "", run: () => { DOC.wide = !DOC.wide; paintHead(); save(); } },
+    "-",
+    { t: "Outline", icon: I.list, run: () => openSide("outline") },
+    { t: "Find and replace", k: "Ctrl H", icon: I.search, run: () => openFind(true) },
+    { t: "Table of contents", run: () => insertTOC(curBlock()) },
+    { t: "Footnote", run: () => addFootnote() },
+    { t: "Templates", icon: I.grid, run: () => templateMenu($("#cmdBtn")) },
+    { t: "Writing replay", icon: I.play, run: () => openSide("replay") },
+    "-",
+    { t: "Export as Word (.docx)", icon: I.download, run: () => exportWord(false) },
+    { t: "Open in Google Docs", icon: I.download, run: () => exportWord(true) },
+    { t: "Export as PDF", icon: I.download, run: async () => { const r = await api.pdf({ name: docTitle() }); r.ok && toast("Saved to " + r.path); } },
+    { t: "Export as Markdown", icon: I.download, run: async () => { const r = await api.saveFile({ name: docTitle() + ".md", html: toMarkdown() }); r.ok && toast("Saved to " + r.path); } },
+    { t: "Export as web page", icon: I.download, run: async () => { const r = await api.saveFile({ name: docTitle() + ".html", html: `<!doctype html><meta charset="utf-8"><title>${esc(docTitle())}</title><style>body{max-width:720px;margin:40px auto;font:16px/1.7 Georgia,serif;padding:0 20px}img{max-width:100%}.callout{background:#f4f1ea;padding:12px 16px;border-radius:10px;display:flex;gap:10px}</style><h1>${esc(DOC.icon || "")} ${esc(docTitle())}</h1>${CK.clean(ed.innerHTML)}` }); r.ok && toast("Saved to " + r.path); } },
+    "-",
+    { t: "Open Drive", icon: I.cloud, run: () => api.open("bluejay://cloud") },
+    { t: "Move to Trash", icon: I.trash, danger: true, run: async () => { await api.update(ID, { trashed: true }); toast("Moved to Trash."); setTimeout(() => api.open("bluejay://cloud"), 600); } },
+  ], { right: true });
+}
+
+// ---------- always-visible toolbar ----------
+const FONTS = ["Default", "Arial", "Calibri", "Cambria", "Georgia", "Times New Roman", "Garamond", "Verdana", "Trebuchet MS", "Segoe UI", "Courier New", "Comic Sans MS"];
+const SIZES = ["", 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
+const STYLES = [["p", "Text"], ["h1", "Heading 1"], ["h2", "Heading 2"], ["h3", "Heading 3"], ["blockquote", "Quote"]];
+function buildFmt() {
+  const f = $("#fmt");
+  const B = (a, html, title, cls = "") => `<button data-f="${a}" title="${title}" aria-label="${title}" class="${cls}">${html}</button>`;
+  f.innerHTML = B("undo", icon(I.undo), "Undo (Ctrl Z)") + B("redo", icon(I.redo), "Redo (Ctrl Y)") + "<i></i>" +
+    `<select id="fStyle" aria-label="Text style">${STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>` +
+    `<select id="fFont" aria-label="Font" style="min-width:132px">${FONTS.map((f) => `<option value="${f}" style="font-family:${f === "Default" ? "inherit" : `'${f}'`}">${f}</option>`).join("")}</select>` +
+    `<select id="fSize" aria-label="Text size" style="min-width:64px">${SIZES.map((z) => `<option value="${z}">${z || "Size"}</option>`).join("")}</select><i></i>` +
+    B("bold", "<b>B</b>", "Bold (Ctrl B)") + B("italic", '<span style="font-style:italic;font-family:Georgia,serif">I</span>', "Italic (Ctrl I)") + B("underline", "<u>U</u>", "Underline (Ctrl U)") + B("strikeThrough", "<s>S</s>", "Strikethrough") + "<i></i>" +
+    B("hl", '<span class="sw" style="display:inline-block;width:13px;height:13px;border-radius:4px;background:#ffd34d"></span>', "Highlight") + B("color", '<span style="color:var(--c);font-weight:700">A</span>', "Text color") + "<i></i>" +
+    B("insertUnorderedList", "•&nbsp;List", "Bulleted list") + B("insertOrderedList", "1.&nbsp;List", "Numbered list") + B("todo", "☐&nbsp;To-do", "Checklist") + "<i></i>" +
+    B("justifyLeft", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg>', "Align left") + B("justifyCenter", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg>', "Center") + B("justifyRight", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg>', "Align right") + "<i></i>" +
+    B("link", icon(I.link), "Link") + B("removeFormat", "T&#x338;", "Clear formatting") + "<i></i>" +
+    B("comment", "💬&nbsp;Comment", "Comment on the selected text (Ctrl Alt M)") + B("suggest", "✎&nbsp;Suggesting", "Suggesting: edits show as suggestions (tracked changes)") +
+    `<span class="grow"></span><span class="aiOff" id="aiOff" hidden>AI is off: nothing leaves this computer</span>`;
+  f.onmousedown = (e) => { if (e.target.closest("button")) e.preventDefault(); };
+  f.onclick = (e) => {
+    const b = e.target.closest("button[data-f]"); if (!b) return; const a = b.dataset.f;
+    if (["hl", "color", "link"].includes(a)) return tbAction(a, b);
+    if (a === "comment") return addComment();
+    if (a === "suggest") return setSuggesting(!suggesting);
+    if (a === "todo") { const bl = curBlock(); const t = BLOCKS.find((x) => x.k === "todo"); if (bl && t) replaceBlock(bl, t.to(inner(bl))); return; }
+    if (!ed.contains(sel().anchorNode) && !["undo", "redo"].includes(a)) placeCaret(editTarget(ed.lastElementChild) || ed, false);
+    document.execCommand(a); changed(); syncFmt();
+  };
+  $("#fFont").onchange = (e) => { ed.focus(); const f = e.target.value; if (f === "Default") document.execCommand("removeFormat"); else document.execCommand("fontName", false, f); changed(); syncFmt(); };
+  $("#fSize").onchange = (e) => { const z = +e.target.value; if (!z) return; ed.focus(); setSize(z); changed(); syncFmt(); };
+  $("#fStyle").onchange = (e) => { ed.focus(); document.execCommand("formatBlock", false, "<" + e.target.value + ">"); changed(); syncFmt(); };
+}
+// text size in points: mark the selection with the browser's biggest size, then swap that mark for the real size
+function setSize(pt) {
+  document.execCommand("fontSize", false, "7");
+  ed.querySelectorAll('font[size="7"]').forEach((f) => { const sp = document.createElement("span"); sp.style.fontSize = pt + "pt"; sp.append(...f.childNodes); f.replaceWith(sp); });
+  ed.querySelectorAll("span").forEach((sp) => { if (/xxx-large|-moz-xxx-large/.test(sp.style.fontSize)) sp.style.fontSize = pt + "pt"; });
+}
+function syncFmt() {
+  const s = sel(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return;
+  $$("#fmt [data-f]").forEach((b) => { try { b.classList.toggle("on", ["bold", "italic", "underline", "strikeThrough", "insertUnorderedList", "insertOrderedList"].includes(b.dataset.f) && document.queryCommandState(b.dataset.f)); } catch {} });
+  const bl = curBlock(); const tag = bl ? bl.tagName.toLowerCase() : "p"; $("#fStyle").value = STYLES.some(([v]) => v === tag) ? tag : "p";
+  const n = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement; if (!n) return;
+  let fam = "Default", sz = ""; for (let el = n; el && el !== ed; el = el.parentElement) { if (fam === "Default" && el.style && el.style.fontFamily) fam = el.style.fontFamily.split(",")[0].replace(/["']/g, "").trim(); if (!sz && el.style && el.style.fontSize) { const m = /([\d.]+)(pt|px)/.exec(el.style.fontSize); if (m) sz = String(Math.round(m[2] === "px" ? +m[1] * 0.75 : +m[1])); } if (el.tagName === "FONT" && el.face && fam === "Default") fam = el.face; }
+  $("#fFont").value = FONTS.includes(fam) ? fam : "Default"; $("#fSize").value = SIZES.map(String).includes(sz) ? sz : "";
+}
+document.addEventListener("selectionchange", () => requestAnimationFrame(syncFmt));
+
+// ---------- start screen for an empty doc ----------
+function paintStart() {
+  const st = $("#start"); const empty = !ed.innerText.trim() && !ed.querySelector("img,hr,table");
+  st.hidden = !empty || !ready;
+  if (st.hidden || st.dataset.done) return;
+  st.dataset.done = "1";
+  st.innerHTML = `<button data-st="write">${icon(I.doc)}<b>Start writing</b><small>Type / for headings, lists, images and more</small></button>
+    <button data-st="report" class="ai-only">${icon(I.sparkle)}<b>Report from a topic</b><small>Blue Jay researches the web and writes a cited report</small></button>
+    <button data-st="template">${icon(I.grid)}<b>Use a template</b><small>Essay, lab report, resume, letter and more</small></button>
+    <button data-st="import">${icon(I.upload)}<b>Open a Word file</b><small>Bring in a .docx and keep editing here</small></button>
+    <button data-st="research" class="ai-only">${icon(I.search)}<b>Research a question</b><small>Find facts with sources to add as you write</small></button>`;
+  st.onclick = (e) => { const b = e.target.closest("[data-st]"); if (!b) return; const k = b.dataset.st;
+    if (k === "write") { const f = ed.firstElementChild || insertAfter(null, "<p><br></p>"); placeCaret(editTarget(f) || f, true); }
+    if (k === "report") flow(); if (k === "research") openSide("research"); if (k === "import") importWord(); if (k === "template") templateMenu(b); };
+}
+
+// ---------- citation styles for source lists ----------
+function citeStyle(style) {
+  const lists = $$("#ed .srcs ol li"); if (!lists.length) return toast("No sources in this doc yet.");
+  const today = new Date(); const M = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."];
+  for (const li of lists) {
+    const a = li.querySelector("a"); if (!a) continue;
+    const url = a.getAttribute("href") || ""; const title = (li.dataset.t || a.textContent || url).trim(); li.dataset.t = title;
+    let site = ""; try { site = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+    const link = `<a href="${esc(url)}">${esc(style === "links" ? title : url)}</a>`;
+    li.innerHTML = style === "mla" ? `“${esc(title)}.” <i>${esc(site)}</i>, ${link}. Accessed ${today.getDate()} ${M[today.getMonth()]} ${today.getFullYear()}.`
+      : style === "apa" ? `${esc(title)}. (n.d.). <i>${esc(site)}</i>. ${link}`
+      : link;
+  }
+  DOC.cite = style; changed(); toast(style === "mla" ? "Sources in MLA style." : style === "apa" ? "Sources in APA style." : "Sources as plain links.");
+}
+
+// ---------- AI on/off ----------
+function aiOn() { try { return localStorage.getItem("cypher.docs.ai") !== "off"; } catch { return true; } }
+function applyAI() { document.body.classList.toggle("noai", !aiOn()); $("#aiOff").hidden = aiOn(); }
+function toggleAI() { try { localStorage.setItem("cypher.docs.ai", aiOn() ? "off" : "on"); } catch {} applyAI(); if (!aiOn()) { $("#side").classList.remove("on"); closeAI(); } toast(aiOn() ? "AI help is on." : "AI help is off. Nothing in this doc is sent anywhere."); }
+
+// ---------- comments and suggestions (tracked changes) ----------
+let ME = "You", suggesting = false, activeThread = null;
+api.status().then((st) => { if (st && st.name) ME = String(st.name).slice(0, 40); }).catch(() => {});
+const cid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const nowIso = () => new Date().toISOString().slice(0, 19) + "Z"; // UTC, shown in local time
+const when = (iso) => { try { return new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
+// wrap every piece of text inside a range in its own element (works across bold, links, paragraphs)
+function wrapRange(range, make) {
+  const out = []; const root = range.commonAncestorContainer.nodeType === 3 ? range.commonAncestorContainer.parentNode : range.commonAncestorContainer;
+  const texts = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) if (range.intersectsNode(n) && n.textContent.length && ed.contains(n)) texts.push(n);
+  for (let t of texts) {
+    let s0 = t === range.startContainer ? range.startOffset : 0, e0 = t === range.endContainer ? range.endOffset : t.textContent.length;
+    if (e0 <= s0) continue;
+    if (e0 < t.textContent.length) t.splitText(e0);
+    if (s0 > 0) t = t.splitText(s0);
+    const el = make(t); if (!el) continue; t.replaceWith(el); el.appendChild(t); out.push(el);
+  }
+  return out;
+}
+function addComment() {
+  const s = sel(); if (!s.rangeCount || s.isCollapsed || !ed.contains(s.anchorNode)) return toast("Select some text to comment on.");
+  const id = cid(), quote = s.toString().slice(0, 300);
+  const els = wrapRange(s.getRangeAt(0), () => { const sp = document.createElement("span"); sp.className = "cmt"; sp.dataset.c = id; return sp; });
+  if (!els.length) return;
+  DOC.comments = DOC.comments || {}; DOC.comments[id] = { id, quote, thread: [], resolved: false, at: nowIso() };
+  s.removeAllRanges(); hideToolbar(); changed();
+  activeThread = id; openSide("comments"); setTimeout(() => { const t = $(`#pane [data-t="${id}"] textarea`); t && t.focus(); }, 60);
+}
+function unwrap(el) { el.replaceWith(...el.childNodes); }
+function resolveComment(id) { ed.querySelectorAll(`.cmt[data-c="${id}"]`).forEach(unwrap); if (DOC.comments && DOC.comments[id]) DOC.comments[id].resolved = true; changed(); paintSide(); }
+function deleteComment(id) { ed.querySelectorAll(`.cmt[data-c="${id}"]`).forEach(unwrap); if (DOC.comments) delete DOC.comments[id]; changed(); paintSide(); }
+// suggestions grouped by id, in document order
+function suggestions() {
+  const g = new Map();
+  for (const el of ed.querySelectorAll("ins.sg,del.sg")) { const id = el.dataset.s; if (!g.has(id)) g.set(id, { id, by: el.dataset.by || "Someone", at: el.dataset.at || "", ins: "", del: "", els: [] }); const x = g.get(id); x.els.push(el); x[el.tagName === "INS" ? "ins" : "del"] += el.textContent; }
+  return [...g.values()];
+}
+function settle(id, accept) {
+  for (const el of [...ed.querySelectorAll(`ins.sg[data-s="${id}"],del.sg[data-s="${id}"]`)]) {
+    const keep = (el.tagName === "INS") === accept; keep ? unwrap(el) : el.remove();
+  }
+  ed.normalize(); changed(); paintSide();
+}
+function settleAll(accept) { const n = suggestions().length; for (const x of suggestions()) settle(x.id, accept); toast(n ? `${accept ? "Accepted" : "Rejected"} ${n} suggestion${n === 1 ? "" : "s"}.` : "No suggestions."); }
+function setSuggesting(on) { suggesting = !!on; document.body.classList.toggle("suggesting", suggesting); $$('#fmt [data-f="suggest"]').forEach((b) => b.classList.toggle("on", suggesting)); toast(suggesting ? "Suggesting: your edits show as suggestions." : "Editing: changes go straight into the doc."); }
+$("#sgOff").onclick = () => setSuggesting(false);
+function paintComments(p) {
+  const open = Object.values(DOC.comments || {}).filter((c) => !c.resolved && ed.querySelector(`.cmt[data-c="${c.id}"]`));
+  const order = [...ed.querySelectorAll(".cmt")].map((e) => e.dataset.c); open.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const sg = suggestions();
+  p.innerHTML = `<div class="cpane-h"><span>${open.length} comment${open.length === 1 ? "" : "s"} · ${sg.length} suggestion${sg.length === 1 ? "" : "s"}</span>${sg.length ? '<span><button class="btn sm" data-aa>Accept all</button> <button class="btn sm" data-ra>Reject all</button></span>' : ""}</div>` +
+    (!open.length && !sg.length ? `<p class="muted" style="font-size:13px;line-height:1.6">Select text and press <b>💬 Comment</b> to start a discussion, or turn on <b>✎ Suggesting</b> to propose edits others can accept or reject.</p>` : "") +
+    sg.map((x) => `<div class="thread sgc ${x.ins ? "" : "del"}" data-sg="${esc(x.id)}"><div class="q">${x.del ? `Delete “${esc(x.del.slice(0, 120))}”` : ""}${x.del && x.ins ? " · " : ""}${x.ins ? `Add “${esc(x.ins.slice(0, 120))}”` : ""}</div><div class="m"><b>${esc(x.by)}</b><small>${esc(when(x.at))}</small> suggested ${x.ins && x.del ? "a change" : x.ins ? "adding text" : "deleting text"}</div><div class="acts"><button class="btn sm pri" data-acc="${esc(x.id)}">Accept</button><button class="btn sm" data-rej="${esc(x.id)}">Reject</button></div></div>`).join("") +
+    open.map((c) => `<div class="thread ${activeThread === c.id ? "on" : ""}" data-t="${esc(c.id)}"><div class="q">“${esc(c.quote)}”</div>${c.thread.map((m) => `<div class="m"><b>${esc(m.by)}</b><small>${esc(when(m.at))}</small><div>${esc(m.text)}</div></div>`).join("")}<textarea placeholder="${c.thread.length ? "Reply" : "Add a comment"}…" aria-label="Comment"></textarea><div class="acts"><button class="btn sm pri" data-post="${esc(c.id)}">${c.thread.length ? "Reply" : "Comment"}</button><button class="btn sm" data-res="${esc(c.id)}">Resolve</button><button class="btn sm ghost" data-del="${esc(c.id)}">Delete</button></div></div>`).join("");
+  const focus = (sel2) => { $$("#ed .cmt.on,#ed .sg.on").forEach((e) => e.classList.remove("on")); const els = $$(sel2); els.forEach((e) => e.classList.add("on")); els[0] && els[0].scrollIntoView({ behavior: "smooth", block: "center" }); };
+  p.querySelectorAll("[data-t]").forEach((t) => (t.onclick = (e) => { if (e.target.closest("button,textarea")) return; activeThread = t.dataset.t; p.querySelectorAll(".thread").forEach((x) => x.classList.toggle("on", x === t)); focus(`#ed .cmt[data-c="${t.dataset.t}"]`); }));
+  p.querySelectorAll("[data-sg]").forEach((t) => (t.onclick = (e) => { if (e.target.closest("button")) return; focus(`#ed .sg[data-s="${t.dataset.sg}"]`); }));
+  p.querySelectorAll("[data-post]").forEach((b) => (b.onclick = () => { const ta = b.closest(".thread").querySelector("textarea"); const v = ta.value.trim(); if (!v) return ta.focus(); DOC.comments[b.dataset.post].thread.push({ by: ME, at: nowIso(), text: v.slice(0, 2000) }); changed(); paintSide(); }));
+  p.querySelectorAll("textarea").forEach((ta) => (ta.onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ta.closest(".thread").querySelector("[data-post]").click(); }));
+  p.querySelectorAll("[data-res]").forEach((b) => (b.onclick = () => resolveComment(b.dataset.res)));
+  p.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => deleteComment(b.dataset.del)));
+  p.querySelectorAll("[data-acc]").forEach((b) => (b.onclick = () => settle(b.dataset.acc, true)));
+  p.querySelectorAll("[data-rej]").forEach((b) => (b.onclick = () => settle(b.dataset.rej, false)));
+  const aa = p.querySelector("[data-aa]"); aa && (aa.onclick = () => settleAll(true)); const ra = p.querySelector("[data-ra]"); ra && (ra.onclick = () => settleAll(false));
+}
+ed.addEventListener("click", (e) => { const c = e.target.closest(".cmt"); if (c) { activeThread = c.dataset.c; openSide("comments"); } const g = e.target.closest(".sg"); if (g && !c) openSide("comments"); });
+// Suggesting: typing becomes <ins>, deleting becomes <del> (nothing is really removed until accepted)
+const mine = (el) => el && el.dataset.by === ME;
+// a suggestion right next to one of yours joins it (typing a word, backspacing letters, replacing a selection)
+const isMineSg = (n) => n && n.nodeType === 1 && n.classList.contains("sg") && mine(n);
+function sgEl(tag, ...near) {
+  const el = document.createElement(tag); el.className = "sg"; el.dataset.by = ME; el.dataset.at = nowIso();
+  const hit = near.find(isMineSg); el.dataset.s = hit ? hit.dataset.s : cid(); return el;
+}
+const before = (r) => (r.startContainer.nodeType === 3 ? (r.startOffset === 0 ? r.startContainer.previousSibling : null) : r.startContainer.childNodes[r.startOffset - 1]);
+function markDeleted(range) {
+  // text you suggested yourself just goes away; everything else gets struck through
+  const owned = []; const els = wrapRange(range, (t) => { const own = t.parentNode.closest && t.parentNode.closest("ins.sg"); if (own && mine(own)) { owned.push(t); return null; } if (t.parentNode.closest && t.parentNode.closest("del.sg")) return null; return sgEl("del", t.previousSibling, t.nextSibling, t.parentNode.previousSibling, t.parentNode.nextSibling); });
+  for (const t of owned) { const own = t.parentNode; t.remove(); if (own && !own.textContent) own.remove(); }
+  return els;
+}
+ed.addEventListener("beforeinput", (e) => {
+  if (!suggesting || !ed.contains(sel().anchorNode)) return;
+  const t = e.inputType, s = sel();
+  if (t === "insertText" || t === "insertReplacementText" || t === "insertFromPaste" || t === "insertFromDrop") {
+    let text = e.data; if (text == null && e.dataTransfer) text = e.dataTransfer.getData("text/plain"); if (!text) return;
+    e.preventDefault();
+    if (!s.isCollapsed) { const els = markDeleted(s.getRangeAt(0)); const last = els[els.length - 1]; const r = document.createRange(); last ? r.setStartAfter(last) : r.setStart(s.anchorNode, s.anchorOffset); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
+    const r = s.getRangeAt(0); const host = (r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer).closest("ins.sg");
+    if (host && mine(host) && r.startContainer.nodeType === 3) { r.startContainer.insertData(r.startOffset, text); r.setStart(r.startContainer, r.startOffset + text.length); r.collapse(true); s.removeAllRanges(); s.addRange(r); }
+    else { const ins = sgEl("ins", before(r)); const tn = document.createTextNode(text); ins.appendChild(tn); r.insertNode(ins); const r2 = document.createRange(); r2.setStart(tn, tn.length); r2.collapse(true); s.removeAllRanges(); s.addRange(r2); }
+    changed(); return;
+  }
+  if (t.startsWith("delete")) {
+    e.preventDefault();
+    if (s.isCollapsed) { const back = /Backward/.test(t); s.modify("extend", back ? "backward" : "forward", /Word/.test(t) ? "word" : /Line|Soft/.test(t) ? "lineboundary" : "character"); if (s.isCollapsed) return; }
+    const r = s.getRangeAt(0), back = /Backward/.test(t); const els = markDeleted(r);
+    const r2 = document.createRange(); if (els.length) back ? r2.setStartBefore(els[0]) : r2.setStartAfter(els[els.length - 1]); else { r2.setStart(r.startContainer, Math.min(r.startOffset, (r.startContainer.length ?? r.startContainer.childNodes.length))); }
+    r2.collapse(true); s.removeAllRanges(); s.addRange(r2); changed();
+  }
+});
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.altKey && ["f", "h"].includes(e.key.toLowerCase())) { e.preventDefault(); openFind(e.key.toLowerCase() === "h"); } });
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === "m") { e.preventDefault(); addComment(); } });
+
+// ---------- open a Word file ----------
+async function importWord() {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    toast("Opening " + f.name + "…");
+    let r; try { r = await OK.fromDocx(new Uint8Array(await f.arrayBuffer())); } catch (e) { return toast("Couldn't read that Word file: " + (e.message || e)); }
+    // shrink big pictures the same way inserted images are
+    const tmp = document.createElement("div"); tmp.innerHTML = r.html;
+    for (const img of tmp.querySelectorAll("img[src^='data:']")) { if (img.src.length < 400000) continue; const sh = await api.shrink(img.src); if (sh.data) img.src = sh.data; }
+    const html = CK.clean(tmp.innerHTML, { allowEditable: true });
+    if (r.comments && Object.keys(r.comments).length) DOC.comments = { ...(DOC.comments || {}), ...r.comments };
+    if (isEmptyDoc()) { if (r.title && !titleEl.textContent.trim()) titleEl.textContent = r.title; ed.innerHTML = html || "<p></p>"; }
+    else { const wrap = make(`<div><hr>${html}</div>`); for (const n of [...wrap.children]) ed.appendChild(n); }
+    if (!titleEl.textContent.trim()) titleEl.textContent = f.name.replace(/\.docx$/i, "");
+    fixEditables(); changed(); toast("Opened. It's saved on this computer.");
+  };
+  inp.click();
+}
+
+// ---------- Word and Google Docs ----------
+async function exportWord(forGoogle) {
+  save.flush();
+  let u8; try { u8 = OK.docx(ed, docTitle(), { font: DOC.font, a4: DOC.paper === "a4", comments: DOC.comments || {}, header: DOC.header || "", footer: DOC.footer || "", pageNumbers: !!DOC.pageNumbers }); } catch (e) { return toast("Couldn't make the Word file: " + (e.message || e)); }
+  const r = await api.saveFile({ name: docTitle().replace(/[\\/:*?"<>|]+/g, " ").trim() + ".docx", data: OK.b64(u8) });
+  if (!r.ok) return;
+  if (!forGoogle) return toast("Saved to " + r.path);
+  CK.modal(`<h2>Open it in Google Docs</h2><p>Your Word file is saved:</p><p class="muted" style="font-size:12.5px;word-break:break-all">${esc(r.path)}</p>
+    <ol style="font-size:13.5px;line-height:1.7;margin:10px 0 0 18px"><li>Open Google Drive.</li><li>Drag the file in (or New → File upload).</li><li>Double-click it, then <b>Open with Google Docs</b>.</li></ol>
+    <p class="muted" style="font-size:11.5px;margin-top:10px">Blue Jay made the file on this computer. Nothing goes to Google unless you upload it.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-x>Close</button><button class="btn pri" data-go>Open Google Drive</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close; m.querySelector("[data-go]").onclick = () => { close(); api.open("https://drive.google.com/drive/my-drive"); };
+  });
+}
+function setPaper(v) { DOC.paper = v; paintHead(); save(); toast(v ? `Page view: ${v === "a4" ? "A4" : "Letter"}. Lines show where pages end.` : "Pageless view."); }
+
+// ---------- Find and replace (Ctrl+F, Ctrl+H) ----------
+let find = { q: "", hits: [], i: 0, mc: false };
+function findHits() {
+  const out = []; if (!find.q) return out;
+  const q = find.mc ? find.q : find.q.toLowerCase();
+  const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+  for (let t; (t = w.nextNode());) {
+    if (t.parentElement.closest(".toc,[contenteditable=false]")) continue;
+    const d = find.mc ? t.data : t.data.toLowerCase();
+    for (let i = d.indexOf(q); i >= 0; i = d.indexOf(q, i + q.length)) { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + q.length); out.push(r); }
+  }
+  return out;
+}
+function paintFind(scroll) {
+  find.hits = findHits(); if (find.i >= find.hits.length) find.i = 0;
+  const bar = $("#findbar"); if (bar) bar.querySelector("small").textContent = find.q ? (find.hits.length ? `${find.i + 1} of ${find.hits.length}` : "0 found") : "";
+  try {
+    CSS.highlights.set("cy-find", new Highlight(...find.hits));
+    CSS.highlights.set("cy-find-cur", find.hits[find.i] ? new Highlight(find.hits[find.i]) : new Highlight());
+  } catch {}
+  if (scroll && find.hits[find.i]) { const r = find.hits[find.i].getBoundingClientRect(), sc = document.querySelector(".body") || document.scrollingElement; if (r.top < 120 || r.bottom > innerHeight - 40) sc.scrollBy({ top: r.top - innerHeight / 2, behavior: "smooth" }); }
+}
+function closeFind() { $("#findbar")?.remove(); try { CSS.highlights.delete("cy-find"); CSS.highlights.delete("cy-find-cur"); } catch {} }
+function openFind(withReplace) {
+  let bar = $("#findbar");
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "findbar"; bar.className = "findbar";
+    bar.innerHTML = `<input class="field" id="fq" placeholder="Find in doc" aria-label="Find"><small></small><button class="btn sm" data-p title="Previous">↑</button><button class="btn sm" data-n title="Next">↓</button><button class="btn sm" data-mc title="Match case">Aa</button><button class="btn sm" data-x title="Close">✕</button>
+      <div class="row2" hidden><input class="field" id="fr" placeholder="Replace with" aria-label="Replace with"><button class="btn sm" data-r>Replace</button><button class="btn sm pri" data-ra>Replace all</button></div>`;
+    document.body.appendChild(bar);
+    const fq = bar.querySelector("#fq"), fr = bar.querySelector("#fr");
+    fq.oninput = () => { find.q = fq.value; find.i = 0; paintFind(true); };
+    const step = (d) => { if (!find.hits.length) return; find.i = (find.i + d + find.hits.length) % find.hits.length; paintFind(true); };
+    fq.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); step(e.shiftKey ? -1 : 1); } if (e.key === "Escape") closeFind(); };
+    fr.onkeydown = (e) => { if (e.key === "Escape") closeFind(); };
+    bar.querySelector("[data-n]").onclick = () => step(1); bar.querySelector("[data-p]").onclick = () => step(-1);
+    bar.querySelector("[data-x]").onclick = closeFind;
+    bar.querySelector("[data-mc]").onclick = (e) => { find.mc = !find.mc; e.currentTarget.classList.toggle("pri", find.mc); paintFind(false); };
+    const replaceAt = (r) => { r.deleteContents(); r.insertNode(document.createTextNode(fr.value)); };
+    bar.querySelector("[data-r]").onclick = () => { if (suggesting) return toast("Turn off suggesting to replace."); const r = find.hits[find.i]; if (!r) return; replaceAt(r); ed.normalize(); changed(); paintFind(true); };
+    bar.querySelector("[data-ra]").onclick = () => { if (suggesting) return toast("Turn off suggesting to replace."); const n = find.hits.length; if (!n) return; for (const r of [...find.hits].reverse()) replaceAt(r); ed.normalize(); changed(); paintFind(false); toast(`Replaced ${n}.`); };
+  }
+  if (withReplace) bar.querySelector(".row2").hidden = false;
+  const fq = bar.querySelector("#fq"), picked = sel().toString();
+  if (picked && picked.length < 80 && !picked.includes("\n")) { fq.value = picked; find.q = picked; }
+  fq.focus(); fq.select(); paintFind(true);
+}
+
+// ---------- Table of contents and footnotes (kept up to date as you write) ----------
+function insertTOC(b) {
+  if (ed.querySelector(".toc")) { ed.querySelector(".toc").scrollIntoView({ behavior: "smooth", block: "center" }); return toast("This doc already has a table of contents."); }
+  const at = b && b.parentNode === ed ? b : null;
+  const n = make('<div class="toc" contenteditable="false"><p>Contents</p><ul></ul></div>');
+  if (at && !at.textContent.trim() && at.tagName === "P") at.replaceWith(n); else if (at) at.after(n); else ed.prepend(n);
+  if (!n.nextElementSibling) n.after(make("<p><br></p>"));
+  changed();
+  if (!ed.querySelector("h1,h2,h3")) toast("Add headings (type # and a space) and they show up here.");
+}
+let notesBusy = false;
+function refreshNotes() {
+  if (notesBusy) return; notesBusy = true;
+  try {
+    const hs = [...ed.querySelectorAll("h1,h2,h3")].filter((h) => !h.closest(".toc,.fns"));
+    for (const toc of ed.querySelectorAll(".toc")) {
+      const html = hs.length ? hs.map((h) => `<li class="l${h.tagName[1]}">${esc(h.textContent.trim() || "Untitled")}</li>`).join("") : '<li class="l1" style="color:var(--mute)">No headings yet</li>';
+      const ul = toc.querySelector("ul") || toc.appendChild(document.createElement("ul"));
+      if (ul.innerHTML !== html) ul.innerHTML = html;
+    }
+    // footnotes: number the marks in order, keep one note per mark
+    const marks = [...ed.querySelectorAll("sup.fn")];
+    let box = ed.querySelector(".fns");
+    if (!marks.length) { if (box) box.remove(); return; }
+    if (!box) { box = make('<div class="fns"><p>Notes</p><ol></ol></div>'); ed.appendChild(box); }
+    if (box !== ed.lastElementChild) ed.appendChild(box);
+    const ol = box.querySelector("ol") || box.appendChild(document.createElement("ol"));
+    const old = [...ol.children];
+    marks.forEach((m, i) => { const t = `[${i + 1}]`; if (m.textContent !== t) m.textContent = t; if (!old[i]) ol.appendChild(document.createElement("li")).innerHTML = "<br>"; });
+    while (ol.children.length > marks.length) ol.lastElementChild.remove();
+  } finally { notesBusy = false; }
+}
+function addFootnote() {
+  const s = sel(); if (!s.rangeCount || !ed.contains(s.anchorNode)) return toast("Click where the footnote should go first.");
+  const r = s.getRangeAt(0); r.collapse(false);
+  const m = document.createElement("sup"); m.className = "fn"; m.contentEditable = "false"; r.insertNode(m);
+  refreshNotes();
+  const i = [...ed.querySelectorAll("sup.fn")].indexOf(m), li = ed.querySelectorAll(".fns li")[i];
+  if (li) { li.scrollIntoView({ behavior: "smooth", block: "center" }); placeCaret(li, true); }
+  changed();
+}
+ed.addEventListener("click", (e) => {
+  const li = e.target.closest(".toc li"); if (li) { const hs = [...ed.querySelectorAll("h1,h2,h3")].filter((h) => !h.closest(".toc,.fns")); const h = hs[[...li.parentNode.children].indexOf(li)]; if (h) { h.scrollIntoView({ behavior: "smooth", block: "start" }); h.classList.add("flash"); setTimeout(() => h.classList.remove("flash"), 1300); } return; }
+  const m = e.target.closest("sup.fn"); if (m) { const i = [...ed.querySelectorAll("sup.fn")].indexOf(m), li2 = ed.querySelectorAll(".fns li")[i]; if (li2) { li2.scrollIntoView({ behavior: "smooth", block: "center" }); placeCaret(li2, true); } }
+});
+
+// ---------- Templates ----------
+const TEMPLATES = [
+  { t: "Essay (MLA)", h: () => `<p>Your Name</p><p>Teacher's Name</p><p>Class</p><p>${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</p><h2>Title of Your Essay</h2><p>Introduction: hook the reader, give background, end with your thesis.</p><p>Body paragraph 1: topic sentence, evidence, explanation.</p><p>Body paragraph 2: topic sentence, evidence, explanation.</p><p>Body paragraph 3: topic sentence, evidence, explanation.</p><p>Conclusion: restate the thesis in new words and say why it matters.</p><h2>Works Cited</h2><p>Author Last, First. <em>Title</em>. Publisher, Year.</p>`, set: { cite: "mla", paper: "letter", font: "serif" } },
+  { t: "Lab report", h: () => `<h1>Lab Report: Title</h1><p><b>Name:</b> <br><b>Date:</b> <br><b>Partners:</b> </p><h2>Question</h2><p>What are you trying to find out?</p><h2>Hypothesis</h2><p>If …, then …, because …</p><h2>Materials</h2><ul><li>Item</li></ul><h2>Procedure</h2><ol><li>Step one</li></ol><h2>Data</h2><table><thead><tr><th>Trial</th><th>Measurement</th><th>Notes</th></tr></thead><tbody><tr><td>1</td><td><br></td><td><br></td></tr><tr><td>2</td><td><br></td><td><br></td></tr></tbody></table><h2>Analysis</h2><p>What do the results show?</p><h2>Conclusion</h2><p>Was the hypothesis supported? What would you change?</p>` },
+  { t: "Resume", h: () => `<h1>Your Name</h1><p>City, State · email@example.com · (555) 555-5555</p><h2>Education</h2><p><b>School Name</b>, Expected Graduation Year</p><h2>Experience</h2><p><b>Role</b>, Place (Month Year – Present)</p><ul><li>What you did and the result</li></ul><h2>Projects</h2><p><b>Project name</b>: one line on what it does and what you used.</p><h2>Skills</h2><p>Skill, skill, skill</p><h2>Activities and Awards</h2><ul><li>Activity or award</li></ul>`, set: { paper: "letter" } },
+  { t: "Letter", h: () => `<p>Your Name<br>Your Address<br>City, State ZIP</p><p>${new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}</p><p>Recipient Name<br>Address<br>City, State ZIP</p><p>Dear Recipient,</p><p>First paragraph: why you're writing.</p><p>Second paragraph: the details.</p><p>Closing paragraph: what you'd like to happen next.</p><p>Sincerely,</p><p>Your Name</p>`, set: { paper: "letter" } },
+  { t: "Meeting notes", h: () => `<h1>Meeting notes</h1><p><b>Date:</b> ${new Date().toLocaleDateString()}<br><b>People:</b> </p><h2>Agenda</h2><ul><li>Topic</li></ul><h2>Notes</h2><p><br></p><h2>Action items</h2><div class="todo"><span class="cb" contenteditable="false"></span><div class="tx">Who does what, by when</div></div>` },
+  { t: "Book report", h: () => `<h1>Book Report: Title</h1><p><b>Author:</b> <br><b>Your name:</b> </p><h2>Summary</h2><p>What happens, without spoiling the ending.</p><h2>Main characters</h2><ul><li>Name: who they are</li></ul><h2>Themes</h2><p>What the book is really about.</p><h2>My opinion</h2><p>What you liked, what you didn't, and who should read it.</p>` },
+];
+function templateMenu(anchor) {
+  CK.menu(anchor, [{ label: "Start from a template" }, ...TEMPLATES.map((tp) => ({ t: tp.t, run: () => useTemplate(tp) }))]);
+}
+async function useTemplate(tp) {
+  if (ed.innerText.trim()) { // never overwrite writing: a template with text already here becomes a new doc
+    const d = await api.create("doc", { name: tp.t }, { v: 1, html: CK.clean(tp.h()), ...(tp.set || {}) });
+    if (d.error) return toast(d.error);
+    return api.open("bluejay://docs?id=" + d.id);
+  }
+  ed.innerHTML = CK.clean(tp.h()); fixEditables();
+  if (tp.set) { Object.assign(DOC, tp.set); paintHead(); }
+  if (!titleEl.textContent.trim() || titleEl.textContent === "Untitled doc") titleEl.textContent = tp.t;
+  changed(); placeCaret(ed.firstElementChild, false); toast(`Template: ${tp.t}. Replace the gray hints with your own words.`);
+}
+
+// ---------- Linked pages: type [[ to link another doc ----------
+async function linkPage() {
+  const s = sel(); if (!s.rangeCount) return;
+  // remove the "[[" just typed and remember where the caret is
+  const r = s.getRangeAt(0).cloneRange(), node = r.startContainer;
+  if (node.nodeType === 3 && r.startOffset >= 2 && node.data.slice(r.startOffset - 2, r.startOffset) === "[[") {
+    const at = r.startOffset - 2; node.deleteData(at, 2); r.setStart(node, at); r.collapse(true); // the range moves with the text
+  }
+  const rect = r.getBoundingClientRect();
+  const list = await api.list();
+  const docs = (Array.isArray(list) ? list : []).filter((x) => x.kind === "doc" && x.id !== ID && !x.trashed).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 12);
+  const put = (id, name) => {
+    const ss = sel(); ss.removeAllRanges(); ss.addRange(r); ed.focus();
+    const a = document.createElement("a"); a.className = "pg"; a.href = "bluejay://docs?id=" + id; a.textContent = name || "Untitled doc";
+    r.insertNode(a); const sp = document.createTextNode(" "); a.after(sp);
+    const after = document.createRange(); after.setStartAfter(sp); after.collapse(true); ss.removeAllRanges(); ss.addRange(after);
+    changed();
+  };
+  CK.menu({ x: rect.left, y: rect.bottom }, [{ label: "Link to a page" },
+    ...docs.map((d) => ({ t: d.name || "Untitled doc", icon: I.list, run: () => put(d.id, d.name) })),
+    ...(docs.length ? ["-"] : []),
+    { t: "New page…", icon: I.sparkle, run: async () => {
+      const name = await CK.prompt("New page", "", { ok: "Create", label: "Name of the new page" });
+      if (!name) return;
+      const d = await api.create("doc", { name: String(name).slice(0, 200) }, { v: 1, html: "<p></p>" });
+      if (d.error) return toast(d.error);
+      put(d.id, String(name).slice(0, 200));
+    } }]);
+}
+
+// ---------- Header, footer and page numbers (page view and Word export) ----------
+function paintHF() {
+  let h = $("#hfHead"), f = $("#hfFoot");
+  if (!h) { h = document.createElement("div"); h.id = "hfHead"; h.className = "hf"; $("#page").prepend(h); h.onclick = () => editHF("header"); }
+  if (!f) { f = document.createElement("div"); f.id = "hfFoot"; f.className = "hf ft"; $("#page").append(f); f.onclick = () => editHF("footer"); }
+  h.textContent = DOC.header || "";
+  f.innerHTML = DOC.footer || DOC.pageNumbers ? `<span>${esc(DOC.footer || "")}</span><span>${DOC.pageNumbers ? "Page 1" : ""}</span>` : "";
+}
+async function editHF(which) {
+  const v = await CK.prompt(which === "header" ? "Header" : "Footer", DOC[which] || "", { label: which === "header" ? "Shows at the top of every page" : "Shows at the bottom of every page", hint: "Leave empty to remove it." });
+  if (v == null) return;
+  DOC[which] = String(v).trim().slice(0, 200);
+  if (DOC[which] && !DOC.paper) DOC.paper = "letter";
+  paintHead(); save();
+}
+
+// ---------- Beautify: tidy the doc without AI (lists, spacing, quotes, dashes) ----------
+function beautify() {
+  if (suggesting) return toast("Turn off suggesting first, then beautify.");
+  const before = ed.innerHTML;
+  let n = 0;
+  // 1. lines typed as "- item", "• item" or "1. item" become real lists
+  const kids = [...ed.children];
+  for (let i = 0; i < kids.length; i++) {
+    const el = kids[i]; if (el.tagName !== "P") continue;
+    const bullet = /^\s*([-•*])\s+/, num = /^\s*\d+[.)]\s+/;
+    const kind = bullet.test(el.textContent) ? "UL" : num.test(el.textContent) ? "OL" : null;
+    if (!kind) continue;
+    const re = kind === "UL" ? bullet : num, list = document.createElement(kind);
+    el.before(list);
+    let j = i;
+    while (j < kids.length && kids[j].tagName === "P" && re.test(kids[j].textContent)) {
+      const li = document.createElement("li"); li.innerHTML = kids[j].innerHTML;
+      const w = document.createTreeWalker(li, NodeFilter.SHOW_TEXT); const t = w.nextNode(); if (t) t.data = t.data.replace(re, "");
+      list.appendChild(li); kids[j].remove(); j++; n++;
+    }
+    i = j - 1;
+  }
+  // 2. no runs of empty paragraphs (keep at most one)
+  let prevEmpty = false;
+  for (const el of [...ed.children]) {
+    const empty = el.tagName === "P" && !el.textContent.trim() && !el.querySelector("img,br+br");
+    if (empty && prevEmpty) { el.remove(); n++; continue; }
+    prevEmpty = empty;
+  }
+  // 3. text: double spaces, straight quotes, "--" dashes, space before punctuation
+  const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+  for (let t; (t = w.nextNode());) {
+    if (t.parentElement.closest("pre,code")) continue;
+    const before = t.data;
+    t.data = t.data.replace(/ {2,}/g, " ").replace(/ +([,.;:!?])(?=\s|$)/g, "$1").replace(/\s--\s/g, " — ")
+      .replace(/(^|[\s(\[{])"/g, "$1“").replace(/"/g, "”").replace(/(^|[\s(\[{])'/g, "$1‘").replace(/'/g, "’");
+    if (t.data !== before) n++;
+  }
+  if (!ed.lastElementChild) ed.innerHTML = "<p></p>";
+  count(); save();
+  if (!n) return toast("Already looks tidy.");
+  CK.toastAction(`Beautified: ${n} fix${n === 1 ? "" : "es"}.`, "Undo", () => { ed.innerHTML = before; count(); save(); toast("Back the way it was."); });
+}
+
+// ---------- Check grammar (AI): small fixes you accept one by one ----------
+let grammar = { loading: false, issues: [], error: "", ran: false };
+function grammarBlocks() { return [...ed.children]; }
+async function runGrammar() {
+  if (!aiOn()) return toast("Turn AI help on to check grammar.");
+  grammar = { loading: true, issues: [], error: "", ran: true }; if (sideMode === "grammar") paintSide();
+  const blocks = grammarBlocks().map((b) => (b.innerText || b.textContent || "").slice(0, 1500));
+  const r = await api.grammar({ blocks });
+  grammar = { loading: false, ran: true, error: r?.error || "", issues: (r?.issues || []).map((x) => ({ ...x, state: "" })) };
+  if (sideMode === "grammar") paintSide();
+}
+function applyFix(x) {
+  const b = grammarBlocks()[x.b]; if (!b) return false;
+  const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+  for (let t; (t = w.nextNode());) {
+    const i = t.data.indexOf(x.find);
+    if (i < 0) continue;
+    const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + x.find.length);
+    r.deleteContents(); r.insertNode(document.createTextNode(x.fix));
+    b.normalize(); return true;
+  }
+  return false;
+}
+const showWs = (t) => (t.trim().length <= 2 ? t.replace(/ /g, "␣") : t); // make a lone space visible
+function paintGrammar(p) {
+  const open = grammar.issues.filter((x) => !x.state);
+  p.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span class="muted" style="font-size:12px">${grammar.loading ? '<span class="spin"></span> Checking your doc…' : grammar.ran ? `${open.length} to review` : "Finds spelling, grammar and punctuation mistakes."}</span>
+    <div class="row" style="gap:6px">${open.length > 1 ? '<button class="btn sm" data-all>Fix all</button>' : ""}<button class="btn sm pri" data-run>${grammar.ran ? "Check again" : "Check"}</button></div></div>
+    ${grammar.error ? `<p style="color:var(--bad);font-size:13px">${esc(grammar.error)}</p>` : ""}
+    ${grammar.ran && !grammar.loading && !grammar.error && !grammar.issues.length ? '<p class="muted" style="font-size:13px">No mistakes found.</p>' : ""}
+    ${grammar.issues.map((x, i) => `<div class="gi ${x.state ? "done" : ""}" data-i="${i}"><del>${esc(showWs(x.find))}</del> → <ins>${esc(showWs(x.fix))}</ins>${x.why ? `<div class="why">${esc(x.why)}</div>` : ""}${x.state ? `<div class="why">${x.state === "fixed" ? "Fixed" : x.state === "gone" ? "Text changed, skipped" : "Ignored"}</div>` : '<div class="acts"><button class="btn sm pri" data-fix>Fix</button><button class="btn sm" data-ign>Ignore</button></div>'}</div>`).join("")}
+    <p class="muted" style="font-size:11px;margin-top:10px">Only your doc's text is sent to Jay to check it.</p>`;
+  p.querySelector("[data-run]").onclick = runGrammar;
+  const all = p.querySelector("[data-all]"); if (all) all.onclick = () => { for (const x of grammar.issues) if (!x.state) x.state = applyFix(x) ? "fixed" : "gone"; count(); save(); paintSide(); };
+  p.querySelectorAll(".gi").forEach((el) => {
+    const x = grammar.issues[+el.dataset.i];
+    const fix = el.querySelector("[data-fix]"), ign = el.querySelector("[data-ign]");
+    if (fix) fix.onclick = () => { x.state = applyFix(x) ? "fixed" : "gone"; count(); save(); paintSide(); };
+    if (ign) ign.onclick = () => { x.state = "ignored"; paintSide(); };
+    el.addEventListener("mouseenter", () => { const b = grammarBlocks()[x.b]; if (b) b.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+  });
+}
+
+// ---------- Commands button + one-click flow: Topic → Research → Report → Slides → Store ----------
+function commandsMenu(btn) {
+  const ai = aiOn();
+  CK.menu(btn, [
+    ...(ai ? [{ label: "Make" },
+      { t: "Report from a topic", icon: I.sparkle, run: () => flow() },
+      { t: "Turn this doc into slides", icon: I.grid, run: () => flow({ fromDoc: true }) },
+      "-", { label: "Write" },
+      { t: "Research a question", icon: I.search, run: () => openSide("research") },
+      { t: "Ask AI", icon: I.twinkle, run: () => aiAsk(curBlock() || ed.lastElementChild) },
+      { t: "Check grammar", icon: I.list, run: () => { openSide("grammar"); runGrammar(); } }] : [{ label: "Write" }]),
+    { t: "Beautify", icon: I.sparkle, run: beautify },
+    { t: "Outline", icon: I.list, run: () => openSide("outline") },
+    "-",
+    { label: "Review" },
+    { t: "Comments and suggestions", icon: I.list, run: () => openSide("comments") },
+    { t: suggesting ? "Stop suggesting" : "Start suggesting", k: suggesting ? "✓" : "", run: () => setSuggesting(!suggesting) },
+    { t: "Accept all suggestions", run: () => settleAll(true) },
+    { t: "Reject all suggestions", run: () => settleAll(false) },
+    "-",
+    { label: "Sources" },
+    { t: "MLA style", k: DOC.cite === "mla" ? "✓" : "", run: () => citeStyle("mla") },
+    { t: "APA style", k: DOC.cite === "apa" ? "✓" : "", run: () => citeStyle("apa") },
+    { t: "Plain links", k: !DOC.cite || DOC.cite === "links" ? "✓" : "", run: () => citeStyle("links") },
+    "-",
+    { label: "Page" },
+    { t: "Pageless", k: !DOC.paper ? "✓" : "", run: () => setPaper("") },
+    { t: "Page view (Letter)", k: DOC.paper === "letter" ? "✓" : "", run: () => setPaper("letter") },
+    { t: "Page view (A4)", k: DOC.paper === "a4" ? "✓" : "", run: () => setPaper("a4") },
+    { t: "Header…", run: () => editHF("header") },
+    { t: "Footer…", run: () => editHF("footer") },
+    { t: "Page numbers", k: DOC.pageNumbers ? "✓" : "", run: () => { DOC.pageNumbers = !DOC.pageNumbers; if (DOC.pageNumbers && !DOC.paper) DOC.paper = "letter"; paintHead(); save(); toast(DOC.pageNumbers ? "Page numbers on. They show in the footer and in Word." : "Page numbers off."); } },
+    "-",
+    { label: "Open" },
+    { t: "Open a Word file (.docx)", icon: I.upload, run: importWord },
+    "-",
+    { label: "Export" },
+    { t: "Word (.docx)", icon: I.download, run: () => exportWord(false) },
+    { t: "Google Docs", icon: I.download, run: () => exportWord(true) },
+    { t: "PDF", icon: I.download, run: async () => { const r = await api.pdf({ name: docTitle() }); r.ok && toast("Saved to " + r.path); } },
+    { t: "Markdown", icon: I.download, run: async () => { const r = await api.saveFile({ name: docTitle() + ".md", html: toMarkdown() }); r.ok && toast("Saved to " + r.path); } },
+    "-",
+    { t: ai ? "Turn AI help off" : "Turn AI help on", icon: I.sparkle, run: toggleAI },
+  ]);
+}
+
+const STEPS = ["Topic", "Research", "Report", "Slides", "Store"];
+const isEmptyDoc = () => !ed.innerText.trim();
+
+function reportHtml(rep, sources0) {
+  // the same page often comes back under several web addresses: keep one, renumber the citations
+  const key = (t) => String(t || "").toLowerCase().split(/\s[|·]\s/)[0].replace(/\s[-–]\s[^-–]{1,40}$/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const sources = [], map = {};
+  sources0.forEach((s, i) => { const k = key(s.title) || s.url; let j = sources.findIndex((x) => (key(x.title) || x.url) === k); if (j < 0) { sources.push(s); j = sources.length - 1; } map[i + 1] = j + 1; });
+  const remap = (ns) => [...new Set((ns || []).map((n) => map[n]).filter(Boolean))];
+  for (const sec of rep.sections || []) for (const pt of sec.points || []) pt.sources = remap(pt.sources);
+  for (const d of rep.disagreements || []) for (const x of d.sides || []) x.sources = remap(x.sources);
+  const cite = (ns) => (ns || []).map((n) => sources[n - 1]).filter(Boolean).map((s) => `<sup class="cite"><a href="${esc(s.url)}" title="${esc(s.title || s.url)}">[${sources.indexOf(s) + 1}]</a></sup>`).join("");
+  const conf = (c) => (c === "low" ? `<span class="conf">low confidence</span>` : "");
+  const clean = (t) => String(t || "").replace(/\s*[\[(]S\d+(?:\s*[,–-]\s*S?\d+)*[\])]/g, "").replace(/\s+([.,;])/g, "$1"); // research notes' [S4]/(S4) marks
+  let h = `<div class="callout"><span class="ci" contenteditable="false">📌</span><div class="tx"><b>Summary</b><p>${esc(clean(rep.summary))}</p></div></div>`;
+  for (const sec of rep.sections || []) {
+    h += `<h2>${esc(sec.heading || "")}</h2><ul>${(sec.points || []).map((pt) => `<li>${esc(clean(pt.text))}${cite(pt.sources)}${conf(pt.confidence)}</li>`).join("")}</ul>`;
+  }
+  if ((rep.disagreements || []).length) {
+    h += `<h2>Where sources disagree</h2><ul>${rep.disagreements.map((d) => `<li><b>${esc(d.topic || "")}</b>: ${(d.sides || []).map((x) => esc(clean(x.claim)) + cite(x.sources)).join(" vs. ")}${d.why ? ` (${esc(clean(d.why))})` : ""}</li>`).join("")}</ul>`;
+  }
+  h += `<div class="srcs"><b>Sources</b><ol>${sources.map((s) => `<li><a href="${esc(s.url)}">${esc(s.title || s.url)}</a></li>`).join("")}</ol></div>`;
+  return h;
+}
+
+// the report as plain text, for slides (facts and numbers only, no links)
+function reportText(rep) {
+  return [rep.summary || "", ...(rep.sections || []).map((sec) => `## ${sec.heading}\n` + (sec.points || []).map((p) => "- " + p.text).join("\n"))].join("\n\n");
+}
+
+async function makeSlides(title, text, setLog) {
+  setLog("Planning the slides from the report");
+  const r = await api.deck({ topic: title, count: 8, source: text });
+  if (r.error) throw new Error(r.error);
+  const theme = "aurora";
+  const slides = r.slides.map((sp, i) => SK.build(theme, { ...sp, num: String(i).padStart(2, "0") }));
+  const deck = { v: 1, title: r.title || title, theme, slides, brand: [], fromDoc: ID };
+  setLog("Saving the deck");
+  const c = await api.create("slides", { name: deck.title }, JSON.stringify(deck));
+  if (c.error) throw new Error(c.error);
+  return c.id;
+}
+
+function flow(opts = {}) {
+  const fromDoc = !!opts.fromDoc;
+  if (fromDoc && isEmptyDoc()) return toast("Write something first, or make a report from a topic.");
+  CK.modal(`<div class="flow"><h2>${fromDoc ? "Turn this doc into slides" : "Report from a topic"}</h2>
+    <p class="muted" style="font-size:13px">${fromDoc ? "Blue Jay plans a deck from what's in this doc and keeps its numbers exact." : "Blue Jay researches the web from several angles, writes a cited report into this doc, and can make slides from it. Everything is saved to Drive, encrypted."}</p>
+    ${fromDoc ? "" : `<textarea id="fT" placeholder="Like the electric bike market in Texas"></textarea><label class="opt"><input type="checkbox" id="fS" checked> Also make a slide deck</label>`}
+    <div class="steps" id="fSt">${STEPS.map((x, i) => `${i ? '<span class="ar">→</span>' : ""}<span class="st" data-s="${x}"><i></i>${x}</span>`).join("")}</div>
+    <div class="log" id="fL"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px" id="fB"><button class="btn" data-x>Cancel</button><button class="btn pri" data-go>${fromDoc ? "Make slides" : "Start"}</button></div></div>`, (m, close) => {
+    const T = m.querySelector("#fT"), L = m.querySelector("#fL"), B = m.querySelector("#fB");
+    const mark = (name, state) => { const el = m.querySelector(`[data-s="${name}"]`); el && el.classList.remove("on", "done"); el && state && el.classList.add(state); };
+    const setLog = (t) => (L.textContent = t);
+    if (fromDoc) { mark("Topic", "done"); mark("Research", "done"); mark("Report", "done"); }
+    T && setTimeout(() => T.focus(), 30);
+    m.querySelector("[data-x]").onclick = close;
+    m.querySelector("[data-go]").onclick = async () => {
+      const topic = fromDoc ? docTitle() : T.value.trim();
+      if (!fromDoc && !topic) return T.focus();
+      const wantSlides = fromDoc || m.querySelector("#fS").checked;
+      if (!wantSlides) mark("Slides", null), m.querySelector('[data-s="Slides"]').style.opacity = ".4";
+      B.innerHTML = `<span class="muted" style="font-size:12px">You can keep this open; it takes about a minute.</span>`;
+      if (T) T.disabled = true;
+      let title = docTitle(), text = fromDoc ? ed.innerText.slice(0, 7000) : "";
+      try {
+        if (!fromDoc) {
+          mark("Topic", "done"); mark("Research", "on"); setLog("Planning research questions");
+          const rid = "f" + Date.now().toString(36);
+          window.cipherPage.onResearch((ev) => {
+            if (ev.id !== rid) return;
+            if (ev.step === "questions") setLog(`Researching ${ev.questions.length} angles`);
+            if (ev.step === "found") setLog(`Read ${ev.count} sources${ev.hosts && ev.hosts.length ? " · " + ev.hosts.slice(0, 3).join(", ") : ""}`);
+            if (ev.step === "write") { mark("Research", "done"); mark("Report", "on"); setLog(`Writing the report from ${ev.count} sources`); }
+          });
+          const r = await api.report(topic, rid);
+          if (r.error) throw new Error(r.error);
+          mark("Research", "done"); mark("Report", "on");
+          const html = reportHtml(r.report, r.sources || []);
+          if (isEmptyDoc()) { titleEl.textContent = r.report.title || topic; ed.innerHTML = CK.clean(html, { allowEditable: true }); }
+          else { const wrap = make(`<div><hr>${`<h1>${esc(r.report.title || topic)}</h1>`}${html}</div>`); for (const n of [...wrap.children]) ed.appendChild(n); }
+          fixEditables(); changed(); mark("Report", "done");
+          title = r.report.title || topic; text = reportText(r.report);
+        }
+        if (wantSlides) {
+          mark("Slides", "on");
+          DOC.deck = await makeSlides(title, text, setLog);
+          mark("Slides", "done");
+        }
+        mark("Store", "on"); setLog("Saving"); save(); save.flush && save.flush(); mark("Store", "done");
+        setLog(wantSlides ? "Done. Report and slides are saved." : "Done. The report is saved.");
+        B.innerHTML = `${DOC.deck ? '<button class="btn" data-open>Open slides</button>' : ""}<button class="btn pri" data-x>Done</button>`;
+        B.querySelector("[data-x]").onclick = close;
+        const o = B.querySelector("[data-open]"); o && (o.onclick = () => { close(); api.open("bluejay://slides?id=" + DOC.deck); });
+      } catch (e) {
+        m.querySelectorAll(".st.on").forEach((x) => x.classList.remove("on"));
+        L.innerHTML = `<span style="color:var(--bad)">${esc(e.message || "Something went wrong.")}</span>`;
+        B.innerHTML = `<button class="btn" data-x>Close</button>`; B.querySelector("[data-x]").onclick = close;
+      }
+    };
+  });
+}
+
+// ---------- wiring ----------
+$("#home").innerHTML = icon(I.cloud) + " Cloud"; $("#home").style.display = "flex"; $("#home").style.gap = "6px"; $("#home").onclick = () => api.open("bluejay://cloud");
+buildFmt(); applyAI();
+ed.addEventListener("input", paintStart);
+$("#cmdBtn").innerHTML = icon(I.grid) + "Commands"; $("#cmdBtn").onclick = (e) => commandsMenu(e.currentTarget);
+$("#aiBtn").innerHTML = icon(I.sparkle) + "Ask AI"; $("#aiBtn").onclick = () => { const b = curBlock() || ed.lastElementChild; aiAsk(b); };
+$("#resBtn").innerHTML = icon(I.search) + "Research"; $("#resBtn").onclick = () => ($("#side").classList.contains("on") && sideMode === "research" ? $("#side").classList.remove("on") : openSide("research"));
+$("#shareBtn").innerHTML = icon(I.link) + "Share"; $("#shareBtn").onclick = (e) => CK.menu(e.currentTarget, [
+  { t: "Invite people to edit", icon: I.link, run: invite },
+  { t: "Read-only link", icon: I.eye, run: () => { save.flush(); api.open("bluejay://cloud"); toast("In Cloud, open the doc's ⋯ menu and pick Share link."); } },
+], { right: true });
+// ---------- live editing (Yjs over an encrypted relay) ----------
+let room = null, bmap = null, mmap = null, remoteBusy = false; const known = new Set(); // block ids that have been shared at least once
+const bid = () => "b" + Math.random().toString(36).slice(2, 10);
+function ensureIds() { const seen = new Set(); for (const b of ed.children) { if (!b.dataset.b || seen.has(b.dataset.b)) b.dataset.b = bid(); seen.add(b.dataset.b); } }
+const outer = (b) => { const c = b.cloneNode(true); c.classList.remove("ph", "flash"); c.removeAttribute("data-ph"); if (!c.className) c.removeAttribute("class"); return c.outerHTML; };
+const pushLive = CK.debounce(() => {
+  if (!room || remoteBusy) return; ensureIds();
+  const ids = [...ed.children].map((b) => b.dataset.b); ids.forEach((i) => known.add(i));
+  room.doc.transact(() => {
+    const ord = JSON.stringify(ids); if (mmap.get("order") !== ord) mmap.set("order", ord);
+    const meta = JSON.stringify({ title: titleEl.textContent, icon: DOC.icon || "", cover: DOC.cover || "" }); if (mmap.get("meta") !== meta) mmap.set("meta", meta);
+    for (const b of ed.children) { let t = bmap.get(b.dataset.b); const h = outer(b); if (!t) { t = new Y.Text(); t.insert(0, h); bmap.set(b.dataset.b, t); } else CC.setText(t, h); }
+    for (const k of [...bmap.keys()]) if (!ids.includes(k)) bmap.delete(k);
+  }, "local");
+  room.set({ b: (curBlock() || {}).dataset?.b || "" });
+}, 120);
+function caretOffset(el) { const s = sel(); if (!s.rangeCount || !el.contains(s.anchorNode)) return -1; const r = s.getRangeAt(0).cloneRange(); r.setStart(el, 0); return r.toString().length; }
+function putCaret(el, off) { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, left = off; while ((n = w.nextNode())) { if (left <= n.length) { const r = document.createRange(); r.setStart(n, left); r.collapse(true); const s = sel(); s.removeAllRanges(); s.addRange(r); return; } left -= n.length; } placeCaret(el, false); }
+function applyRemote() {
+  remoteBusy = true;
+  try {
+    const ids = JSON.parse(mmap.get("order") || "[]");
+    const meta = JSON.parse(mmap.get("meta") || "{}");
+    if (meta.title != null && meta.title !== titleEl.textContent && document.activeElement !== titleEl) titleEl.textContent = meta.title;
+    if (meta.icon != null && (meta.icon !== DOC.icon || meta.cover !== DOC.cover)) { DOC.icon = meta.icon; DOC.cover = meta.cover; paintHead(); }
+    const have = new Map([...ed.children].map((b) => [b.dataset.b, b]));
+    let prev = null;
+    for (const id of ids) {
+      known.add(id);
+      const t = bmap.get(id); if (!t) continue; const h = t.toString();
+      let el = have.get(id);
+      if (!el || outer(el) !== h) {
+        const n = make(CK.clean(h, { allowEditable: true }) || "<p><br></p>"); if (!n) continue; n.dataset.b = id;
+        if (el) { const off = caretOffset(el); el.replaceWith(n); if (off >= 0) putCaret(n, off); } el = n;
+      }
+      if (prev ? prev.nextElementSibling !== el : ed.firstElementChild !== el) prev ? prev.after(el) : ed.prepend(el);
+      prev = el; have.delete(id);
+    }
+    for (const [id, el] of have) if (id && known.has(id)) el.remove(); // someone deleted it; brand-new local blocks stay until they're shared
+    fixEditables(); count(); save(); drawPeers();
+  } finally { remoteBusy = false; }
+}
+function drawPeers() {
+  if (!room) return; CC.faces($("#peers"), room.peers);
+  $$(".pm").forEach((x) => x.remove());
+  for (const p of room.peers.values()) { const el = p.b && ed.querySelector(`:scope > [data-b="${p.b}"]`); if (!el) continue; const m = document.createElement("div"); m.className = "pm"; const top = el.getBoundingClientRect().top - $("#page").getBoundingClientRect().top; m.style.cssText += `top:${top}px;height:${el.offsetHeight}px;background:${p.color}`; m.innerHTML = `<b style="background:${p.color}">${esc(p.name)}</b>`; $("#page").appendChild(m); }
+}
+async function startLive() {
+  if (room || !window.Y) return;
+  const st = CK.state || {};
+  room = CC.room(ID, { name: st.name || "Someone", onPeers: (ps, joined) => { drawPeers(); if (joined) toast(`${ps.get(joined).name} joined`); }, onStatus: (on) => { $("#saved").title = on ? "Live" : "Offline"; } });
+  bmap = room.doc.getMap("b"); mmap = room.doc.getMap("m");
+  room.doc.on("update", (_u, origin) => { if (origin === "remote") applyRemote(); });
+  const r = await room.ready; if (r && r.error) { toast(r.error); room = null; return; }
+  if (!bmap.size) { ensureIds(); pushLive.flush(); } else { ed.innerHTML = ""; applyRemote(); } // joining: the shared copy wins
+  document.addEventListener("selectionchange", () => room && document.activeElement === ed && room.set({ b: (curBlock() || {}).dataset?.b || "" }));
+}
+async function invite() {
+  save.flush(); const r = await api.invite(ID);
+  if (r.error) return toast(/sign in|sync/i.test(r.error) ? "Turn on Cloud sync first (Cloud → settings → Turn on sync)." : r.error);
+  api.copy(r.link); toast("Invite link copied. Anyone with Blue Jay and the link can edit with you.");
+  ITEM.collab = true; startLive();
+}
+$("#moreBtn").innerHTML = icon(I.dots); $("#moreBtn").onclick = (e) => moreMenu(e.currentTarget);
+$("#sideX").innerHTML = icon(I.x);
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === "s") { e.preventDefault(); save.flush(); toast("Saved."); }
+  if ((e.ctrlKey || e.metaKey) && k === "j" && aiOn()) { e.preventDefault(); aiAsk(curBlock() || ed.lastElementChild); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && k === "r" && aiOn()) { e.preventDefault(); openSide("research"); }
+  if ((e.ctrlKey || e.metaKey) && k === "k" && !sel().isCollapsed) { e.preventDefault(); tbAction("link"); }
+});
+addEventListener("mousedown", (e) => { if (aiEl && !aiEl.contains(e.target)) closeAI(); if (slashEl && !slashEl.contains(e.target)) hideSlash(); });
+addEventListener("beforeunload", () => save.flush());
+document.addEventListener("visibilitychange", () => { if (document.hidden) save.flush(); });
+CK.boot(async () => {
+  const join = new URLSearchParams(location.search).get("join");
+  if (join && location.hash.length > 5) { const r = await api.accept(join, location.hash.slice(1)); if (r.error) { document.body.innerHTML = `<div style="display:grid;place-items:center;height:100vh;color:var(--mute)">${esc(r.error)}</div>`; return; } location.replace((r.kind === "slides" ? "slides.html" : "docs.html") + "?id=" + r.id); return; }
+  load();
+});
+</script>
+</body>
+</html>

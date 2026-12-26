@@ -123,7 +123,7 @@ def main():
             pg.keyboard.press("Control+t"); check("a new tab opens", until(lambda: pg.evaluate("bjHost.tabs().length") == 2))
             pg.keyboard.press("Control+1"); check("and the first is still there", until(lambda: pg.evaluate("bjHost.tab().title") == "Tall" and pixel(700, 800) == [255, 0, 255]))
             before = pg.evaluate("bjHost.tab().url"); SCRIPT[:] = [("", "They bury acorns.")]; pg.evaluate("bjHost.load(bjHost.tab(), 'how do blue jays store food')")
-            found = pg.frame_locator("iframe[title='Blue Jay page']")
+            found = pg.frame_locator("#bj-page iframe.on")
             check("words open Blue Jay's own search, with Jay's answer", until(lambda: "They bury acorns." in found.locator("#main").inner_text(), 20), str([f.url for f in pg.frames]) + pg.evaluate("JSON.stringify([bjHost.tab().url, bjHost.tab().error, document.querySelector('#bj-page').className])"))
             pg.evaluate("bjHost.load(bjHost.tab(), 'https://x.invalid/')"); until(lambda: pg.evaluate("bjHost.tab().error")); pg.evaluate("fetch('/api/back',{method:'POST',body:JSON.stringify({tab:bjHost.tab().id})})")
             check("Back returns to the search", until(lambda: pg.evaluate("bjHost.tab().url").startswith("bluejay://search?")))

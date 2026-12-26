@@ -439,7 +439,15 @@ impl Runner<'_> {
         if url.scheme() == OWN {
             self.engine.load("");
             let query = url.query_pairs().find(|(k, _)| k == "q");
-            let title = query.map_or("Search".into(), |(_, q)| q.into_owned());
+            let title = query.map_or_else(
+                || {
+                    // `bluejay://docs` is Docs.
+                    let mut name = url.host_str().unwrap_or("Blue Jay").to_owned();
+                    name[..1].make_ascii_uppercase();
+                    name
+                },
+                |(_, q)| q.into_owned(),
+            );
             self.tell(|t| {
                 t.title = title;
                 t.loading = false;

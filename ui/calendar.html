@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay Calendar</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:hidden}
+.app{display:grid;grid-template-columns:240px 1fr;height:100vh}
+.rail{padding:16px 14px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--card) 55%,var(--bg));overflow:auto;display:flex;flex-direction:column;gap:4px}
+.rail b.br{font:400 19px var(--f-d);padding:2px 4px 12px}
+.sec{font-size:10.5px;font-weight:600;color:var(--mute);padding:14px 4px 6px}
+.cal{display:flex;align-items:center;gap:8px;padding:5px 4px;font-size:13px;border-radius:8px}.cal input{accent-color:var(--cc)}.cal i{width:10px;height:10px;border-radius:3px;flex:none}.cal .x{margin-left:auto;opacity:.5;font-size:12px;cursor:pointer}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;text-align:center;margin:4px 0 6px}.mini span{padding:4px 0;border-radius:6px;cursor:pointer;color:var(--ink-2)}.mini span.o{opacity:.35}.mini span.t{background:var(--c);color:var(--c-ink)}.mini b{font-weight:500;color:var(--mute);font-size:10px}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:8px;padding:14px 22px;border-bottom:1px solid var(--line)}.top h1{font:400 24px var(--f-d);margin:0 10px 0 4px;min-width:200px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.seg button{padding:0 12px;height:30px;font-size:12.5px;color:var(--mute)}.seg button.on{background:var(--card-2);color:var(--ink)}
+.view{flex:1;overflow:auto;min-height:0}
+.month{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:32px repeat(6,minmax(96px,1fr));height:100%}
+.month .dh{font-size:11px;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);grid-row:auto;min-height:0;height:32px}
+.day{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px;overflow:hidden;cursor:pointer;min-width:0}.day:hover{background:color-mix(in srgb,var(--card) 50%,transparent)}
+.day .n{font-size:12px;color:var(--ink-2);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:12px}.day.o .n{opacity:.4}.day.t .n{background:var(--c);color:var(--c-ink);font-weight:600}
+.ev{display:block;font-size:11.5px;padding:2px 6px;border-radius:5px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;cursor:pointer}.ev.task{background:transparent!important;border:1px solid var(--cc);color:var(--ink)}.ev.done{text-decoration:line-through;opacity:.6}
+.more{font-size:11px;color:var(--mute);padding:0 4px}
+.week{display:grid;grid-template-columns:56px repeat(7,1fr);position:relative}
+.week .wh{position:sticky;top:0;z-index:2;background:var(--bg);font-size:12px;padding:8px;border-bottom:1px solid var(--line);text-align:center;color:var(--mute)}.week .wh b{display:block;font:400 20px var(--f-d);color:var(--ink)}.week .wh.t b{color:var(--c)}
+.week .ad{grid-column:1/-1;display:grid;grid-template-columns:56px repeat(7,1fr);border-bottom:1px solid var(--line);min-height:26px}
+.hr{font-size:10.5px;color:var(--mute);text-align:right;padding-right:6px;height:48px;border-top:1px solid var(--line);transform:translateY(-7px);border:0}
+.wcol{position:relative;border-left:1px solid var(--line)}.wcol .slot{height:48px;border-top:1px solid var(--line)}
+.wev{position:absolute;left:3px;right:3px;border-radius:7px;padding:4px 6px;font-size:11.5px;color:#fff;overflow:hidden;cursor:pointer}
+.now{position:absolute;left:0;right:0;height:2px;background:#ff5a4f;z-index:1}
+.agenda{max-width:760px;margin:0 auto;padding:20px 24px 60px}.agenda h3{font-size:12px;color:var(--mute);margin:18px 0 8px}.agenda .it{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:13px;cursor:pointer}.agenda .it i{width:10px;height:10px;border-radius:3px}.agenda .it small{margin-left:auto;color:var(--mute)}
+label.f{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="app" id="app" hidden>
+  <aside class="rail">
+    <b class="br" data-brand>Blue Jay Calendar</b>
+    <button class="btn pri" id="newEv" style="justify-content:center">+ New event</button>
+    <div class="mini" id="mini"></div>
+    <div class="sec">Calendars</div>
+    <div id="cals"></div>
+    <button class="btn sm" id="addFeed" style="margin-top:8px">+ Add a calendar link</button>
+    <button class="btn sm" id="howClass" style="margin-top:4px">Google Classroom…</button>
+    <div style="flex:1"></div>
+    <button class="btn sm" id="toTeams">Open Blue Jay Teams</button>
+    <p class="muted" style="font-size:11px;margin-top:8px">Your events are kept on this computer.</p>
+  </aside>
+  <main class="main">
+    <div class="top"><button class="btn sm" id="prev">‹</button><button class="btn sm" id="next">›</button><button class="btn sm" id="today">Today</button><h1 id="title"></h1><div style="flex:1"></div>
+      <div class="seg" id="vseg"><button data-v="month">Month</button><button data-v="week">Week</button><button data-v="agenda">Agenda</button></div></div>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script>
+const { esc, toast } = CK, api = CK.api, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const COLORS = ["#e08a3c", "#4f86d9", "#5aa25a", "#9a8cf0", "#d0623f", "#e0b23c", "#2fb3a8", "#e06aa3"];
+const REMIND = [["", "No reminder"], ["0", "At the start"], ["10", "10 minutes before"], ["30", "30 minutes before"], ["60", "1 hour before"], ["1440", "1 day before"]];
+let calId = null, C = null, teamEvents = [], reminders = [], view = "month", cur = new Date();
+let hidden = new Set(JSON.parse(localStorage.getItem("cypher.cal.hidden") || "[]"));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const local = (d) => `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const fmtT = (d) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
+// ---------- data ----------
+async function load() {
+  const list = await api.list();
+  const items = Array.isArray(list) ? list : [];
+  let it = items.find((x) => x.kind === "calendar" && !x.trashed);
+  if (!it) { const d = await api.create("calendar", { name: "My calendar" }, { v: 1, events: [], feeds: [] }); if (d.error) return toast(d.error); it = { id: d.id }; }
+  calId = it.id;
+  const r = await api.read(calId); try { C = JSON.parse(r.content || "{}"); } catch { C = {}; }
+  C = { v: 1, events: [], feeds: [], ...C };
+  // Teams: tasks with due dates
+  teamEvents = [];
+  for (const tm of items.filter((x) => x.kind === "team" && !x.trashed)) {
+    const tr = await api.read(tm.id); let d = {}; try { d = JSON.parse(tr.content || "{}"); } catch {}
+    for (const t of d.tasks || []) if (t.due) teamEvents.push({ id: "t-" + t.id, title: t.title, start: t.due, src: "teams", color: d.color || tm.emoji || "#4f86d9", team: tm.id, teamName: tm.name, done: t.status === "done", owner: t.owner, task: true });
+  }
+  reminders = (await api.remindList("")).filter((r) => !r.fired && !String(r.id).startsWith("task-") && !String(r.id).startsWith("ev-")).map((r) => ({ id: "r-" + r.id, title: "🔔 " + r.title, start: local(new Date(r.at)), src: "reminders", color: "#e0b23c" }));
+}
+const save = CK.debounce(async () => { if (calId) await api.write(calId, C, { name: "My calendar" }); }, 400);
+function sources() {
+  return [{ id: "mine", name: "My events", color: "#e08a3c" }, { id: "reminders", name: "Reminders", color: "#e0b23c" }, ...C.feeds.map((f) => ({ id: "feed-" + f.id, name: f.name, color: f.color, feed: f }))];
+}
+function allEvents() {
+  const out = [];
+  if (!hidden.has("mine")) out.push(...C.events.map((e) => ({ ...e, src: "mine", color: e.color || "#e08a3c" })));
+  if (!hidden.has("teams")) out.push(...teamEvents);
+  if (!hidden.has("reminders")) out.push(...reminders);
+  for (const f of C.feeds) if (!hidden.has("feed-" + f.id)) out.push(...(f.events || []).map((e) => ({ ...e, src: "feed", feed: f.id, color: f.color })));
+  return out.map((e) => ({ ...e, s: new Date(e.allDay ? e.start.slice(0, 10) + "T00:00" : e.start), e2: e.end ? new Date(e.allDay ? e.end.slice(0, 10) + "T00:00" : e.end) : null })).filter((e) => !isNaN(e.s)).sort((a, b) => a.s - b.s);
+}
+const onDay = (L, d) => L.filter((e) => sameDay(e.s, d) || (e.allDay && e.e2 && e.s <= d && d < e.e2));
+
+// ---------- .ics (calendar links, Google Classroom) ----------
+function parseICS(text) {
+  const lines = text.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
+  const out = []; let ev = null;
+  const val = (l) => l.slice(l.indexOf(":") + 1).replace(/\\n/gi, "\n").replace(/\\([,;\\])/g, "$1");
+  const when = (l) => {
+    const v = val(l).trim(), allDay = /VALUE=DATE[:;]/.test(l) || /^\d{8}$/.test(v);
+    const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v); if (!m) return null;
+    if (allDay || !m[4]) return { v: `${m[1]}-${m[2]}-${m[3]}T00:00`, allDay: true };
+    const d = m[7] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+    return { v: local(d), allDay: false };
+  };
+  for (const l of lines) {
+    if (l === "BEGIN:VEVENT") ev = {};
+    else if (l === "END:VEVENT") { if (ev && ev.start && ev.title) out.push(ev); ev = null; }
+    else if (ev) {
+      if (/^SUMMARY[:;]/.test(l)) ev.title = val(l).slice(0, 200);
+      else if (/^DTSTART[:;]/.test(l)) { const w = when(l); if (w) { ev.start = w.v; ev.allDay = w.allDay; } }
+      else if (/^DTEND[:;]/.test(l)) { const w = when(l); if (w) ev.end = w.v; }
+      else if (/^DESCRIPTION[:;]/.test(l)) ev.notes = val(l).slice(0, 1000);
+      else if (/^UID[:;]/.test(l)) ev.id = val(l).slice(0, 120);
+      else if (/^URL[:;]/.test(l)) ev.url = val(l).slice(0, 500);
+    }
+    if (out.length > 3000) break;
+  }
+  return out.map((e) => ({ id: e.id || uid(), ...e }));
+}
+async function refreshFeed(f) {
+  const r = await api.calFetch(f.url);
+  if (r.error) { toast(`${f.name}: ${r.error}`); return false; }
+  f.events = parseICS(r.text); f.fetched = Date.now(); save(); return true;
+}
+async function addFeed() {
+  const url = await CK.prompt("Add a calendar link", "", { ok: "Add", label: "Paste a calendar link (.ics or webcal://)", hint: "For Google Classroom: Google Calendar → Settings → your class calendar → Secret address in iCal format." });
+  if (!url) return;
+  const name = (await CK.prompt("Name this calendar", /classroom/i.test(url) ? "Classroom" : "My classes")) || "Calendar";
+  const f = { id: uid(), name: name.slice(0, 40), url: url.trim(), color: COLORS[(C.feeds.length + 1) % COLORS.length], events: [] };
+  toast("Loading the calendar…");
+  if (!(await refreshFeed(f))) return;
+  C.feeds.push(f); save(); paintAll(); toast(`${f.name}: ${f.events.length} events added.`);
+}
+function classroomHelp() {
+  CK.modal(`<h2>Google Classroom in Blue Jay Calendar</h2>
+    <p style="font-size:13.5px;line-height:1.6">There are two ways. Neither needs your school to approve an app.</p>
+    <p style="font-size:13.5px;line-height:1.6"><b>1. From the Classroom page.</b> Open <b>classroom.google.com</b>, go to <b>To-do</b>, then open the Blue Jay command bar (Ctrl K) and pick <b>Add Classroom work to Calendar</b>. Blue Jay reads the assignments on that page and adds their due dates here.</p>
+    <p style="font-size:13.5px;line-height:1.6"><b>2. Calendar link (stays in sync).</b> In <b>Google Calendar</b>, open Settings, click your class calendar on the left, and copy <b>Secret address in iCal format</b>. Then click <b>+ Add a calendar link</b> here and paste it. Some schools turn this off.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-x>Close</button><button class="btn pri" data-add>Add a calendar link</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close; m.querySelector("[data-add]").onclick = () => { close(); addFeed(); };
+  });
+}
+
+// ---------- painting ----------
+function paintAll() { paintRail(); paintView(); }
+function paintRail() {
+  const first = new Date(cur.getFullYear(), cur.getMonth(), 1), start = new Date(first); start.setDate(1 - first.getDay());
+  let h = "SMTWTFS".split("").map((x) => `<b>${x}</b>`).join("");
+  for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); h += `<span class="${d.getMonth() !== cur.getMonth() ? "o" : ""} ${sameDay(d, new Date()) ? "t" : ""}" data-d="${ymd(d)}">${d.getDate()}</span>`; }
+  $("#mini").innerHTML = h;
+  $$("#mini [data-d]").forEach((x) => (x.onclick = () => { cur = new Date(x.dataset.d + "T12:00"); paintAll(); }));
+  $("#cals").innerHTML = sources().map((s) => `<label class="cal" style="--cc:${esc(s.color)}"><input type="checkbox" data-src="${esc(s.id)}" ${hidden.has(s.id) ? "" : "checked"}><i style="background:${esc(s.color)}"></i>${esc(s.name)}${s.feed ? `<span class="x" data-rf="${esc(s.feed.id)}" title="Refresh">↻</span><span class="x" data-rm="${esc(s.feed.id)}" title="Remove" style="margin-left:6px">✕</span>` : ""}</label>`).join("");
+  $$("[data-src]").forEach((x) => (x.onchange = () => { x.checked ? hidden.delete(x.dataset.src) : hidden.add(x.dataset.src); localStorage.setItem("cypher.cal.hidden", JSON.stringify([...hidden])); paintView(); }));
+  $$("[data-rf]").forEach((x) => (x.onclick = async (e) => { e.preventDefault(); const f = C.feeds.find((y) => y.id === x.dataset.rf); if (await refreshFeed(f)) { paintView(); toast(`${f.name} refreshed.`); } }));
+  $$("[data-rm]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); C.feeds = C.feeds.filter((y) => y.id !== x.dataset.rm); save(); paintAll(); }));
+}
+function paintView() {
+  $$("#vseg button").forEach((b) => b.classList.toggle("on", b.dataset.v === view));
+  const v = $("#view"), L = allEvents();
+  if (view === "month") {
+    $("#title").textContent = cur.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const first = new Date(cur.getFullYear(), cur.getMonth(), 1), start = new Date(first); start.setDate(1 - first.getDay());
+    let h = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => `<div class="dh">${d}</div>`).join("");
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i); const E = onDay(L, d);
+      h += `<div class="day ${d.getMonth() !== cur.getMonth() ? "o" : ""} ${sameDay(d, new Date()) ? "t" : ""}" data-day="${ymd(d)}"><span class="n">${d.getDate()}</span>${E.slice(0, 3).map(evChip).join("")}${E.length > 3 ? `<div class="more">+${E.length - 3} more</div>` : ""}</div>`;
+    }
+    v.innerHTML = `<div class="month">${h}</div>`;
+  } else if (view === "week") {
+    const s = new Date(cur); s.setDate(cur.getDate() - cur.getDay()); s.setHours(0, 0, 0, 0);
+    const days = [...Array(7)].map((_, i) => { const d = new Date(s); d.setDate(s.getDate() + i); return d; });
+    $("#title").textContent = `${days[0].toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+    const H0 = 6, H1 = 23, PX = 48;
+    let h = `<div class="wh"></div>` + days.map((d) => `<div class="wh ${sameDay(d, new Date()) ? "t" : ""}">${d.toLocaleDateString(undefined, { weekday: "short" })}<b>${d.getDate()}</b></div>`).join("");
+    h += `<div class="ad"><div class="hr" style="height:auto;transform:none;padding-top:6px">all day</div>${days.map((d) => `<div style="border-left:1px solid var(--line);padding:2px">${onDay(L, d).filter((e) => e.allDay || e.task).map(evChip).join("")}</div>`).join("")}</div>`;
+    h += `<div>${[...Array(H1 - H0)].map((_, i) => `<div class="hr">${i ? new Date(2000, 0, 1, H0 + i).toLocaleTimeString(undefined, { hour: "numeric" }) : ""}</div>`).join("")}</div>`;
+    h += days.map((d) => { const E = onDay(L, d).filter((e) => !e.allDay && !e.task);
+      const now = new Date(), nowLine = sameDay(d, now) ? `<div class="now" style="top:${((now.getHours() + now.getMinutes() / 60) - H0) * PX}px"></div>` : "";
+      return `<div class="wcol" data-day="${ymd(d)}">${[...Array(H1 - H0)].map((_, i) => `<div class="slot" data-h="${H0 + i}"></div>`).join("")}${nowLine}${E.map((e) => { const st = Math.max(H0, e.s.getHours() + e.s.getMinutes() / 60), en = e.e2 ? Math.min(H1, e.e2.getHours() + e.e2.getMinutes() / 60) : st + 1; return `<div class="wev" data-ev="${esc(e.id)}" data-srcx="${esc(e.src)}" style="top:${(st - H0) * PX}px;height:${Math.max(22, (en - st) * PX - 2)}px;background:${esc(e.color)}"><b>${esc(e.title)}</b><div style="opacity:.85">${fmtT(e.s)}</div></div>`; }).join("")}</div>`; }).join("");
+    v.innerHTML = `<div class="week">${h}</div>`;
+    v.scrollTop = (8 - H0) * PX;
+  } else {
+    $("#title").textContent = "Coming up";
+    const from = new Date(); from.setHours(0, 0, 0, 0);
+    const U = L.filter((e) => e.s >= from).slice(0, 200); let h = "", last = "";
+    for (const e of U) { const k = e.s.toDateString(); if (k !== last) { h += `<h3>${sameDay(e.s, new Date()) ? "Today" : e.s.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</h3>`; last = k; } h += `<div class="it" data-ev="${esc(e.id)}" data-srcx="${esc(e.src)}"><i style="background:${esc(e.color)}"></i><span>${esc(e.title)}</span>${e.teamName ? `<span class="muted" style="font-size:11px">${esc(e.teamName)}</span>` : ""}<small>${e.allDay ? "All day" : fmtT(e.s)}</small></div>`; }
+    v.innerHTML = `<div class="agenda">${h || '<p class="muted" style="text-align:center;padding:40px">Nothing coming up.</p>'}</div>`;
+  }
+  $$("[data-day]", v).forEach((x) => (x.onclick = (e) => { if (e.target.closest("[data-ev]")) return; const slot = e.target.closest("[data-h]"); editEvent(null, x.dataset.day + "T" + pad(slot ? +slot.dataset.h : 9) + ":00"); }));
+  $$("[data-ev]", v).forEach((x) => (x.onclick = (e) => { e.stopPropagation(); openEvent(L.find((y) => y.id === x.dataset.ev && y.src === x.dataset.srcx)); }));
+}
+function evChip(e) { return `<span class="ev ${e.task ? "task" : ""} ${e.done ? "done" : ""}" data-ev="${esc(e.id)}" data-srcx="${esc(e.src)}" style="background:${esc(e.color)};--cc:${esc(e.color)}">${e.allDay || e.task ? "" : `<b style="font-weight:600">${fmtT(e.s)}</b> `}${esc(e.title)}</span>`; }
+function openEvent(e) {
+  if (!e) return;
+  if (e.src === "mine") return editEvent(C.events.find((x) => x.id === e.id));
+  if (e.src === "teams") return api.open("bluejay://teams?team=" + e.team);
+  CK.modal(`<h2>${esc(e.title)}</h2><p class="muted" style="font-size:13px">${e.allDay ? e.s.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : e.s.toLocaleString(undefined, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>${e.notes ? `<p style="font-size:13px;white-space:pre-wrap">${esc(e.notes)}</p>` : ""}
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px">${e.url && /^https:\/\//.test(e.url) ? '<button class="btn" data-open>Open</button>' : ""}<button class="btn pri" data-x>Close</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close; const o = m.querySelector("[data-open]"); if (o) o.onclick = () => { close(); api.open(e.url); };
+  });
+}
+function editEvent(ev, startStr) {
+  const isNew = !ev;
+  ev = ev || { id: uid(), title: "", start: startStr || local(new Date()), end: "", allDay: false, color: "#e08a3c", notes: "", remind: "" };
+  if (!ev.end) { const e2 = new Date(ev.start); e2.setHours(e2.getHours() + 1); ev.end = local(e2); }
+  const opt = (L, v) => L.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(v ?? "") ? "selected" : ""}>${esc(l)}</option>`).join("");
+  CK.modal(`<h2>${isNew ? "New event" : "Event"}</h2><input class="field" id="eT" placeholder="Title" value="${esc(ev.title)}" style="width:100%">
+    <label class="tgl" style="margin-top:10px"><input type="checkbox" id="eA" ${ev.allDay ? "checked" : ""}>All day</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12px"><div><label class="f">Starts</label><input class="field" type="datetime-local" id="eS" value="${esc(ev.start)}" style="width:100%"></div><div><label class="f">Ends</label><input class="field" type="datetime-local" id="eE" value="${esc(ev.end)}" style="width:100%"></div></div>
+    <label class="f">Remind me</label><select class="field" id="eR" style="width:100%">${opt(REMIND, ev.remind)}</select>
+    <label class="f">Color</label><div id="eC" style="display:flex;gap:6px">${COLORS.map((c) => `<button type="button" data-c="${c}" style="width:24px;height:24px;border-radius:7px;background:${c};border:2px solid ${c === ev.color ? "var(--ink)" : "transparent"}"></button>`).join("")}</div>
+    <label class="f">Notes</label><textarea class="field" id="eN" rows="2" style="width:100%">${esc(ev.notes || "")}</textarea>
+    <div class="row" style="justify-content:space-between;margin-top:14px">${isNew ? "<span></span>" : '<button class="btn" data-del style="color:var(--bad)">Delete</button>'}<div class="row" style="gap:8px"><button class="btn" data-x>Cancel</button><button class="btn pri" data-ok>Save</button></div></div>`, (m, close) => {
+    let color = ev.color;
+    m.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { color = b.dataset.c; m.querySelectorAll("[data-c]").forEach((x) => (x.style.borderColor = x.dataset.c === color ? "var(--ink)" : "transparent")); }));
+    m.querySelector("[data-x]").onclick = close;
+    const del = m.querySelector("[data-del]"); if (del) del.onclick = () => { C.events = C.events.filter((x) => x.id !== ev.id); api.remindClear("ev-" + ev.id); save(); close(); paintView(); };
+    m.querySelector("#eT").focus();
+    m.querySelector("[data-ok]").onclick = () => {
+      const t = m.querySelector("#eT").value.trim(); if (!t) return toast("Give the event a title.");
+      Object.assign(ev, { title: t.slice(0, 200), allDay: m.querySelector("#eA").checked, start: m.querySelector("#eS").value, end: m.querySelector("#eE").value, remind: m.querySelector("#eR").value, notes: m.querySelector("#eN").value.slice(0, 2000), color });
+      if (!ev.start) return toast("Pick when it starts.");
+      if (isNew) C.events.push(ev);
+      const at = new Date(ev.allDay ? ev.start.slice(0, 10) + "T09:00" : ev.start).getTime() - (+ev.remind || 0) * 60000;
+      if (ev.remind !== "" && at > Date.now()) api.remindSet({ id: "ev-" + ev.id, at, title: ev.title, teamName: "Calendar" }); else api.remindClear("ev-" + ev.id);
+      save(); close(); paintView();
+    };
+  });
+}
+const step = (n) => { if (view === "month") cur = new Date(cur.getFullYear(), cur.getMonth() + n, 1); else { cur = new Date(cur); cur.setDate(cur.getDate() + n * 7); } paintAll(); };
+$("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1); $("#today").onclick = () => { cur = new Date(); paintAll(); };
+$$("#vseg button").forEach((b) => (b.onclick = () => { view = b.dataset.v; localStorage.setItem("cypher.cal.view", view); paintView(); }));
+$("#newEv").onclick = () => editEvent(null);
+$("#addFeed").onclick = addFeed; $("#howClass").onclick = classroomHelp; $("#toTeams").onclick = () => api.open("bluejay://teams");
+addEventListener("keydown", (e) => { if (e.target.closest("input,textarea,select,.modal")) return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); if (e.key === "t") { cur = new Date(); paintAll(); } if (e.key === "m") { view = "month"; paintView(); } if (e.key === "w") { view = "week"; paintView(); } if (e.key === "a") { view = "agenda"; paintView(); } });
+CK.boot(async () => {
+  $("#app").hidden = false;
+  view = localStorage.getItem("cypher.cal.view") || "month";
+  await load(); paintAll();
+  // refresh calendar links that are older than 6 hours
+  for (const f of C.feeds) if (!f.fetched || Date.now() - f.fetched > 6 * 3600e3) refreshFeed(f).then((ok) => ok && paintView());
+});
+</script>
+</body>
+</html>

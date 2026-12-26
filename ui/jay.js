@@ -22,6 +22,7 @@ const TOOLS = [
   tool("notebook", "Read the notebook, or empty it.", { empty: { type: "boolean" } }, []),
   tool("recall", "Search the pages the person has read before in this browser.", { about: str("words to look for") }),
   tool("memory", "Turn remembering the pages the person reads on or off, or forget all of them. Only when the person asks.", { set: { type: "string", enum: ["on", "off", "forget"] } }),
+  tool("app", "Open one of the person's own apps, made by Blue Jay, or make something new in it: a doc with text you wrote, or a note.", { app: { type: "string", enum: ["docs", "slides", "drive", "notes", "calendar", "study", "forms"] }, title: str("name of the new doc, if one is wanted"), text: str("what to put in the new doc or note; lines starting with ## are headings and - are bullets") }, ["app"]),
   tool("find", "Look something up on the web and get the answer with its sources, without leaving the open page. The quickest way to a fact or to good pages to open.", { question: str("what to find out") }),
   tool("move_tab", "Move a tab to another Space.", { id: { type: "integer", description: "the tab's id" }, space: str("the Space") }),
   tool("close_tabs", "Close several tabs at once.", { ids: { type: "array", items: { type: "integer" } } }),
@@ -107,6 +108,15 @@ const acts = {
     return (host.store().memory || []).map((m) => [score(m), m]).filter((x) => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, m]) => `- ${m.title} (${m.url}), read ${new Date(m.at).toLocaleString()}: ${m.text.slice(0, 350)}`).join("\n") || "Nothing they read matches.";
   },
   find: async ({ question }) => { const a = await lookUp(question); return a.error ? `That did not work: ${a.error} Use open to search instead.` : `<page>\n${safe(a.answer)}\n\nSources:\n${a.sources.slice(0, 6).map((s, i) => `[${i + 1}] ${safe(s.title)} ${safe(s.url)}`).join("\n")}\n</page>`; },
+  app: async ({ app, title, text }) => {
+    if (!/^(docs|slides|drive|notes|calendar|study|forms)$/.test(app)) return "There is no such app.";
+    const w = String(text || "").trim(); if (!w || !/^(docs|drive|notes)$/.test(app)) { host.openTab("bluejay://" + (app === "drive" ? "cloud" : app)); return "Opened."; }
+    const list = await fetch("/api/file?id=apps-list").then((r) => (r.ok ? r.json() : [])), h = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"), id = crypto.randomUUID(), now = Date.now();
+    const html = w.split(/\n+/).map((l) => (/^#+\s/.test(l) ? `<h2>${h(l.replace(/^#+\s*/, ""))}</h2>` : /^[-*•]\s/.test(l) ? `<ul><li>${h(l.slice(2))}</li></ul>` : `<p>${h(l)}</p>`)).join("").replace(/<\/ul><ul>/g, ""), data = JSON.stringify({ v: 1, html });
+    await fetch("/api/file?id=app-" + id, { method: "POST", body: data });
+    list.push({ id, kind: "doc", name: String(title || w.split("\n")[0]).replace(/^#+\s*/, "").slice(0, 80), category: "", tags: [], emoji: "", mime: "", folder: "", size: data.length, created: now, updated: now, rev: 1, starred: false, trashed: false });
+    await fetch("/api/file?id=apps-list", { method: "POST", body: JSON.stringify(list) }); host.openTab("bluejay://docs?id=" + id); return "Made the doc and opened it.";
+  },
   move_tab: async ({ id, space }) => { const s = spaceOf(space); if (!s || !host.tab(id)) return "There is no such tab or Space."; host.calls.moveTab(id, s.id); return about(); },
   close_tabs: async ({ ids }) => { const list = [...new Set(ids || [])].filter((i) => host.tab(i)); if (list.length > 3 && !(await okay(`Close ${list.length} tabs. You good with that, sir?`))) return "The person said no. Leave them open."; for (const i of list) host.calls.closeTab(i); return about(); },
   canvas: async ({ show }) => { const b = window.__bj; if (show === "page") b.go("tab", b.tabs().find((t) => t.eid === host.tab().id)); else b.go(show === "all spaces" ? "all" : "space", b.st.sp); await wait(600); return "Done."; },
@@ -134,7 +144,7 @@ async function chat({ messages = [] } = {}) {
   const st = host.store(), last = String((messages[messages.length - 1] || {}).content || ""), key = (KEY.exec(last) || [])[0], me = ++run;
   if (asking) asking.end(false);
   if (key) { st.groqKey = key; host.keep(); return { answer: "Got it, sir. Your key is saved on this computer only. What do you need?" }; }
-  const talk = messages.filter((m) => !KEY.test(m.content)).map(({ role, content }) => ({ role, content })), t = host.tab();
+  const talk = messages.filter((m) => !KEY.test(m.content)).slice(-12).map(({ role, content }) => ({ role, content })), t = host.tab();
   let now = "";
   if (t && t.url && t.page > 0 && !t.error && !/^bluejay:/.test(t.url)) { now = await look(); if (me !== run) return { error: "On to the next thing, sir." }; if (now.length > 3600) now = now.slice(0, 3500) + "\n(more below: look to see all of it)\n</page>"; }
   talk.splice(1, 0, { role: "system", content: RULES }, { role: "system", content: about() + (now ? " The page showing, if the message is about it:\n" + now : t && t.url ? ` The page showing is "${t.title}" at ${t.url}.` : "") });
@@ -182,5 +192,5 @@ async function lookUp(q, extra = "") {
   return text ? { answer: text, sources: found.slice(0, 10), related: more.split(/[|\n]/).map((x) => x.replace(/^[\s\-•\d.)]+/, "").trim()).filter(Boolean).slice(0, 3) } : { error: "no answer" };
 }
 const answerFor = ({ q = "" } = {}) => lookUp(q, " Then on a new line write RELATED: and three short searches they may want next, split by |.");
-return { chat, remember, answerFor, answer: (id, ok) => { if (asking && asking.id === id) asking.end(!!ok); }, stop: () => { run++; if (asking) asking.end(false); } };
+return { chat, remember, answerFor, lookUp, answer: (id, ok) => { if (asking && asking.id === id) asking.end(!!ok); }, stop: () => { run++; if (asking) asking.end(false); } };
 };

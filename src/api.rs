@@ -17,7 +17,7 @@ static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
 /// What the window's page may load: its own files, and the focus radio.
 const RULES: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; \
     style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
-    media-src https://ice1.somafm.com; object-src 'none'; base-uri 'none'; form-action 'none'";
+    media-src 'self' blob: data: https://ice1.somafm.com; object-src 'none'; base-uri 'none'; form-action 'none'";
 
 pub struct Reply {
     pub status: u16,
@@ -64,6 +64,75 @@ pub fn folder() -> PathBuf {
     let home = || set("HOME").map(|h| PathBuf::from(h).join(".local/share"));
     let base = base.or_else(home).unwrap_or_else(std::env::temp_dir);
     base.join("Blue Jay")
+}
+
+/// A file of Jay's apps: gives it, writes it, or with `gone` deletes it.
+fn stored(query: &HashMap<String, String>, body: &[u8]) -> Reply {
+    let id = query.get("id").map_or("", String::as_str);
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-';
+    if id.is_empty() || id.len() > 80 || !id.chars().all(plain) {
+        return Reply::fail(400, "not the name of a file");
+    }
+    let dir = folder().join("apps");
+    let path = dir.join(id);
+    let done = |r: std::io::Result<()>| match r {
+        Ok(()) => Reply::json(&Value::Null),
+        Err(e) => Reply::fail(500, &format!("The file could not be saved: {e}")),
+    };
+    if query.contains_key("gone") {
+        let _ = std::fs::remove_file(path);
+        return Reply::json(&Value::Null);
+    }
+    if !body.is_empty() {
+        let new = dir.join(format!("{id}.new"));
+        return done(
+            std::fs::create_dir_all(&dir)
+                .and_then(|()| std::fs::write(&new, body))
+                .and_then(|()| std::fs::rename(&new, &path)),
+        );
+    }
+    match std::fs::read(path) {
+        Ok(bytes) => Reply::new("application/octet-stream", bytes),
+        Err(_) => Reply::fail(404, "no such file"),
+    }
+}
+
+/// Saves something a person asked for to their Downloads folder, under a
+/// name nothing there has yet.
+fn keep(name: &str, body: &[u8]) -> std::io::Result<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
+    let own = std::env::var_os("BLUE_JAY_DATA").map(PathBuf::from);
+    let dir = own.or_else(|| home.map(|h| PathBuf::from(h).join("Downloads")));
+    let dir = dir.unwrap_or_else(folder);
+    std::fs::create_dir_all(&dir)?;
+    let name: String = (name.chars())
+        .map(|c| {
+            if c.is_control() || r#"\/:*?"<>|"#.contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    let name = name.trim().trim_matches('.');
+    let name = if name.is_empty() {
+        "Blue Jay file"
+    } else {
+        name
+    };
+    let (stem, end) = match name.rsplit_once('.') {
+        Some((s, e)) if !s.is_empty() => (s, format!(".{e}")),
+        _ => (name, String::new()),
+    };
+    let mut path = dir.join(name);
+    for n in 2..1000 {
+        if !path.exists() {
+            break;
+        }
+        path = dir.join(format!("{stem} ({n}){end}"));
+    }
+    std::fs::write(&path, body)?;
+    Ok(path)
 }
 
 fn save(text: &[u8]) -> std::io::Result<()> {
@@ -160,6 +229,31 @@ impl Api {
             }
             "icon" => self.icon(query.get("of").map_or("", String::as_str)),
             "preview" => self.preview(query.get("of").map_or("", String::as_str)),
+            "file" => stored(&query, body),
+            "save" => match keep(query.get("name").map_or("", String::as_str), body) {
+                Ok(path) => Reply::new("text/plain", path.display().to_string().into_bytes()),
+                Err(e) => Reply::fail(500, &format!("The file could not be saved: {e}")),
+            },
+            // For Jay's apps: a picture or a calendar somebody gave the
+            // address of, and free pictures to use.
+            "picture" => self.outside(&query, |r| r.mime.starts_with("image/")),
+            "calendar" => self.outside(&query, |r| {
+                String::from_utf8_lossy(&r.bytes).contains("BEGIN:VCALENDAR")
+            }),
+            "pictures" => {
+                let q = query.get("q").map_or("", String::as_str);
+                let at = "https://api.openverse.org/v1/images/?page_size=20";
+                let answer = Url::parse_with_params(at, [("q", q)]).ok();
+                let answer = answer.and_then(|u| self.tabs.net.get(&u).ok());
+                match answer.filter(|r| r.ok()) {
+                    Some(r) => Reply::new("application/json", r.bytes),
+                    None => Reply::json(&json!({"results": []})),
+                }
+            }
+            "warm" => {
+                std::thread::spawn(crate::jay::warm);
+                Reply::json(&Value::Null)
+            }
             "store" if body.is_empty() => {
                 let text = std::fs::read(folder().join("blue-jay.json"));
                 Reply::new("application/json", text.unwrap_or_else(|_| b"{}".to_vec()))
@@ -182,12 +276,10 @@ impl Api {
         let id = v["tab"].as_u64().unwrap_or(0) as u32;
         let node = v["node"].as_u64().unwrap_or(0) as u32;
         let job = match call {
-            "open" if text("url").starts_with("bluejay://search?") => {
-                match Url::parse(&text("url")) {
-                    Ok(url) if url.scheme() == OWN => Job::Open(url),
-                    _ => return Reply::json(&json!({"error": "That is not a search."})),
-                }
-            }
+            "open" if text("url").starts_with("bluejay://") => match Url::parse(&text("url")) {
+                Ok(url) if url.scheme() == OWN => Job::Open(url),
+                _ => return Reply::json(&json!({"error": "Blue Jay has no such page."})),
+            },
             "open" => match prism_net::typed(&text("url")) {
                 Some(url) => Job::Open(url),
                 None => return Reply::json(&json!({"error": "That is not an address."})),
@@ -220,6 +312,23 @@ impl Api {
         };
         self.tabs.send(id, job);
         Reply::json(&Value::Null)
+    }
+
+    /// Something from the web for Jay's apps, if it is `right`.
+    fn outside(
+        &self,
+        query: &HashMap<String, String>,
+        right: fn(&prism_net::Resource) -> bool,
+    ) -> Reply {
+        let url = query.get("of").and_then(|u| Url::parse(u).ok());
+        let url = url.filter(|u| u.scheme() == "https");
+        let got = url.and_then(|u| self.tabs.net.get(&u).ok());
+        match got.filter(|r| r.ok() && right(r)) {
+            Some(r) if r.mime == "image/svg+xml" => Reply::new("image/svg+xml", r.bytes),
+            Some(r) if r.mime.starts_with("image/") => Reply::new("image/png", r.bytes),
+            Some(r) => Reply::new("text/plain; charset=utf-8", r.bytes),
+            None => Reply::fail(404, "That address did not give the right kind of file."),
+        }
     }
 
     /// A picture of a page no tab shows. Each is opened on a thread of its

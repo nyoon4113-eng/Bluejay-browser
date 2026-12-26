@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Blue Jay Forms</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="cloud-kit.css">
+<style>
+body{overflow:hidden}
+.lay{display:grid;grid-template-columns:250px 1fr;height:100vh}
+.side{border-right:1px solid var(--line);padding:18px 12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.side h1{font:400 26px var(--f-d);margin:0 6px 10px;letter-spacing:-.02em}
+.fi{padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;display:flex;gap:8px;align-items:center}.fi:hover{background:var(--card)}.fi.on{background:var(--card-2)}
+.fi i{width:9px;height:9px;border-radius:50%;flex:none}.fi span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fi small{color:var(--mute)}
+.main{overflow:auto}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;padding:12px 22px;background:var(--bg);border-bottom:1px solid var(--line)}
+.tab{padding:7px 14px;border-radius:20px;font-size:13px;opacity:.7}.tab.on{background:var(--card-2);opacity:1}
+.wrap{max-width:760px;margin:0 auto;padding:22px 22px 120px}
+.head{border:1px solid var(--line);border-top:8px solid var(--fc,#e08a3c);border-radius:14px;padding:18px 20px;background:var(--card);margin-bottom:14px}
+.head .t{font:400 28px var(--f-d);outline:none}.head .d{color:var(--mute);margin-top:6px;outline:none;font-size:14px;white-space:pre-wrap}
+.qc{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--card);margin-bottom:12px;position:relative}
+.qc.sel{border-left:4px solid var(--fc,#e08a3c)}
+.qc .qt{font-size:15.5px;outline:none;flex:1;min-width:0}
+.qc .row{display:flex;gap:8px;align-items:center}
+.opt{display:flex;gap:8px;align-items:center;margin:6px 0}.opt input.field{flex:1}
+.opt .key{font-size:11.5px;padding:3px 8px;border-radius:12px;border:1px solid var(--line);opacity:.6}.opt .key.on{opacity:1;border-color:#3fae6a;color:#3fae6a}
+.qf{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.qf button{opacity:.65;padding:3px 7px;border-radius:7px}.qf button:hover{opacity:1;background:var(--card-2)}
+.add{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.fill .qc .qt{font-weight:500}.fill label.ch{display:flex;gap:10px;align-items:center;padding:7px 0;cursor:pointer;font-size:14.5px}
+.fill .req{color:#e0533c}
+.scale{display:flex;gap:6px;flex-wrap:wrap}.scale button{width:40px;height:40px;border:1px solid var(--line);border-radius:10px}.scale button.on{background:var(--fc,#e08a3c);color:#111;border-color:transparent}
+.err{color:#e0533c;font-size:12.5px;margin-top:6px}
+.res .qc h3{font-size:15px;margin:0 0 10px;font-weight:500}
+.hb{display:grid;grid-template-columns:minmax(80px,200px) 1fr 54px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.hb .tr{height:12px;border-radius:6px;background:var(--card-2);overflow:hidden}.hb .tr b{display:block;height:100%;background:var(--fc,#e08a3c);border-radius:6px;transition:width .5s}
+.txt{font-size:13.5px;padding:6px 10px;border-radius:8px;background:var(--card-2);margin:4px 0;white-space:pre-wrap}
+.big{display:flex;gap:12px;margin-bottom:14px}.big div{flex:1;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}.big b{font:400 30px var(--f-d);display:block}.big span{color:var(--mute);font-size:12.5px}
+.empty{color:var(--mute);text-align:center;padding:80px 20px;font-size:14px}
+.sw{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent}.sw.on{border-color:var(--ink,#fff)}
+</style>
+<link rel="stylesheet" href="apps-look.css">
+</head>
+<body>
+<div class="lay" id="app" hidden>
+  <div class="side">
+    <h1 data-brand>Forms</h1>
+    <button class="btn sm pri" id="new">+ New form</button>
+    <button class="btn sm" id="aiNew">✦ Make with AI</button>
+    <div style="height:8px"></div>
+    <div id="list"></div>
+  </div>
+  <div class="main" id="main"></div>
+</div>
+<script src="apps-bridge.js"></script>
+<script src="cloud-kit.js"></script>
+<script>
+const { esc, toast } = CK, api = CK.api, $ = (s) => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10);
+const COLORS = ["#e08a3c", "#8f7bff", "#3fae6a", "#3f8fe0", "#e0533c", "#d4a72c"];
+const TYPES = { short: "Short answer", long: "Paragraph", choice: "Multiple choice", check: "Checkboxes", scale: "Scale 1–5", date: "Date" };
+let FORMS = [], id = null, F = null, view = "edit", sel = null, fillA = {}, tried = false;
+const save = CK.debounce(async () => { if (id && F) { await api.write(id, F, { name: F.title || "Untitled form" }); const it = FORMS.find((x) => x.id === id); if (it) it.name = F.title; list(); } }, 400);
+const blank = () => ({ v: 1, title: "Untitled form", desc: "", color: COLORS[0], quiz: false, questions: [{ id: uid(), type: "short", q: "Your name", req: true, opts: [] }], responses: [] });
+
+async function loadList() { const r = await api.list(); FORMS = (Array.isArray(r) ? r : []).filter((x) => x.kind === "form" && !x.trashed).sort((a, b) => (b.modified || 0) - (a.modified || 0)); list(); }
+function list() { $("#list").innerHTML = FORMS.map((f) => `<div class="fi ${f.id === id ? "on" : ""}" data-id="${f.id}"><i style="background:${esc((f.id === id && F ? F.color : f.color) || COLORS[0])}"></i><span>${esc(f.name || "Untitled form")}</span></div>`).join("") || `<div style="color:var(--mute);font-size:12.5px;padding:6px">No forms yet.</div>`;
+  document.querySelectorAll(".fi").forEach((el) => (el.onclick = () => open(el.dataset.id))); }
+async function open(fid) {
+  const r = await api.read(fid); if (r.error) return toast(r.error);
+  try { F = { ...blank(), ...JSON.parse(r.content || "{}") }; } catch { F = blank(); }
+  id = fid; view = "edit"; sel = null; fillA = {}; tried = false; history.replaceState(null, "", "?id=" + fid); list(); paint();
+}
+async function createForm(data) { const d = await api.create("form", { name: data.title || "Untitled form" }, data); if (d.error) return toast(d.error); FORMS.unshift({ id: d.id, name: data.title }); await open(d.id); }
+
+function paint() {
+  if (!F) return;
+  document.body.style.setProperty("--fc", F.color);
+  const n = F.responses.length;
+  $("#main").innerHTML = `<div class="bar"><button class="tab ${view === "edit" ? "on" : ""}" data-v="edit">Questions</button><button class="tab ${view === "fill" ? "on" : ""}" data-v="fill">Fill in</button><button class="tab ${view === "res" ? "on" : ""}" data-v="res">Responses${n ? ` (${n})` : ""}</button><div style="flex:1"></div>
+    ${view === "edit" ? `${COLORS.map((c) => `<span class="sw ${c === F.color ? "on" : ""}" data-c="${c}" style="background:${c}"></span>`).join("")}<label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-left:8px"><input type="checkbox" id="quiz" ${F.quiz ? "checked" : ""}> Quiz (auto-score)</label>` : ""}
+    ${view === "res" && n ? `<button class="btn sm" id="csv">Export CSV</button><button class="btn sm" id="clr">Clear</button>` : ""}<button class="btn sm" id="del" title="Delete form">🗑</button></div><div class="wrap ${view}" id="body"></div>`;
+  document.querySelectorAll(".tab").forEach((b) => (b.onclick = () => { view = b.dataset.v; tried = false; paint(); }));
+  $("#del").onclick = async () => { const fid = id; await api.update(fid, { trashed: true }); FORMS = FORMS.filter((x) => x.id !== fid); id = null; F = null; list(); welcome(); toast("Form moved to the trash in Drive."); };
+  if (view === "edit") editView(); else if (view === "fill") fillView(); else resView();
+}
+
+// ---------- build ----------
+function editView() {
+  document.querySelectorAll(".sw").forEach((s) => (s.onclick = () => { F.color = s.dataset.c; save(); paint(); }));
+  $("#quiz").onchange = (e) => { F.quiz = e.target.checked; save(); paint(); };
+  const B = $("#body");
+  B.innerHTML = `<div class="head"><div class="t" contenteditable="true" id="ft">${esc(F.title)}</div><div class="d" contenteditable="true" id="fd" data-ph="Description">${esc(F.desc) || ""}</div></div>
+    ${F.questions.map((q, i) => qCard(q, i)).join("")}
+    <div class="add">${Object.entries(TYPES).map(([k, v]) => `<button class="btn sm" data-add="${k}">+ ${v}</button>`).join("")}</div>`;
+  $("#ft").oninput = (e) => { F.title = e.target.innerText.trim().slice(0, 120) || "Untitled form"; save(); };
+  $("#fd").oninput = (e) => { F.desc = e.target.innerText.slice(0, 2000); save(); };
+  B.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => { const q = { id: uid(), type: b.dataset.add, q: "", req: false, opts: ["choice", "check"].includes(b.dataset.add) ? ["Option 1", "Option 2"] : [] }; F.questions.push(q); sel = q.id; save(); paint(); B.querySelector(`[data-q="${q.id}"] .qt`)?.focus(); }));
+  B.querySelectorAll(".qc").forEach((el) => {
+    const q = F.questions.find((x) => x.id === el.dataset.q), i = F.questions.indexOf(q);
+    el.onclick = () => { if (sel !== q.id) { sel = q.id; B.querySelectorAll(".qc").forEach((c) => c.classList.toggle("sel", c === el)); } };
+    el.querySelector(".qt").oninput = (e) => { q.q = e.target.innerText.trim().slice(0, 500); save(); };
+    el.querySelector("select").onchange = (e) => { q.type = e.target.value; if (["choice", "check"].includes(q.type) && !q.opts.length) q.opts = ["Option 1", "Option 2"]; delete q.ans; save(); paint(); };
+    el.querySelectorAll(".opt input.field").forEach((inp, k) => (inp.oninput = () => { q.opts[k] = inp.value.slice(0, 200); save(); }));
+    el.querySelectorAll("[data-rmo]").forEach((b) => (b.onclick = () => { q.opts.splice(+b.dataset.rmo, 1); delete q.ans; save(); paint(); }));
+    el.querySelectorAll("[data-key]").forEach((b) => (b.onclick = () => { const k = +b.dataset.key; if (q.type === "choice") q.ans = k; else { const s = new Set(q.ans || []); s.has(k) ? s.delete(k) : s.add(k); q.ans = [...s].sort(); } save(); paint(); }));
+    const ao = el.querySelector("[data-addopt]"); if (ao) ao.onclick = () => { q.opts.push("Option " + (q.opts.length + 1)); save(); paint(); };
+    const ak = el.querySelector("[data-anstext]"); if (ak) ak.oninput = () => { q.ans = ak.value.slice(0, 200); save(); };
+    const pts = el.querySelector("[data-pts]"); if (pts) pts.oninput = () => { q.pts = Math.max(0, Math.min(100, +pts.value || 0)); save(); };
+    el.querySelector("[data-req]").onchange = (e) => { q.req = e.target.checked; save(); };
+    el.querySelector("[data-up]").onclick = () => { if (i > 0) { F.questions.splice(i - 1, 0, F.questions.splice(i, 1)[0]); save(); paint(); } };
+    el.querySelector("[data-dn]").onclick = () => { if (i < F.questions.length - 1) { F.questions.splice(i + 1, 0, F.questions.splice(i, 1)[0]); save(); paint(); } };
+    el.querySelector("[data-dup]").onclick = () => { const c = JSON.parse(JSON.stringify(q)); c.id = uid(); F.questions.splice(i + 1, 0, c); save(); paint(); };
+    el.querySelector("[data-rm]").onclick = () => { F.questions.splice(i, 1); save(); paint(); CK.toastAction("Question deleted.", "Undo", () => { F.questions.splice(i, 0, q); save(); paint(); }); };
+  });
+}
+function qCard(q, i) {
+  const opts = ["choice", "check"].includes(q.type) ? q.opts.map((o, k) => {
+    const on = q.type === "choice" ? q.ans === k : (q.ans || []).includes(k);
+    return `<div class="opt"><span style="opacity:.5">${q.type === "choice" ? "◯" : "☐"}</span><input class="field" value="${esc(o)}">${F.quiz ? `<button class="key ${on ? "on" : ""}" data-key="${k}">${on ? "✓ Correct" : "Correct?"}</button>` : ""}<button data-rmo="${k}" title="Remove" style="opacity:.5">✕</button></div>`; }).join("") + `<button class="btn sm" data-addopt style="margin-top:4px">+ Add option</button>`
+    : `<div style="color:var(--mute);font-size:13px;margin-top:8px;border-bottom:1px dashed var(--line);padding-bottom:6px;width:60%">${q.type === "scale" ? "1 · 2 · 3 · 4 · 5" : q.type === "date" ? "Month / day / year" : q.type === "long" ? "Long answer text" : "Short answer text"}</div>${F.quiz && q.type === "short" ? `<input class="field" data-anstext placeholder="Correct answer (not case sensitive)" value="${esc(q.ans || "")}" style="margin-top:8px;width:60%">` : ""}`;
+  return `<div class="qc ${sel === q.id ? "sel" : ""}" data-q="${q.id}"><div class="row"><div class="qt" contenteditable="true" spellcheck="true">${esc(q.q)}</div><select class="field" style="width:auto">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${k === q.type ? "selected" : ""}>${v}</option>`).join("")}</select></div>${q.q ? "" : `<div style="color:var(--mute);font-size:12px;margin-top:2px">Type your question</div>`}
+    ${opts}<div class="qf">${F.quiz ? `<label>Points <input class="field" data-pts type="number" min="0" max="100" value="${q.pts ?? 1}" style="width:58px"></label>` : ""}<label style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-req ${q.req ? "checked" : ""}> Required</label><button data-up title="Move up">↑</button><button data-dn title="Move down">↓</button><button data-dup title="Duplicate">⧉</button><button data-rm title="Delete">✕</button></div></div>`;
+}
+
+// ---------- fill ----------
+function fillView() {
+  const B = $("#body");
+  B.innerHTML = `<div class="head"><div class="t">${esc(F.title)}</div>${F.desc ? `<div class="d">${esc(F.desc)}</div>` : ""}<div style="font-size:12px;color:var(--mute);margin-top:8px">${F.questions.some((q) => q.req) ? '<span class="req">*</span> Required · ' : ""}Answers are saved on this computer.</div></div>
+    ${F.questions.map((q) => { const v = fillA[q.id], miss = tried && q.req && empty(v);
+      let inp = "";
+      if (q.type === "short") inp = `<input class="field" data-in="${q.id}" value="${esc(v || "")}" style="width:100%;margin-top:10px">`;
+      else if (q.type === "long") inp = `<textarea class="field" data-in="${q.id}" rows="4" style="width:100%;margin-top:10px">${esc(v || "")}</textarea>`;
+      else if (q.type === "date") inp = `<input class="field" type="date" data-in="${q.id}" value="${esc(v || "")}" style="margin-top:10px">`;
+      else if (q.type === "scale") inp = `<div class="scale" style="margin-top:10px">${[1, 2, 3, 4, 5].map((k) => `<button data-sc="${q.id}" data-k="${k}" class="${v === k ? "on" : ""}">${k}</button>`).join("")}</div>`;
+      else inp = q.opts.map((o, k) => `<label class="ch"><input type="${q.type === "choice" ? "radio" : "checkbox"}" name="r${q.id}" data-op="${q.id}" data-k="${k}" ${q.type === "choice" ? (v === k ? "checked" : "") : ((v || []).includes(k) ? "checked" : "")}>${esc(o)}</label>`).join("");
+      return `<div class="qc"><div class="qt">${esc(q.q || "Untitled question")} ${q.req ? '<span class="req">*</span>' : ""}</div>${inp}${miss ? `<div class="err">This question is required.</div>` : ""}</div>`; }).join("")}
+    <div class="row" style="justify-content:space-between"><button class="btn pri" id="send">Submit</button><button class="btn sm" id="reset">Clear form</button></div>`;
+  B.querySelectorAll("[data-in]").forEach((el) => (el.oninput = () => (fillA[el.dataset.in] = el.value.slice(0, 5000))));
+  B.querySelectorAll("[data-sc]").forEach((el) => (el.onclick = () => { fillA[el.dataset.sc] = +el.dataset.k; fillView(); }));
+  B.querySelectorAll("[data-op]").forEach((el) => (el.onchange = () => { const q = F.questions.find((x) => x.id === el.dataset.op), k = +el.dataset.k;
+    if (q.type === "choice") fillA[q.id] = k; else { const s = new Set(fillA[q.id] || []); el.checked ? s.add(k) : s.delete(k); fillA[q.id] = [...s].sort(); } }));
+  $("#reset").onclick = () => { fillA = {}; tried = false; fillView(); };
+  $("#send").onclick = () => {
+    if (F.questions.some((q) => q.req && empty(fillA[q.id]))) { tried = true; fillView(); toast("Answer the required questions first."); return; }
+    const r = { id: uid(), at: Date.now(), a: { ...fillA } }; if (F.quiz) r.score = grade(r.a);
+    F.responses.push(r); save(); fillA = {}; tried = false; CK.confetti($("#send"));
+    $("#body").innerHTML = `<div class="head"><div class="t">${esc(F.title)}</div><div class="d" style="color:inherit;margin-top:12px">Your response was saved.${F.quiz ? ` Score: <b>${r.score.got} / ${r.score.max}</b>` : ""}</div>
+      ${F.quiz ? `<div style="margin-top:12px">${F.questions.filter(gradable).map((q) => { const ok = right(q, r.a[q.id]); return `<div class="txt">${ok ? "✓" : "✕"} ${esc(q.q)}${ok ? "" : ` · correct: ${esc(keyText(q))}`}</div>`; }).join("")}</div>` : ""}
+      <div class="row" style="margin-top:16px"><button class="btn sm pri" id="again">Submit another response</button></div></div>`;
+    $("#again").onclick = () => fillView(); paintTabs();
+  };
+}
+const empty = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+const gradable = (q) => (q.type === "choice" && q.ans != null) || (q.type === "check" && (q.ans || []).length) || (q.type === "short" && String(q.ans || "").trim());
+const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!]$/, "");
+function right(q, v) { if (q.type === "choice") return v === q.ans; if (q.type === "check") return JSON.stringify([...(v || [])].sort()) === JSON.stringify([...(q.ans || [])].sort()); return norm(v) === norm(q.ans); }
+function keyText(q) { if (q.type === "choice") return q.opts[q.ans] || ""; if (q.type === "check") return (q.ans || []).map((k) => q.opts[k]).join(", "); return q.ans; }
+function grade(a) { let got = 0, max = 0; for (const q of F.questions.filter(gradable)) { const p = q.pts ?? 1; max += p; if (right(q, a[q.id])) got += p; } return { got, max }; }
+function paintTabs() { const t = document.querySelector('.tab[data-v="res"]'); if (t) t.textContent = `Responses (${F.responses.length})`; }
+
+// ---------- responses ----------
+function ansText(q, v) { if (empty(v)) return ""; if (q.type === "choice") return q.opts[v] ?? ""; if (q.type === "check") return v.map((k) => q.opts[k]).filter((x) => x != null).join("; "); return String(v); }
+function resView() {
+  const B = $("#body"), R = F.responses;
+  if (!R.length) { B.innerHTML = `<div class="empty">No responses yet. Open <b>Fill in</b> to answer on this computer.</div>`; return; }
+  const avg = F.quiz ? R.reduce((s, r) => s + (r.score ? r.score.got / (r.score.max || 1) : 0), 0) / R.length : 0;
+  B.innerHTML = `<div class="big"><div><b>${R.length}</b><span>responses</span></div><div><b>${CK.ago(Math.max(...R.map((r) => r.at)))}</b><span>latest</span></div>${F.quiz ? `<div><b>${Math.round(avg * 100)}%</b><span>average score</span></div>` : ""}</div>
+    ${F.questions.map((q) => {
+      const vals = R.map((r) => r.a[q.id]).filter((v) => !empty(v));
+      let body = `<div style="color:var(--mute);font-size:12.5px;margin-bottom:6px">${vals.length} answer${vals.length === 1 ? "" : "s"}</div>`;
+      if (["choice", "check", "scale"].includes(q.type)) {
+        const labels = q.type === "scale" ? ["1", "2", "3", "4", "5"] : q.opts, cnt = labels.map(() => 0);
+        for (const v of vals) { if (q.type === "check") v.forEach((k) => cnt[k] != null && cnt[k]++); else { const k = q.type === "scale" ? v - 1 : v; if (cnt[k] != null) cnt[k]++; } }
+        const tot = vals.length || 1;
+        body += labels.map((l, k) => `<div class="hb"><span title="${esc(l)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${F.quiz && (q.ans === k || (q.ans || []).includes?.(k)) ? "✓ " : ""}${esc(l)}</span><div class="tr"><b style="width:${Math.round((cnt[k] / tot) * 100)}%"></b></div><span>${cnt[k]} · ${Math.round((cnt[k] / tot) * 100)}%</span></div>`).join("");
+        if (q.type === "scale" && vals.length) body += `<div style="font-size:12.5px;color:var(--mute);margin-top:6px">Average ${(vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1)} / 5</div>`;
+      } else body += vals.slice(-30).reverse().map((v) => `<div class="txt">${esc(String(v))}</div>`).join("") + (vals.length > 30 ? `<div style="font-size:12px;color:var(--mute)">…and ${vals.length - 30} more (export CSV to see all)</div>` : "");
+      return `<div class="qc"><h3>${esc(q.q || "Untitled question")}</h3>${body}</div>`; }).join("")}`;
+  $("#csv").onclick = () => {
+    const cell = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+    const head = ["Submitted", ...F.questions.map((q) => q.q || "Question"), ...(F.quiz ? ["Score"] : [])];
+    const rows = R.map((r) => [new Date(r.at).toLocaleString(), ...F.questions.map((q) => ansText(q, r.a[q.id])), ...(F.quiz ? [r.score ? `${r.score.got}/${r.score.max}` : ""] : [])]);
+    const name = ((F.title || "form").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60) || "form") + " responses.csv";
+    api.saveFile({ name, html: "﻿" + [head, ...rows].map((x) => x.map(cell).join(",")).join("\r\n") }).then((r) => r && r.ok && toast("Saved to " + r.path));
+  };
+  $("#clr").onclick = () => { const old = F.responses; F.responses = []; save(); paint(); CK.toastAction("Responses cleared.", "Undo", () => { F.responses = old; save(); paint(); }); };
+}
+
+// ---------- AI ----------
+$("#new").onclick = () => createForm(blank());
+$("#aiNew").onclick = async () => {
+  const topic = await CK.prompt("Make a form with Jay", "", { ok: "Make it", label: "What is it for?", hint: "e.g. 10-question quiz on the water cycle, or robotics club sign-up sheet" });
+  if (!topic || !topic.trim()) return;
+  toast("Jay is writing your form…");
+  const r = await api.formMake({ topic: topic.trim() });
+  if (r.error) return toast(r.error);
+  await createForm({ ...blank(), title: r.title, desc: r.desc || "", quiz: !!r.quiz, questions: r.questions });
+};
+
+function welcome() { $("#main").innerHTML = CK.empty({ title: "Ask anything, collect the answers", text: "Make a sign-up sheet, a poll or a practice quiz that grades itself. Answers are filled in on this computer and stay there.", acts: '<button class="btn pri" id="wNew">+ New form</button><button class="btn" id="wAi">✦ Make with AI</button>' }); $("#wNew").onclick = () => $("#new").click(); $("#wAi").onclick = () => $("#aiNew").click(); }
+CK.boot(async () => { $("#app").hidden = false; await loadList(); const q = new URLSearchParams(location.search).get("id"); if (q && FORMS.some((f) => f.id === q)) open(q); else if (FORMS[0]) open(FORMS[0].id); else welcome(); });
+</script>
+</body>
+</html>

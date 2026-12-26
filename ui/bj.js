@@ -193,7 +193,7 @@ const ao=(k,n,cls='')=>`<span class="orb ao ${cls}" style="--c:${k}"><b>${esc(mo
 const BMK=['#8fb0ff','#d9468f','#2fbf7a','#d2582a','#ffcf4a'];
 function libDraw(){const lib=$('lib'),v=L.v;
  const head=`<div class="lh"><div class="seg s4" data-lib>${[['apps','Apps'],['bm','Bookmarks'],['hist','History'],['dl','Downloads'],['ext','Extensions']].map(x=>`<button data-lv="${x[0]}" aria-pressed="${v==x[0]}">${x[1]}</button>`).join('')}</div><button class="lx" data-lx aria-label="Close">${XS}</button></div>`;
- if(v=='apps'){const show=a=>L.cat=='All'||(L.cat=='Pinned'?a.pin:a.c==L.cat);
+ if(v=='apps'){const show=a=>L.cat=='All'?!a.pin:a.c==L.cat;
   lib.innerHTML=head+`<h3>Apps</h3><div class="sub">${APPS.length} apps · each opens as a tab in this Space</div><label class="fld">${SVGS}<input data-lq placeholder="Find an app" aria-label="Find an app" autocomplete="off"></label>
   <div class="body">${APPS.length?'':'<div class="none">No apps yet. Your pinned sites and the sites you visit most show up here.</div>'}${L.cat=='All'?`<div class="pins">${APPS.filter(a=>a.pin).map(a=>`<button data-app="${esc(a.n)}" data-s="${esc((a.n+' '+a.d).toLowerCase())}">${ao(a.k,a.n)}${esc(a.n)}</button>`).join('')}</div>`:''}
   <div class="chs">${ACAT.map(c=>`<button data-cat="${c}" class="${c==L.cat?'on':''}">${c}</button>`).join('')}</div>
@@ -484,7 +484,7 @@ function srDraw(){const it=srItems();srSel=Math.min(srSel,Math.max(0,it.length-1
   :`<button class="it" data-i="${i}" role="option" aria-selected="${i==srSel}">${fav(x.t)}${esc(x.t.t)}<span class="u">${esc(x.t.u||S[x.t.s].name)}</span></button>`)).join(''):`<div class="none">No sites match. Turn off Sites only to ask Jay.</div>`);sr._it=it}
 function srPick(i){const x=(sr._it||[])[i];if(!x)return;srHide();ask.value='';ask.blur();x.k=='jay'?jAsk(x.q):x.k=='web'?searchWeb(x.q):x.k=='int'?openLib(x.pg):go('tab',x.t)}
 const srShow=()=>{srDraw();sr.classList.remove('hide')},srHide=()=>sr.classList.add('hide');
-ask.addEventListener('focus',srShow);ask.addEventListener('input',()=>{srSel=0;srDraw()});
+ask.addEventListener('focus',()=>{srShow();fetch('/api/warm')});ask.addEventListener('input',()=>{srSel=0;srDraw()});
 ask.addEventListener('keydown',e=>{const n=(sr._it||[]).length;if(e.key=='ArrowDown'){e.preventDefault();srSel=(srSel+1)%Math.max(1,n);srDraw()}else if(e.key=='ArrowUp'){e.preventDefault();srSel=(srSel-1+n)%Math.max(1,n);srDraw()}
  else if(e.key=='Enter'){e.preventDefault();srPick(srSel)}else if(e.key=='Escape'){srHide();ask.blur()}});
 sr.addEventListener('pointerdown',e=>e.preventDefault());
@@ -849,12 +849,14 @@ function libData() {
     if (libOpen() && L.v == "ext") libDraw();
   });
 }
+/* Jay's own apps, first in the list */
+var JAPPS = [["Docs", "docs", "#0a84ff"], ["Slides", "slides", "#ff9f0a"], ["Drive", "cloud", "#30d158"], ["Notes", "notes", "#ffd60a"], ["Calendar", "calendar", "#ff453a"], ["Study", "study", "#bf5af2"], ["Forms", "forms", "#64d2ff"]].map(([n, u, k]) => ({ n, d: "bluejay://" + u, k, c: "Jay's apps" }));
 function appsData(top) {
   const pins = listOf((SETS || SET0).pins).filter((p) => p && typeof p.url == "string");
   if (top) appsData.top = top.filter((x) => x && typeof x.url == "string");
   const src = pins.length ? pins.map((p) => ({ n: String(p.name || hostOf(p.url)), d: p.url, pin: 1 })) : (appsData.top || []).slice(0, 12).map((x) => ({ n: String(x.title || x.host || x.url), d: x.url }));
-  APPS.splice(0, APPS.length, ...src.map((a) => ({ n: a.n, d: a.d, k: inkOf(a.n), c: "All", pin: a.pin })));
-  ACAT.splice(0, ACAT.length, "All", "Pinned");
+  APPS.splice(0, APPS.length, ...JAPPS, ...src.map((a) => ({ n: a.n, d: a.d, k: inkOf(a.n), c: "Sites", pin: a.pin })));
+  ACAT.splice(0, ACAT.length, "All", "Jay's apps", "Sites");
 }
 BMF.splice(0, BMF.length, { n: "Bookmarks", ic: "★" });
 function planData() {

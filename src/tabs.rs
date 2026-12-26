@@ -711,26 +711,48 @@ impl Runner<'_> {
             return;
         }
         let net = self.tabs.net.clone();
-        let opened = match net.visit(&visit) {
+        let early = match net.visit(&visit) {
             Ok(file) if !Engine::can_show(&file) => return self.save(file),
             Ok(page) => {
-                self.engine.show(&net, &page);
-                Ok(())
+                self.opened = Instant::now();
+                // The page as it was sent is there to read while its
+                // scripts come and run.
+                let early = self.engine.begin(&net, &page);
+                if early {
+                    self.arrived(&url);
+                    self.show();
+                    self.coming = self.engine.fetch_pictures(&net);
+                }
+                self.engine.finish();
+                early
             }
-            Err(e) => Err(e),
+            Err(e) => {
+                self.engine.load("");
+                self.tell(|t| {
+                    t.loading = false;
+                    t.title = url.host_str().unwrap_or("").to_owned();
+                    t.error = e;
+                });
+                return;
+            }
         };
-        self.opened = Instant::now();
-        if let Err(e) = opened {
-            self.engine.load("");
-            self.tell(|t| {
-                t.loading = false;
-                t.title = url.host_str().unwrap_or("").to_owned();
-                t.error = e;
-            });
-            return;
+        if !early {
+            self.arrived(&url);
         }
+        self.show();
+        // Those that are on their way go on; the rest is asked for then.
+        if self.coming.is_none() {
+            self.coming = self.engine.fetch_pictures(&net);
+        }
+        if self.coming.is_none() {
+            self.tell(|t| t.loading = false);
+        }
+    }
+
+    /// Tells of the page that opened, asked for at `url`.
+    fn arrived(&mut self, url: &Url) {
         // Where it ended up, if it was sent on.
-        let url = self.engine.url().unwrap_or(url);
+        let url = self.engine.url().unwrap_or_else(|| url.clone());
         let title = self.engine.title().unwrap_or_else(|| url.to_string());
         let part = url.fragment().and_then(|p| self.engine.part_at(p));
         self.engine.scrolled(part.unwrap_or(0.0), 1.0);
@@ -743,11 +765,6 @@ impl Runner<'_> {
             t.page += 1;
             t.jump = (t.jump.0 + 1, part.unwrap_or(0.0));
         });
-        self.show();
-        self.coming = self.engine.fetch_pictures(&net);
-        if self.coming.is_none() {
-            self.tell(|t| t.loading = false);
-        }
     }
 
     /// A file came, and not a page: it is for saving, and the page before it

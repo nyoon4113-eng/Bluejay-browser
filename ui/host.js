@@ -102,7 +102,7 @@ async function listen() {
   }
 }
 function heard(n) {
-  const t = tab(n.id); if (!t) return;
+  const t = tab(n.id); if (!t || !n.url) return;               // no address yet: its page is only starting
   const was = { loading: t.loading, page: t.page, change: t.change, error: t.error, jumps: t.jumps };
   Object.assign(t, { url: n.url, loading: n.loading, error: n.error, back: n.back, forward: n.forward, page: n.page, change: n.change, height: n.height, fields: n.fields, hover: n.hover, jumps: n.jumps });
   if (!n.loading || n.page !== was.page) t.title = n.title || hostOf(n.url);

@@ -65,8 +65,10 @@ pub fn open(api: Api) -> Result<(), Box<dyn std::error::Error>> {
         .with_min_inner_size(LogicalSize::new(760.0, 520.0));
     #[cfg(windows)]
     let make = {
-        use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
-        let icon = tao::window::Icon::from_resource(1, None).ok();
+        use tao::platform::windows::WindowBuilderExtWindows;
+        // 64 by 64 pixels, for the taskbar and the window list.
+        let picture = include_bytes!("../assets/blue-jay-64.rgba").to_vec();
+        let icon = tao::window::Icon::from_rgba(picture, 64, 64).ok();
         make.with_window_icon(icon.clone())
             .with_taskbar_icon(icon)
             .with_undecorated_shadow(true)

@@ -1,7 +1,7 @@
 [package]
 name = "blue-jay"
 description = "Blue Jay, the premium AI browser. Its window, with every page drawn by PRISM."
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 authors = ["Nathan Yoon"]
 license-file = "LICENSE"

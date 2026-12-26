@@ -74,7 +74,7 @@ const world=$('world'),view=$('view');
 S.forEach((s,si)=>world.insertAdjacentHTML('beforeend',`<div class="glow" data-g="${si}" style="background:radial-gradient(closest-side,${s.c}66,transparent)"></div><div class="slab" data-s="${si}" style="--c:${s.c}">${esc(s.name)}<small></small></div>`));
 function mount(t){const el=document.createElement('div');el.className='card';el.dataset.id=t.id;el.setAttribute('role','button');el.setAttribute('aria-label','Open '+t.t);
  const cap=document.createElement('div');cap.className='cap2';world.append(el,cap);t.el=el;t.cap=cap;paint(t);place(t)}
-function paint(t){t.el.innerHTML=page(t);t.el.style.setProperty('--c',S[t.s].c);t.cap.innerHTML=fav(t)+esc(t.t)}
+function paint(t){put(t.el,page(t));t.el.style.setProperty('--c',S[t.s].c);put(t.cap,fav(t)+esc(t.t))}
 function place(t){t.el.style.width=W+'px';t.el.style.height=H+'px';t.el.style.left=t.x+'px';t.el.style.top=t.y+'px';t.cap.style.left=t.x+4+'px';t.cap.style.top=t.y+H+'px'}
 tabs.forEach(t=>mount(t));
 const byId=id=>tabs.find(t=>t.id===id);
@@ -96,39 +96,51 @@ const T0=tabs.find(t=>t.eid===ST0.activeId)||tabs[0];let st={lv:'tab',sp:T0.s,id
 const lastOf=[];S.forEach((_,i)=>lastOf[i]=(tabs.find(t=>t.s===i)||{}).id);
 const cur=()=>byId(st.id)||tabs[0];
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+/* Moving the camera only moves layers: the sizes and colors that depend on it change in steps, so pages, labels and
+   shadows are not painted again for every frame. */
+const near=(k,v,by)=>{if(near[k]!==undefined&&Math.abs(near[k]-v)<by&&v!==0&&v!==1)return false;near[k]=v;return true};
+const seat=c=>`translate(${RX+VW/2-c.cx*c.s}px,${RY+VH/2-c.cy*c.s}px) scale(${c.s})`;
 function draw(){
- const tx=RX+VW/2-cam.cx*cam.s,ty=RY+VH/2-cam.cy*cam.s;world.style.transform=`translate(${tx}px,${ty}px) scale(${cam.s})`;
- let gs=90;while(gs*cam.s<22)gs*=4;const a=gs*cam.s,b=a*2.5,gr=$('grid');
- gr.style.setProperty('--ga',sm(22,44,a));gr.style.backgroundSize=`${a}px ${a}px,${b}px ${b}px`;
- gr.style.backgroundPosition=`${tx-a/2}px ${ty-a/2}px,${tx*.62-b/2}px ${ty*.62-b/2}px`;
- const out=1-sm(.9,1,cam.s),stg=$('stage');stg.style.setProperty('--out',out);view.style.setProperty('--s',cam.s);view.style.setProperty('--out',out);
- view.style.setProperty('--cap',sm(.12,.18,cam.s)*(1-sm(.55,.75,cam.s)));const aS=allCam().s;view.style.setProperty('--lab',1-sm(aS*1.25,aS*1.6,cam.s))}
-/* a soft spring: starts gently, settles without a bounce */
-const spring=r=>{const k=7.5;return(1-(1+k*r)*Math.exp(-k*r))/(1-(1+k)*Math.exp(-k))};
+ const tx=RX+VW/2-cam.cx*cam.s,ty=RY+VH/2-cam.cy*cam.s;world.style.transform=seat(cam);
+ let a=90*cam.s;while(a<34)a*=2;const gr=$('grid');if(near('grid',a,.05))gr.style.backgroundSize=`${a}px ${a}px,${2*a}px ${2*a}px`;
+ const g2=2*a;gr.style.transform=`translate(${((tx-a/2)%g2+g2)%g2-g2}px,${((ty-a/2)%g2+g2)%g2-g2}px)`;
+ const out=1-sm(.9,1,cam.s),aS=allCam().s;
+ if(near('out',out,.04)){$('stage').style.setProperty('--out',out);view.style.setProperty('--out',out)}
+ if(near('s',cam.s,cam.s*.03))view.style.setProperty('--s',cam.s);
+ if(near('cap',sm(.12,.18,cam.s)*(1-sm(.55,.75,cam.s)),.05))view.style.setProperty('--cap',near.cap);
+ if(near('lab',1-sm(aS*1.25,aS*1.6,cam.s),.05))view.style.setProperty('--lab',near.lab)}
+/* A flight is worked out once and handed to the compositor, so it stays smooth whatever else is going on. */
+let flight=null;
+const glide=r=>1-Math.pow(1-r,4)*(1+4*r*.55)*(1-r*.0);
+function halt(){if(!flight)return;const f=flight;flight=null;anim=0;cam=f.at(Math.min(1,(performance.now()-f.t0)/f.dur));f.a.onfinish=null;f.a.cancel();view.classList.remove('fly');draw()}
 function fly(to,done,dur0){
- cancelAnimationFrame(anim);const a={...cam},la=Math.log(a.s),lb=Math.log(to.s);
+ halt();const a={...cam},la=Math.log(a.s),lb=Math.log(to.s);
  const u={x:Math.min(a.cx-VW/2/a.s,to.cx-VW/2/to.s),y:Math.min(a.cy-VH/2/a.s,to.cy-VH/2/to.s)};
  u.w=Math.max(a.cx+VW/2/a.s,to.cx+VW/2/to.s)-u.x;u.h=Math.max(a.cy+VH/2/a.s,to.cy+VH/2/to.s)-u.y;
- const lm=Math.log(fit(u,30).s),mid=(la+lb)/2,dip=lm<Math.min(la,lb)-.05,p1=dip?2*lm-mid:mid;
- const dur=RM?1:dur0||((dip?1500:1100)+Math.min(300,Math.abs(la-lb)*120)),t0=performance.now();
- const step=n=>{const r=Math.min(1,(n-t0)/dur),e=spring(r),q=1-e;
-  cam={cx:a.cx+(to.cx-a.cx)*e,cy:a.cy+(to.cy-a.cy)*e,s:Math.exp(q*q*la+2*e*q*p1+e*e*lb)};draw();
-  if(r<1)anim=requestAnimationFrame(step);else{cam={...to};draw();anim=0;done&&done()}};
- anim=requestAnimationFrame(step)}
+ const lm=Math.log(fit(u,30).s),mid=(la+lb)/2,dip=dur0&&lm<Math.min(la,lb)-.05,p1=dip?2*lm-mid:mid;
+ if(RM||Math.abs(la-lb)<1e-4&&Math.hypot(a.cx-to.cx,a.cy-to.cy)<.5){cam={...to};draw();done&&Promise.resolve().then(done);return}
+ // The point that stays still while zooming is found from both ends, so it goes there in a straight line.
+ const dur=dur0||(380+Math.min(140,Math.abs(la-lb)*60)),k=to.s/a.s,at=r=>{const e=glide(r),q=1-e,s=Math.exp(q*q*la+2*e*q*p1+e*e*lb);
+  const w=dip||Math.abs(k-1)<.01?e:(1/s-1/a.s)/(1/to.s-1/a.s);return{cx:a.cx+(to.cx-a.cx)*w,cy:a.cy+(to.cy-a.cy)*w,s}};
+ const N=40,frames=Array.from({length:N+1},(_,i)=>({transform:seat(i==N?to:at(i/N))}));
+ cam={...to};view.classList.add('fly');draw();
+ const f=flight={a:world.animate(frames,{duration:dur}),at,dur,t0:performance.now()};anim=1;
+ f.a.onfinish=()=>{if(flight!==f)return;flight=null;anim=0;view.classList.remove('fly');done&&done()}}
 
 /* states: tab (a page fills the window), space, all, free */
-function mistTo(t){cancelAnimationFrame(anim);anim=0;view.querySelectorAll('.slideold,.mist').forEach(o=>o.remove());
+function mistTo(t){halt();view.querySelectorAll('.slideold,.mist').forEach(o=>o.remove());
  const old=document.createElement('div');old.className='slideold';old.innerHTML=cur().el.innerHTML;view.append(old);
  st={lv:'tab',sp:t.s,id:t.id};cam=cardCam(t);draw();
- old.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(16px) brightness(.85)'}],{duration:RM?1:900,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=()=>{old.remove();ovSoon()};
- t.el.animate([{opacity:0,filter:'blur(16px)',transform:'scale(1.012)'},{opacity:1,filter:'blur(0)',transform:'scale(1)'}],{duration:RM?1:1200,delay:RM?0:380,easing:'cubic-bezier(.16,.84,.24,1)',fill:'backwards'}).onfinish=()=>ui()}
-function sweep(){const s=$('stage');if(!s)return;s.classList.remove('sweep');void s.offsetWidth;s.classList.add('sweep');clearTimeout(sweep.t);sweep.t=setTimeout(()=>s.classList.remove('sweep'),1700)}
+ old.animate([{opacity:1},{opacity:0}],{duration:RM?1:240,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=()=>{old.remove();ovSoon()};
+ t.el.animate([{opacity:0,transform:'scale(1.012)'},{opacity:1,transform:'scale(1)'}],{duration:RM?1:320,delay:0,easing:'cubic-bezier(.16,.84,.24,1)',fill:'backwards'}).onfinish=()=>ui()}
+function sweep(){const s=$('stage');if(!s)return;s.classList.remove('sweep');void s.offsetWidth;s.classList.add('sweep');clearTimeout(sweep.t);sweep.t=setTimeout(()=>s.classList.remove('sweep'),900)}
 function go(lv,arg,quick){if(lv=='tab'&&!QUIET){const t0=typeof arg=='string'?byId(arg):arg;if(t0)hostGo(t0)}
  if(lv=='tab'){const t=typeof arg=='string'?byId(arg):arg;if(!t)return;const wasTab=st.lv=='tab',ps=st.sp;lastOf[t.s]=t.id;
   if(wasTab&&t.s!==ps)sweep();
   if(wasTab&&t.s!==ps&&P.tr=='mist'){mistTo(t);ui(true);return}
   st={lv:'tab',sp:t.s,id:t.id};
-  if(wasTab&&t.s!==ps){st.lv='free';ui(true);st.lv='tab';fly(cardCam(t),ui,2300);return}
+  if(wasTab&&t.s!==ps){st.lv='free';ui(true);st.lv='tab';fly(cardCam(t),ui,760);return}
+  if(wasTab){halt();cam=cardCam(t);draw();ui();return}                         // another tab: its page is ready, so it just comes to the front
   fly(cardCam(t),ui)}
  else if(lv=='space'){if(st.sp!==arg)sweep();st={lv,sp:arg,id:st.id};fly(spaceCam(arg),ui)}
  else{st={lv:'all',sp:st.sp,id:st.id};fly(allCam(),ui)}
@@ -141,11 +153,13 @@ function ui(early){Promise.resolve().then(ovSync);
  view.classList.toggle('free',!tab);$('zbtn').classList.toggle('hide',!tab);$('crumbs').classList.toggle('hide',tab);
  $('oval').classList.toggle('hide',!(tab&&early!==true&&t.u));$('ourl').textContent=t.u;starDraw();if(!tab){$('si2').classList.add('hide');if(!$('find').classList.contains('hide'))closeFind()}if(!tab)$('menu').classList.add('hide');
  const ct=t.s===st.sp?t:firstOf(st.sp);
- $('crumbs').innerHTML=`<button class="z" data-z="out" aria-label="Zoom out">−</button><span class="sep"></span><button data-go="all" aria-current="${st.lv=='all'}">All Spaces</button><button data-go="space" aria-current="${st.lv=='space'}"><span class="orb" style="--c:${s.c}"></span>${esc(s.name)}</button>${ct?`<button data-go="tab">${esc(ct.t)}</button>`:''}<span class="sep"></span><button class="z" data-z="in" aria-label="Zoom in">+</button>`;
+ put($('crumbs'),`<button class="z" data-z="out" aria-label="Zoom out">−</button><span class="sep"></span><button data-go="all" aria-current="${st.lv=='all'}">All Spaces</button><button data-go="space" aria-current="${st.lv=='space'}"><span class="orb" style="--c:${s.c}"></span>${esc(s.name)}</button>${ct?`<button data-go="tab">${esc(ct.t)}</button>`:''}<span class="sep"></span><button class="z" data-z="in" aria-label="Zoom in">+</button>`);
  side()}
 
 /* sidebar */
 const tile=(x,j,more)=>`<div class="tp${more?' more':''}" role="button" tabindex="0" data-more="+${more}" data-tab="${x.id}" aria-label="${esc(x.t)}"><span class="pic"><div>${page(x)}</div></span>${x.fi?`<span class="fav chip fi"><img src="${esc(x.fi)}" alt=""></span>`:`<span class="fav chip" style="--fc:${x.f[0]}">${esc(x.f[1])}</span>`}<em>${esc(x.t)}</em><span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></div>`;
+/* Writes a part of the window only when it is different, so pictures are not loaded and laid out again. */
+function put(e,h){if(e._h===h)return false;e._h=h;e.innerHTML=h;return true}
 let jLast=-1;
 function side(){
  const si=st.sp,s=S[si],t=cur().s===si?cur():firstOf(si);
@@ -153,16 +167,16 @@ function side(){
  if(jLast!==si){const ps=jLast;jLast=si;if(ps>=0&&!AG.on&&si!==2&&!jSeen.has(si)){if(jt.classList.contains('open'))jClose();jT(()=>jayText(si),1300)}}
  if(st.lv=='tab'&&cur().pg=='servo'&&!jSeen.has(2)){const id=st.id;setTimeout(()=>{if(st.id===id&&st.lv=='tab'&&!AG.on)jayText(2)},2600)}
  carSync();
- $('stitle').innerHTML=`<span>${esc(s.name)}<small>&nbsp;· ${cnt(si)} tabs</small></span><button class="ntb nt-title" aria-label="New tab">${PLUS}New</button>`;
+ put($('stitle'),`<span>${esc(s.name)}<small>&nbsp;· ${cnt(si)} ${cnt(si)==1?'tab':'tabs'}</small></span><button class="ntb nt-title" aria-label="New tab">${PLUS}New</button>`);
  const tm=P.tm=='title';
- if(t){$('prev').style.display='';$('ppic').innerHTML=`<div>${page(t)}</div>`;$('prev').dataset.tab=t.id;$('prev').setAttribute('aria-label',t.t);
-  ['pfav','pfav2'].forEach(k=>{const e=$(k);if(!e)return;e.style.setProperty('--fc',t.f[0]);e.classList.toggle('fi',!!t.fi);if(t.fi){e.innerHTML='<img alt="">';e.firstChild.src=t.fi}else e.textContent=t.f[1]});$('ptitle').textContent=t.t}
+ if(t){$('prev').style.display='';put($('ppic'),`<div>${page(t)}</div>`);$('prev').dataset.tab=t.id;$('prev').setAttribute('aria-label',t.t);
+  ['pfav','pfav2'].forEach(k=>{const e=$(k);if(!e)return;e.style.setProperty('--fc',t.f[0]);e.classList.toggle('fi',!!t.fi);put(e,t.fi?`<img src="${esc(t.fi)}" alt="">`:esc(t.f[1]))});$('ptitle').textContent=t.t}
  else $('prev').style.display='none';
  const oth=tabs.filter(x=>x.s===si&&x!==t),more=Math.max(0,oth.length-4);
  $('tabs').className=tm?'tabs':'tgrid';
- $('tabs').innerHTML=(tm?oth.map(x=>`<button class="trow" data-tab="${x.id}">${fav(x)}${esc(x.t)}<span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></button>`).join('')
+ put($('tabs'),(tm?oth.map(x=>`<button class="trow" data-tab="${x.id}">${fav(x)}${esc(x.t)}<span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></button>`).join('')
   :oth.map((x,j)=>tile(x,j,0)).join(''))
-  +(tm?`<button class="ntb nt-ghost trow"><span class="pl">${PLUS}</span>New tab</button>`:`<button class="ntb nt-ghost tp"><span class="pl">${PLUS}</span><i>New tab</i></button>`);
+  +(tm?`<button class="ntb nt-ghost trow"><span class="pl">${PLUS}</span>New tab</button>`:`<button class="ntb nt-ghost tp"><span class="pl">${PLUS}</span><i>New tab</i></button>`));
  const cl=closed[si]||[];
  $('closed').innerHTML=cl.length?`<div class="clh">Recently closed</div>`+cl.slice(0,3).map((c,i)=>`<button class="trow gone" data-restore="${i}">${fav(c)}${esc(c.t)}</button>`).join(''):'';
  requestAnimationFrame(sideFit)}
@@ -508,7 +522,7 @@ $('crumbs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dat
 
 /* canvas input: zoom, pan, drag a page, drop it on a Space */
 let wt=0;
-function zoomAt(f,mx,my){cancelAnimationFrame(anim);anim=0;
+function zoomAt(f,mx,my){halt();
  const px=cam.cx+(mx-VW/2)/cam.s,py=cam.cy+(my-VH/2)/cam.s,s=Math.min(1,Math.max(smin(),cam.s*f));
  cam={cx:px-(mx-VW/2)/s,cy:py-(my-VH/2)/s,s};if(st.lv=='tab'&&s<.995){st.lv='free';ui(true)}draw()}
 function snap(){
@@ -534,11 +548,11 @@ view.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.
  if(PT.size==2&&pinch0){const [a,b]=[...PT.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=9;zoomAt(pinch0.s*d/pinch0.d/cam.s,(a[0]+b[0])/2,(a[1]+b[1])/2);return}
  const k=scaleK();
  if(dc){const dx=(e.clientX-dc.x)/k,dy=(e.clientY-dc.y)/k;moved=Math.max(moved,Math.hypot(dx,dy));
-  if(moved>4){cancelAnimationFrame(anim);anim=0;const t=dc.t;if(!t.el.classList.contains('lift')){t.el.classList.add('lift');t.el.style.zIndex=t.cap.style.zIndex=++ZT}
+  if(moved>4){halt();const t=dc.t;if(!t.el.classList.contains('lift')){t.el.classList.add('lift');t.el.style.zIndex=t.cap.style.zIndex=++ZT}
    t.x=dc.ox+dx/cam.s;t.y=dc.oy+dy/cam.s;place(t);const ns=nearSpace(t);
    world.querySelectorAll('.slab').forEach(l=>l.classList.toggle('tgt',+l.dataset.s===ns&&ns!==dc.s0));t.el.style.setProperty('--c',S[ns].c);labels(t)}return}
  if(!pan||st.lv=='tab')return;const dx=(e.clientX-pan.x)/k,dy=(e.clientY-pan.y)/k;moved=Math.max(moved,Math.hypot(dx,dy));
- if(moved>4){view.classList.add('drag');cancelAnimationFrame(anim);anim=0;cam={...cam,cx:pan.cx-dx/cam.s,cy:pan.cy-dy/cam.s};draw()}});
+ if(moved>4){view.classList.add('drag');halt();cam={...cam,cx:pan.cx-dx/cam.s,cy:pan.cy-dy/cam.s};draw()}});
 const up=e=>{if(!PT.has(e.pointerId))return;const was=PT.size;PT.delete(e.pointerId);view.classList.remove('drag');
  if(was==2){pinch0=null;pan=null;dc=null;snap();return}
  if(dc){const t=dc.t,s0=dc.s0;dc=null;t.el.classList.remove('lift');world.querySelectorAll('.slab').forEach(l=>l.classList.remove('tgt'));
@@ -672,13 +686,13 @@ function load() {
 }
 function realPage(t) {
   const pic = PICS && PICS[t.eid];
-  if (pic) return `<div class="pg rpg"><img src="${esc(pic)}" alt=""></div>`;
+  if (pic) return `<div class="pg rpg"><img src="${esc(pic)}" alt="" decoding="async"></div>`;
   return `<div class="pg rpg"><div class="rp0">${fav(t)}<b>${esc(t.t)}</b><span>${esc(hostOf(t.url) || (t.loading ? "Loading…" : ""))}</span></div></div>`;
 }
 var GO_WANT = null, GO_UNTIL = 0;
 function hostGo(t) {
   if (t.eid == null) return;
-  GO_WANT = t.eid; GO_UNTIL = performance.now() + 2800;
+  GO_WANT = t.eid; GO_UNTIL = performance.now() + 900;
   const sid = S[t.s].id;
   if (ENG.activeSpace !== sid) HOST.switchSpace(sid);
   if (ENG.activeId !== t.eid) HOST.activate(t.eid);
@@ -703,10 +717,10 @@ function livePage(q) { searchWeb(q); }
 function jayText() {}                                          // the mockup's scripted texts are sample data
 
 window.__bjState = (s2) => {
-  ENG = s2; const seen = new Set(); let changed = false;
+  ENG = s2; const seen = new Set(); let changed = false, born = null;
   for (const e of s2.tabs) {
     const si = spIdx(e.space); let t = tabs.find((x) => x.eid === e.id); seen.add(e.id);
-    if (!t) { t = tabOf(e, si); Object.assign(t, freeSpot(si)); tabs.push(t); mount(t); changed = true; continue; }
+    if (!t) { t = tabOf(e, si); Object.assign(t, freeSpot(si)); tabs.push(t); mount(t); changed = true; born = t; continue; }
     const key = (x) => JSON.stringify([x.s, x.t, x.u, x.fi, x.loading, x.asleep]), before = key(t), os = t.s;
     tabOf(e, si, t);
     if (os !== si) { Object.assign(t, freeSpot(si)); place(t); }
@@ -719,7 +733,8 @@ window.__bjState = (s2) => {
   if (flying && s2.activeId === GO_WANT) GO_UNTIL = 0;
   if (a && !flying && (a.id !== st.id || a.s !== st.sp)) {
     lastOf[a.s] = a.id;
-    if (st.lv == "tab" || st.lv == "free") { cancelAnimationFrame(anim); anim = 0; st = { lv: "tab", sp: a.s, id: a.id }; cam = cardCam(a); draw(); }
+    if (st.lv == "tab" || st.lv == "free") { halt(); st = { lv: "tab", sp: a.s, id: a.id }; cam = cardCam(a); draw(); }
+    else if (a === born) { QUIET = true; try { go("tab", a); } finally { QUIET = false; } }   // opened from the canvas: go to it
     else { st.id = a.id; st.sp = a.s; }
   }
   tabs.forEach((t) => t.el.classList.toggle("asleep", !!t.asleep));
@@ -735,7 +750,7 @@ function picsGet() {
   const order = [...tabs.filter((t) => t.s === st.sp), ...tabs.filter((t) => t.s !== st.sp)].map((t) => t.eid).slice(0, 24);
   return HOST.tabPics(order).then((m) => {
     if (isErr(m)) return; let ch = 0;
-    for (const t of tabs) { const v = m[t.eid] || m[String(t.eid)]; if (typeof v == "string" && /^data:image\//.test(v) && v !== PICS[t.eid]) { PICS[t.eid] = v; paint(t); ch = 1; } }
+    for (const t of tabs) { const v = m[t.eid] || m[String(t.eid)]; if (typeof v == "string" && /^(data:image\/|blob:)/.test(v) && v !== PICS[t.eid]) { PICS[t.eid] = v; paint(t); ch = 1; } }
     if (ch) side();
   });
 }

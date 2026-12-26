@@ -3,14 +3,22 @@
 #bj-page{position:absolute;z-index:2;border-radius:15px;overflow:hidden;background:#151518;box-shadow:0 0 0 1px rgba(255,255,255,.07)}
 [bj-light] #bj-page{background:#f7f7fa;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 20px 50px -24px rgba(0,0,0,.25)}
 html.cv #bj-page,html.cv #bj-top{visibility:hidden}
-#bj-page canvas{position:absolute;inset:0;width:100%;height:100%;outline:0;display:block}
 #bj-page iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
-#bj-page.own iframe{display:block}#bj-page.own canvas,#bj-page.own .boxes,#bj-page.own .bar,#bj-page.own .under{display:none}
-#bj-page .boxes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#bj-page.own iframe{display:block}#bj-page.own .sheets,#bj-page.own .under{display:none}
+/* A sheet for each tab: the system scrolls it, its strips are only ever moved. */
+#bj-page .sheets{position:absolute;inset:0}
+#bj-page .sheet{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;outline:0;visibility:hidden;scrollbar-width:none;will-change:scroll-position}
+#bj-page .sheet::-webkit-scrollbar{display:none}
+#bj-page .sheet.on{visibility:visible;z-index:2}#bj-page .sheet.last{visibility:visible;z-index:1}
+#bj-page .thumb{position:absolute;right:4px;top:0;z-index:0;width:7px;border-radius:4px;background:rgba(120,120,128,.6);box-shadow:0 0 0 .5px rgba(255,255,255,.25);opacity:0;pointer-events:none;transition:opacity .3s,width .15s}
+#bj-page .sheet.on+.thumb{z-index:3;pointer-events:auto}#bj-page .sheet.on+.thumb:is(.on,.held,:hover){opacity:1}#bj-page .thumb:is(.held,:hover){width:10px}
+#bj-page .long{position:relative;overflow:clip;min-height:100%}
+#bj-page .strip{position:absolute;left:0;display:block}
+#bj-page .pin{position:sticky;top:0;height:0;z-index:2;pointer-events:none}#bj-page .pin canvas{position:absolute;display:block}
+#bj-page .boxes{position:absolute;inset:0;z-index:3;overflow:clip;pointer-events:none}
 #bj-page .boxes>*{position:absolute;box-sizing:border-box;margin:0;padding:0 8px;border:0;background:none;outline:0;resize:none;pointer-events:auto;font-family:Arial,"Segoe UI",sans-serif;border-radius:4px}
 #bj-page .boxes>textarea{padding:6px 8px}#bj-page .boxes>*:focus{box-shadow:0 0 0 2px rgba(47,107,255,.75)}
 #bj-page .boxes>*::placeholder{color:currentColor;opacity:.55}
-#bj-page .bar{position:absolute;right:3px;width:6px;border-radius:3px;background:rgba(127,135,160,.55);pointer-events:none}
 #bj-page .load{position:absolute;left:0;top:0;height:2px;width:35%;background:linear-gradient(90deg,transparent,#5a8cff,transparent);opacity:0;pointer-events:none}
 #bj-page.loading .load{opacity:1;animation:bjload 1.3s linear infinite}
 @keyframes bjload{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
@@ -56,3 +64,4 @@ html[bj-light] #crumbs.crumbs{background:#f7f7fa!important;border-color:rgba(0,0
 #bj-jay{position:absolute;left:0;top:0;z-index:4;display:flex;align-items:flex-start;pointer-events:none;opacity:0;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .3s}
 #bj-jay.on{opacity:1}#bj-jay b{margin:13px 0 0 -3px;padding:3px 9px;border-radius:8px;background:#2f6bff;color:#fff;font:500 11.5px "BJ Inter Tight","Segoe UI",sans-serif}
 #bj-jay svg{transition:transform .15s}#bj-jay.tap svg{transform:scale(.8)}
+html.cv #bj-page .sheet,html.cv #bj-page .thumb{visibility:hidden!important}

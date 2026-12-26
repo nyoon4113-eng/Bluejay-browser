@@ -8,7 +8,7 @@ import http.server, json, os, pathlib, subprocess, sys, tempfile, threading, tim
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-EXE = sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "target/debug/blue-jay")
+EXE = sys.argv[1] if len(sys.argv) > 1 else str(max((p for p in ROOT.glob("target/*/blue-jay")), key=lambda p: p.stat().st_mtime))  # the newest build
 TMP = pathlib.Path(tempfile.mkdtemp())
 SHOTS = pathlib.Path(os.environ.get("SHOTS", TMP)); SHOTS.mkdir(parents=True, exist_ok=True)
 STYLE = "<style>body{margin:0;font:16px sans-serif}a,input{display:block;width:300px;height:40px}</style>"
@@ -63,7 +63,8 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome"); pg = b.new_page(viewport={"width": 1400, "height": 900}); errors = []
             pg.on("pageerror", lambda e: errors.append(str(e))); pg.goto(f"http://127.0.0.1:{port}/")
-            pixel = lambda x, y: pg.evaluate("([x,y])=>[...document.querySelector('#bj-page canvas').getContext('2d').getImageData(x,y,1,1).data].slice(0,3)", [x, y])
+            pixel = lambda x, y: pg.evaluate("""([x, y]) => { const t = document.querySelector('.sheet.on').getBoundingClientRect(), c = [...document.querySelectorAll('.sheet.on .strip')].find(c => { const r = c.getBoundingClientRect(); return y + t.top >= r.top && y + t.top < r.bottom; });
+                return c ? [...c.getContext('2d').getImageData(x, y + t.top - c.getBoundingClientRect().top, 1, 1).data].slice(0, 3) : null; }""", [x, y])
 
             def until(f, secs=15):
                 end = time.time() + secs
@@ -87,7 +88,7 @@ def main():
             check("with what was typed", until(lambda: "/find?q=jay+%26+co" in pg.inner_text("#bj-url")), pg.inner_text("#bj-url"))
             pg.keyboard.press("Alt+ArrowLeft"); check("back", until(lambda: pixel(700, 400) == [255, 0, 0]))
             r = pg.locator("#bj-page").bounding_box(); pg.mouse.move(r["x"] + 100, r["y"] + 20)
-            check("a hand over links", until(lambda: pg.evaluate("document.querySelector('#bj-page canvas').style.cursor") == "pointer"))
+            check("a hand over links", until(lambda: pg.evaluate("document.querySelector('.sheet.on').style.cursor") == "pointer"))
             pg.mouse.click(r["x"] + 100, r["y"] + 20); check("a click follows a link", until(lambda: pixel(700, 400) == [0, 255, 0]))
             pg.mouse.wheel(0, 9000); check("the page scrolls", until(lambda: pixel(700, 800) == [255, 0, 255]))
             pg.keyboard.press("Control+d"); check("a bookmark is kept", until(lambda: "/tall" in (TMP / "data/blue-jay.json").read_text().split('"bookmarks"')[1][:200]))
@@ -121,8 +122,15 @@ def main():
             pg.keyboard.press("Control+Shift+a")
             pg.keyboard.press("Control+t"); check("a new tab opens", until(lambda: pg.evaluate("bjHost.tabs().length") == 2))
             pg.keyboard.press("Control+1"); check("and the first is still there", until(lambda: pg.evaluate("bjHost.tab().title") == "Tall" and pixel(700, 800) == [255, 0, 255]))
+            before = pg.evaluate("bjHost.tab().url"); SCRIPT[:] = [("", "They bury acorns.")]; pg.evaluate("bjHost.load(bjHost.tab(), 'how do blue jays store food')")
+            found = pg.frame_locator("iframe[title='Blue Jay page']")
+            check("words open Blue Jay's own search, with Jay's answer", until(lambda: "They bury acorns." in found.locator("#main").inner_text(), 20), str([f.url for f in pg.frames]) + pg.evaluate("JSON.stringify([bjHost.tab().url, bjHost.tab().error, document.querySelector('#bj-page').className])"))
+            pg.evaluate("bjHost.load(bjHost.tab(), 'https://x.invalid/')"); until(lambda: pg.evaluate("bjHost.tab().error")); pg.evaluate("fetch('/api/back',{method:'POST',body:JSON.stringify({tab:bjHost.tab().id})})")
+            check("Back returns to the search", until(lambda: pg.evaluate("bjHost.tab().url").startswith("bluejay://search?")))
+            pg.evaluate("fetch('/api/back',{method:'POST',body:JSON.stringify({tab:bjHost.tab().id})})"); check("and to the page before it", until(lambda: pg.evaluate("bjHost.tab().url") == before and pg.evaluate("!!document.querySelector('.sheet.on .strip')")))
             pg.wait_for_timeout(600); pg.click("#bj-tools .c"); pg.wait_for_timeout(2600); pg.screenshot(path=str(SHOTS / "canvas.png"))
-            check("the canvas shows the page's picture", pg.locator("#world .card img[src^='data:image/jpeg']").count() >= 1)
+            check("the page does not cover the canvas", pg.evaluate("[...document.querySelectorAll('#bj-page *')].every(e=>getComputedStyle(e).visibility=='hidden')"))
+            check("the canvas shows the page's picture", pg.locator("#world .card img[src^='blob:']").count() >= 1)
             pg.evaluate("__bj.go('tab', __bj.tabs()[0])"); pg.wait_for_timeout(1800)
             pg.click("#bj-tools .m"); pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / "menu.png"))
             check("the menu opens over the page", pg.locator("#menu").is_visible()); pg.keyboard.press("Escape")
@@ -130,7 +138,7 @@ def main():
             check("the preview is the site's own picture at once", until(lambda: pg.locator("#ppic img").count() == 1 and pg.evaluate("bjHost.tab().site") == pg.locator("#ppic img").get_attribute("src"), 6) and pg.evaluate("bjHost.tab().loading"))
             check("and then the page itself", until(lambda: pg.evaluate("!!bjHost.tab().pic") and pg.locator("#ppic img").get_attribute("src") == pg.evaluate("bjHost.tab().pic")))
             pg.keyboard.press("Control+t"); pg.wait_for_timeout(300); pg.evaluate("bjHost.load(bjHost.tab(), 'http://127.0.0.1:9/')")
-            check("a page that cannot open says so", until(lambda: "error.html" in pg.locator("#bj-page iframe").get_attribute("src")))
+            check("a page that cannot open says so", until(lambda: any("error.html" in f.url for f in pg.frames)))
             pg.wait_for_timeout(500); pg.screenshot(path=str(SHOTS / "error.png"))
             check("nothing went wrong in the window", not errors, str(errors[:3]))
             pg.wait_for_timeout(700); app.terminate(); app.wait(); app = start(port, site); pg.goto(f"http://127.0.0.1:{port}/")

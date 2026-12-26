@@ -49,6 +49,11 @@ pub fn ask(key: &str, messages: &Value, tools: &Value) -> Value {
         });
         if tools.as_array().is_some_and(|t| !t.is_empty()) {
             body["tools"] = tools.clone();
+            // Groq's own search answers only if it has to be used.
+            if tools[0]["type"] == "browser_search" {
+                body["tool_choice"] = "required".into();
+                body["max_completion_tokens"] = 2000.into();
+            }
         }
         let sent = agent
             .post(address())

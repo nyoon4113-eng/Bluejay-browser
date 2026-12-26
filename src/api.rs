@@ -2,14 +2,15 @@
 //! tabs. Websites never get here. They are only ever pictures in the
 //! window, drawn by PRISM, so none of their code runs in it.
 
-use crate::draw::Artist;
-use crate::tabs::{Job, Tabs};
+use crate::draw::{Artist, Frame, Part};
+use crate::tabs::{Job, OWN, Tabs};
 use include_dir::{Dir, include_dir};
 use prism_net::Url;
 use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
 
@@ -94,7 +95,10 @@ impl Api {
         // it does not work out, the first page finds out and says so.
         let warm = artist.clone();
         std::thread::spawn(move || {
-            let _ = warm.draw(0, crate::tabs::first_page(), [1100, 800], 1.0, 0.0);
+            let page = crate::tabs::first_page();
+            for part in [Part::Page, Part::All, Part::Over] {
+                let _ = warm.draw(0, page.clone(), part, [1100, 512], 1.0, 0.0);
+            }
         });
         Api {
             tabs: Tabs::new(),
@@ -126,16 +130,33 @@ impl Api {
                 };
                 let scale = number("scale").unwrap_or(1.0);
                 let scroll = number("scroll").unwrap_or(0.0);
+                let part = match query.get("part").map(String::as_str) {
+                    Some("page") => Part::Page,
+                    Some("over") => Part::Over,
+                    _ => Part::All,
+                };
                 let size = [w as u32, h as u32];
-                match self.artist.draw(id as u32, tab, size, scale, scroll) {
-                    Ok(f) => {
-                        let mut r = Reply::new("application/octet-stream", f.pixels);
-                        let about = format!("{},{},{}", f.size[0], f.size[1], u8::from(f.moving));
-                        r.more.push(("x-frame", about));
-                        r
-                    }
+                let had = query.get("had").map_or("", String::as_str);
+                match self.artist.draw(id as u32, tab, part, size, scale, scroll) {
+                    Ok(f) => picture(f, had),
                     Err(e) => Reply::fail(500, &e),
                 }
+            }
+            "peek" => {
+                let size = [number("w").unwrap_or(1100.0), number("h").unwrap_or(720.0)];
+                let of = query.get("of").and_then(|u| Url::parse(u).ok());
+                let web = of.filter(|u| matches!(u.scheme(), "http" | "https"));
+                let Some(url) = web else {
+                    return Reply::fail(400, "not a website");
+                };
+                match self.peek(url, size, number("scale").unwrap_or(1.0)) {
+                    Ok(f) => picture(f, ""),
+                    Err(e) => Reply::fail(502, &e),
+                }
+            }
+            "search" => {
+                let q = query.get("q").map_or("", String::as_str);
+                Reply::json(&crate::search::web(&self.tabs.net, q))
             }
             "icon" => self.icon(query.get("of").map_or("", String::as_str)),
             "preview" => self.preview(query.get("of").map_or("", String::as_str)),
@@ -161,6 +182,12 @@ impl Api {
         let id = v["tab"].as_u64().unwrap_or(0) as u32;
         let node = v["node"].as_u64().unwrap_or(0) as u32;
         let job = match call {
+            "open" if text("url").starts_with("bluejay://search?") => {
+                match Url::parse(&text("url")) {
+                    Ok(url) if url.scheme() == OWN => Job::Open(url),
+                    _ => return Reply::json(&json!({"error": "That is not a search."})),
+                }
+            }
             "open" => match prism_net::typed(&text("url")) {
                 Some(url) => Job::Open(url),
                 None => return Reply::json(&json!({"error": "That is not an address."})),
@@ -193,6 +220,24 @@ impl Api {
         };
         self.tabs.send(id, job);
         Reply::json(&Value::Null)
+    }
+
+    /// A picture of a page no tab shows. Each is opened on a thread of its
+    /// own, as pages need a deep stack and may crash.
+    fn peek(&self, url: Url, size: [f32; 2], scale: f32) -> Result<Frame, String> {
+        // Never a number a tab has: those count up from 1.
+        static NEXT: AtomicU32 = AtomicU32::new(1 << 31);
+        let size = size.map(|n| n.clamp(100.0, 4000.0));
+        let net = self.tabs.net.clone();
+        let thread = std::thread::Builder::new().stack_size(16 << 20);
+        let page = thread
+            .spawn(move || crate::tabs::peek(&net, &url, size))
+            .map_err(|e| e.to_string())?
+            .join()
+            .map_err(|_| "PRISM crashed on this page")??;
+        let pixels = size.map(|n| (n * scale) as u32);
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        self.artist.draw(id, page, Part::All, pixels, scale, 0.0)
     }
 
     /// The picture a page gives for links to it.
@@ -231,6 +276,28 @@ impl Api {
             None => Reply::fail(404, "no icon"),
         }
     }
+}
+
+/// Hands over a drawn picture, or only word that it is the same as the one
+/// the window `had`: most changes to a page touch a small part of it.
+fn picture(f: Frame, had: &str) -> Reply {
+    let mut print = 0xcbf2_9ce4_8422_2325_u64;
+    for eight in f.pixels.chunks(8) {
+        let mut n = [0; 8];
+        n[..eight.len()].copy_from_slice(eight);
+        print = (print ^ u64::from_le_bytes(n)).wrapping_mul(0x0100_0000_01b3);
+        print ^= print >> 29;
+    }
+    let print = format!("{print:x}");
+    let same = print == had;
+    let about = json!({
+        "size": f.size, "at": f.at, "scroll": f.scroll, "ground": f.background,
+        "moving": f.moving, "print": print, "same": same,
+    });
+    let pixels = if same { Vec::new() } else { f.pixels };
+    let mut r = Reply::new("application/octet-stream", pixels);
+    r.more.push(("x-frame", about.to_string()));
+    r
 }
 
 /// The address of the picture a page gives for links to it: the `content` of

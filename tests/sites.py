@@ -11,11 +11,12 @@ https://blog.rust-lang.org https://github.com/nyoon4113-eng/PRISM-Browser-Engine
 https://developer.mozilla.org/en-US/ https://www.bbc.com/news https://www.npr.org https://text.npr.org https://apnews.com
 https://www.gutenberg.org https://archive.org https://stackoverflow.com https://www.allrecipes.com https://www.weather.gov
 https://books.toscrape.com https://www.w3.org https://www.britannica.com https://www.khanacademy.org
-https://www.bing.com/search?q=blue+jay""".split()
+https://www.gutenberg.org""".split()
 # One look at the picture: how much of it is not the most common color.
-INK = """() => { const c = document.querySelector('#bj-page canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = {}; let all = 0;
-  for (let i = 0; i < d.length; i += 4 * 37) { const k = (d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4); n[k] = (n[k] || 0) + 1; all++; }
-  return 1 - Math.max(...Object.values(n)) / all; }"""
+INK = """() => { const n = {}; let all = 0;
+  for (const c of document.querySelectorAll('.sheet.on canvas')) { if (!c.width) continue; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    for (let i = 0; i < d.length; i += 4 * 37) if (d[i + 3]) { const k = (d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4); n[k] = (n[k] || 0) + 1; all++; } }
+  return all ? 1 - Math.max(...Object.values(n)) / all : 0; }"""
 
 
 def main():

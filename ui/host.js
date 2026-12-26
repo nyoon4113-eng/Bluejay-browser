@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const ask = (call, body) => fetch("/api/" + call, body === undefined ? {} : { method: "POST", body: JSON.stringify(body) }).then((r) => r.json()).catch(() => null);
 const windowDo = (what) => { try { window.ipc.postMessage(what); } catch { /* not in the real window */ } };
 const NOT_YET = "That isn’t in this build yet";
-const SEARCH = "https://www.bing.com/search?q=";
+const SEARCH = "bluejay://search?q=", isOwn = (u) => /^bluejay:/.test(u || "");       // Blue Jay's own search page
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
 const later = (fn, ms) => { let t = 0; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; };
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,19 +41,21 @@ function resolve(q) {
   q = String(q || "").trim();
   const search = /^resource:\/\/cypherui\/search\.html\?q=(.*)$/.exec(q);
   if (search) return SEARCH + search[1];
-  if (/^https?:\/\//i.test(q)) return q;
+  if (/^https?:\/\//i.test(q) || q.startsWith(SEARCH)) return q;
   if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(q)) return "http://" + q;
   if (/^[^\s/]+\.[a-z]{2,}(:\d+)?([/?#]\S*)?$/i.test(q)) return "https://" + q;
   return SEARCH + encodeURIComponent(q);
 }
 function load(t, q) {
   if (!t || !String(q || "").trim()) return;
-  Object.assign(t, { url: resolve(q), title: hostOf(resolve(q)), loading: true, error: "", asleep: false, icon: "", pic: "", asked: resolve(q) }); sitePicture(t);
+  Object.assign(t, { url: resolve(q), title: nameOf(resolve(q)), loading: true, error: "", asleep: false, icon: "", asked: resolve(q) }); newPicture(t); sitePicture(t);
   ask("open", { tab: t.id, url: t.url }).then((r) => { if (r && r.error) toast(r.error); });
   push(); show();
 }
+/* What to call a page that has not said its name. */
+function nameOf(u) { if (!isOwn(u)) return hostOf(u); try { return new URL(u).searchParams.get("q") || "Search"; } catch { return "Search"; } }
 function newTab(url, s = space) {
-  const t = { id: next++, space: s, url: "", title: "New tab", scroll: 0, page: -1, change: -1, fields: [], pic: "" };
+  const t = { id: next++, space: s, url: "", title: "New tab", scroll: 0, page: -1, change: -1, fields: [], pic: "", site: "" };
   tabs.push(t); choose(t); if (url) load(t, url);
   return t;
 }
@@ -67,12 +69,12 @@ function closeTab(id) {
   const t = tab(id); if (!t) return;
   const list = inSpace(t.space), at = list.indexOf(t);
   if (list.length === 1) newTab("", t.space); else if (t.id === active) choose(list[at + 1] || list[at - 1]);
-  tabs = tabs.filter((x) => x !== t); ask("close", { tab: t.id }); push();
+  tabs = tabs.filter((x) => x !== t); dropSheet(t); newPicture(t); ask("close", { tab: t.id }); push();
 }
 function state() {
   return {
     tabs: tabs.map((t) => ({
-      id: t.id, space: t.space, title: t.title || hostOf(t.url) || "New tab", url: t.url, favicon: t.url ? t.icon || "" : "icon.png",
+      id: t.id, space: t.space, title: t.title || nameOf(t.url) || "New tab", url: t.url, favicon: t.url && !isOwn(t.url) ? t.icon || "" : "icon.png",
       loading: !!t.loading, blocked: 0, trust: null, group: "", asleep: !!t.asleep, canBack: !!t.back, canForward: !!t.forward,
     })),
     activeId: active, activeSpace: space, totalBlocked: 0, plan: {}, vault: { exists: false, unlocked: false },
@@ -104,17 +106,18 @@ async function listen() {
 function heard(n) {
   const t = tab(n.id); if (!t || !n.url) return;               // no address yet: its page is only starting
   const was = { loading: t.loading, page: t.page, change: t.change, error: t.error, jumps: t.jumps };
-  Object.assign(t, { url: n.url, loading: n.loading, error: n.error, back: n.back, forward: n.forward, page: n.page, change: n.change, height: n.height, fields: n.fields, hover: n.hover, jumps: n.jumps });
-  if (!n.loading || n.page !== was.page) t.title = n.title || hostOf(n.url);
-  if (n.loading && !was.loading && n.url !== t.asked) { t.asked = n.url; t.pic = ""; sitePicture(t); }
-  if (n.page !== was.page) { t.icon = ""; iconOf(t); if (!n.error) remember(t); }
-  if (was.loading && !n.loading && !n.error) jay.remember(t);
-  if (n.jumps !== was.jumps) { t.scroll = t.goal = n.jump; }
-  if (t.id !== active) return;
+  Object.assign(t, { url: n.url, loading: n.loading, error: n.error, back: n.back, forward: n.forward, page: n.page, change: n.change, height: n.height, over: n.over, fields: n.fields, hover: n.hover, jumps: n.jumps });
+  if (!n.loading || n.page !== was.page) t.title = n.title || nameOf(n.url);
+  if (n.loading && !was.loading && n.url !== t.asked) { t.asked = n.url; newPicture(t); sitePicture(t); }
+  const own = isOwn(n.url);
+  if (n.page !== was.page) { t.icon = ""; if (!own) iconOf(t); if (!n.error && !own) remember(t); }
+  if (was.loading && !n.loading && !n.error && !own) jay.remember(t);
+  if (n.jumps !== was.jumps) { t.jump = n.jump; if (t.sheet) t.sheet.to = n.jump; }
+  if (t.id !== active) { if (!n.loading && (was.loading || n.change !== was.change)) snapSoon(t); return; }
   page.classList.toggle("loading", n.loading);
   if (n.error !== was.error || n.page !== was.page) show();
-  if (n.change !== was.change || n.jumps !== was.jumps) wake();
-  canvas.style.cursor = n.hover ? "pointer" : ""; under.textContent = n.hover || ""; under.classList.toggle("on", !!n.hover);
+  if (n.change !== was.change || n.jumps !== was.jumps || n.loading !== was.loading) wake();
+  const s = t.sheet; if (s) s.el.style.cursor = n.hover ? "pointer" : ""; under.textContent = n.hover || ""; under.classList.toggle("on", !!n.hover);
 }
 /* A site's own icon, once it is known to load. */
 const icons = {};
@@ -130,10 +133,9 @@ function remember(t) {
 
 /* ---------- the page box ---------- */
 const page = document.createElement("div"); page.id = "bj-page";
-page.innerHTML = '<canvas tabindex="0" aria-label="Web page"></canvas><div class="boxes"></div><i class="bar"></i><iframe title="Blue Jay page"></iframe><div class="load"></div><div class="under"></div>';
+page.innerHTML = '<div class="sheets"></div><iframe title="Blue Jay page"></iframe><div class="load"></div><div class="under"></div>';
 $("content").after(page);
-const canvas = page.querySelector("canvas"), boxes = page.querySelector(".boxes"), own = page.querySelector("iframe"), bar = page.querySelector(".bar"), under = page.querySelector(".under");
-const paint = canvas.getContext("2d", { willReadFrequently: true });
+const sheets = page.querySelector(".sheets"), own = page.querySelector("iframe"), under = page.querySelector(".under");
 let box = { w: 0, h: 0 };
 function layout(r) {
   if (!r || !(r.width > 0)) return;
@@ -148,11 +150,13 @@ function sizes() { if (box.w) ask("size", { w: box.w / zoom(), h: box.h / zoom()
 let ownAt = "";
 function show() {
   const t = tab(); if (!t) return;
-  const at = t.error ? "error.html?u=" + encodeURIComponent(t.url) + "&desc=" + why(t.error) : t.url ? "" : "newtab.html?" + t.id;
+  const at = t.error ? "error.html?u=" + encodeURIComponent(t.url) + "&desc=" + why(t.error) : isOwn(t.url) ? "search.html" + new URL(t.url).search : t.url ? "" : "newtab.html?" + t.id;
   page.classList.toggle("own", !!at); page.classList.toggle("loading", !!t.loading);
-  if (at && at !== ownAt) own.src = at; else if (!at && ownAt) own.src = "about:blank";
-  if (at !== ownAt) ownAt = at;
-  if (!at) { shown = ""; if (t.page < 1) paint.clearRect(0, 0, canvas.width, canvas.height); wake(); }
+  if (at && at !== ownAt) own.contentWindow.location.replace(at); else if (!at && ownAt) own.contentWindow.location.replace("about:blank");
+  ownAt = at; under.classList.remove("on");
+  const from = document.activeElement === own;
+  if (at) turnTo(null); else { turnTo(sheetOf(t)); wake(); }
+  if (from && !at) shown.el.focus({ preventScroll: true });
   pill();
 }
 function why(e) {
@@ -164,48 +168,167 @@ function why(e) {
   return "ERR_FAILED";
 }
 
-/* Frames: one is asked for at a time, and only while something changes. */
-let awake = false, stale = false, shown = "", last = 0;
-function wake() { stale = true; if (!awake) { awake = true; requestAnimationFrame(frame); } }
-async function frame(now) {
-  const t = tab(), step = Math.min(64, now - last); last = now;
-  if (!t || !t.url || t.error || t.page < 1 || !box.w) { awake = false; return; }
-  const z = zoom(), most = Math.max(0, (t.height || 0) - box.h / z);
-  t.goal = Math.min(most, Math.max(0, t.goal ?? t.scroll));
-  const left = t.goal - t.scroll;
-  t.scroll = still || Math.abs(left) < 0.5 ? t.goal : t.scroll + left * (1 - Math.exp(-step / 60));
-  const d = devicePixelRatio || 1, w = Math.round(box.w * d), h = Math.round(box.h * d);
-  const key = [t.id, t.page, t.change, t.scroll, w, h, z].join();
-  let moving = false; stale = false;
-  if (key !== shown || t.moving) {
-    try {
-      const r = await fetch(`/api/frame?tab=${t.id}&w=${w}&h=${h}&scale=${d * z}&scroll=${t.scroll}`);
-      if (!r.ok) throw new Error(await r.text());
-      const [fw, fh, m] = r.headers.get("x-frame").split(",").map(Number), px = new Uint8ClampedArray(await r.arrayBuffer());
-      moving = t.moving = !!m;
-      if (t.id === active) {
-        if (canvas.width !== fw || canvas.height !== fh) { canvas.width = fw; canvas.height = fh; }
-        paint.putImageData(new ImageData(px, fw, fh), 0, 0); shown = key; page.classList.remove("blank");
-        placeBoxes(t, z); const part = box.h / z / Math.max(1, t.height);
-        bar.style.cssText = part < 1 ? `height:${Math.max(6, part * 100)}%;top:${(t.scroll / Math.max(1, most)) * (100 - Math.max(6, part * 100))}%` : "display:none";
-        picture(t);
-      }
-    } catch (e) { console.error("frame:", e); awake = false; toast("PRISM could not draw this page"); return; }
-  }
-  if (stale || moving || t.scroll !== t.goal || t.id !== active) requestAnimationFrame(frame); else awake = false;
+/* ---------- sheets: a website as strips of picture ----------
+   Every tab has a sheet: a box that the system scrolls by itself, holding the page in strips drawn by PRISM. Strips
+   are drawn a little ahead of where the page is going, so moving through it, or back to it from another tab, asks
+   for nothing. What stays put or moves on the page (a fixed bar, an animation) is one more picture over them. */
+const STRIP = 512, KEEP = 8;                 // pixels in a strip; sheets kept at hand
+const dots = () => devicePixelRatio || 1;
+let shown = null;                            // the sheet in front
+function sheetOf(t) {
+  if (t.sheet) return t.sheet;
+  const el = document.createElement("div"); el.className = "sheet"; el.tabIndex = 0; el.setAttribute("aria-label", "Web page");
+  el.innerHTML = '<div class="long"><div class="pin"><canvas></canvas></div><div class="boxes"></div></div>';
+  const long = el.firstChild, s = t.sheet = { t, el, long, over: el.querySelector("canvas"), boxes: el.querySelector(".boxes"), strips: new Map(), look: "", to: t.jump ?? t.scroll ?? null, dir: 1, busy: false, again: false, used: 0 };
+  el.addEventListener("scroll", () => {
+    thumb(s, true); const y = el.scrollTop / zoom(); if (y === t.scroll) return;
+    s.dir = y > t.scroll ? 1 : -1; t.scroll = y; paint(s); if (t.over === "both" || t.over === "scrolls") overlay(s);
+    snapSoon(t);
+  }, { passive: true });
+  el.addEventListener("click", (e) => { if (onPage(e)) { el.focus({ preventScroll: true }); ask("click", { ...spot(e), new: e.ctrlKey || e.metaKey }); } });
+  el.addEventListener("auxclick", (e) => { if (e.button === 1 && onPage(e)) { e.preventDefault(); ask("click", { ...spot(e), new: true }); } });
+  el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
+  let moved = 0;
+  el.addEventListener("mousemove", (e) => { const n = performance.now(); if (n - moved > 60 && onPage(e)) { moved = n; ask("hover", spot(e)); } });
+  el.addEventListener("contextmenu", (e) => { if (onPage(e)) e.preventDefault(); });
+  s.thumb = document.createElement("i"); s.thumb.className = "thumb"; el.after(s.thumb);
+  sheets.append(el, s.thumb); grip(s); return s;
 }
-/* Small pictures of the tabs, for the sidebar and the canvas. */
-const picture = later(() => { const t = tab(); if (t && shown.startsWith(t.id + ",")) { snap(t); emit("pics", 1); } }, 120);
-/* A page PRISM draws blank keeps the site's own picture instead. */
-function snap(t) { t.pic = blank() ? "" : shrink(); }
-function blank() {
-  const c = document.createElement("canvas"); c.width = 64; c.height = 48; const g = c.getContext("2d"); g.drawImage(canvas, 0, 0, 64, 48);
-  const d = g.getImageData(0, 0, 64, 48).data; for (let i = 4; i < d.length; i += 4) if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 24) return false; return true;
+/* A slim scroll bar that shows while the page moves, and can be dragged. */
+function thumb(s, show) {
+  const e = s.el, part = e.clientHeight / Math.max(1, e.scrollHeight), high = Math.max(36, (e.clientHeight - 8) * part), room = e.clientHeight - 8 - high;
+  s.thumb.hidden = part > 0.995; s.thumb.style.height = high + "px"; s.thumb.style.transform = `translateY(${4 + room * (e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight))}px)`;
+  if (show) { s.thumb.classList.add("on"); clearTimeout(s.rest); s.rest = setTimeout(() => s.thumb.classList.remove("on"), 900); }
+  return room;
+}
+function grip(s) {
+  s.thumb.onpointerdown = (e) => {
+    e.preventDefault(); s.thumb.setPointerCapture(e.pointerId); s.thumb.classList.add("held"); const y = e.clientY, from = s.el.scrollTop, room = thumb(s, true);
+    s.thumb.onpointermove = (m) => { s.el.scrollTop = from + ((m.clientY - y) / Math.max(1, room)) * (s.el.scrollHeight - s.el.clientHeight); };
+    s.thumb.onpointerup = s.thumb.onpointercancel = () => { s.thumb.onpointermove = null; s.thumb.classList.remove("held"); };
+  };
+}
+function dropSheet(t) { if (t.sheet) { t.sheet.el.remove(); t.sheet.thumb.remove(); if (shown === t.sheet) shown = null; t.sheet = null; } }
+/* Puts a sheet in front. The new one fades in over the old one, so nothing flashes. */
+function turnTo(s) {
+  if (s === shown) return;
+  const old = shown; shown = s;
+  for (const e of sheets.children) e.classList.remove("last");
+  if (old) { old.el.classList.remove("on"); if (s) old.el.classList.add("last"); }
+  if (!s) return;
+  s.used = performance.now(); s.el.classList.add("on");
+  if (old && !still) s.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }).onfinish = () => { if (old !== shown) old.el.classList.remove("last"); };
+  else if (old) old.el.classList.remove("last");
+  const all = tabs.filter((t) => t.sheet).sort((a, b) => b.sheet.used - a.sheet.used);
+  for (const t of all.slice(KEEP)) { t.jump = t.scroll; dropSheet(t); }
+}
+function wake() { const t = tab(); if (t && t.sheet) paint(t.sheet); }
+
+async function picture(q) {
+  const r = await fetch("/api/frame?" + new URLSearchParams(q)); if (!r.ok) throw new Error(await r.text());
+  const f = JSON.parse(r.headers.get("x-frame")), px = await r.arrayBuffer();
+  return { ...f, image: f.same || !f.size[0] ? null : new ImageData(new Uint8ClampedArray(px), f.size[0], f.size[1]) };
+}
+/* Draws what a sheet is missing: what shows first, then what is next the way it is going. One at a time; asked again
+   while busy, it looks again when it is done. */
+async function paint(s) {
+  if (s.busy) { s.again = true; return; }
+  s.busy = true;
+  try { do { s.again = false; await pass(s); } while (s.again && s.t.sheet === s); }
+  catch (e) { console.error("frame:", e); if (s === shown && s.t.sheet === s) toast("PRISM could not draw this page"); }
+  s.busy = false;
+}
+async function pass(s) {
+  const t = s.t; if (!t.url || isOwn(t.url) || t.error || t.page < 1 || !box.w || s !== shown) return;
+  const z = zoom(), d = dots(), w = Math.round(box.w * d), look = [t.page, w, d * z].join(), key = look + "," + t.change + "," + (s.calm || 0);
+  const tall = Math.max((t.height || 0) * z, box.h), n = Math.ceil((tall * d) / STRIP), fresh = s.look !== look, high = STRIP / d;
+  if (s.page !== t.page) { s.page = t.page; s.calm = 0; if (s.to == null) s.to = 0; }
+  const y = Math.min(Math.max(0, tall - box.h), s.to != null ? s.to * z : s.look ? (s.el.scrollTop / s.z) * z : 0);
+  const first = Math.max(0, Math.floor(y / high)), last = Math.min(n - 1, Math.floor((y + box.h - 0.5) / high));
+  const draw = async (i) => {
+    const old = s.strips.get(i), f = await picture({ part: "page", tab: t.id, w, h: STRIP, scale: d * z, scroll: (i * high) / z, had: !fresh && old ? old.print : "" });
+    return { i, f };
+  };
+  const put = ({ i, f }) => {
+    let e = s.strips.get(i);
+    if (!e) { e = { c: document.createElement("canvas") }; e.c.className = "strip"; s.strips.set(i, e); s.long.prepend(e.c); }
+    if (f.image) {
+      if (e.c.width !== f.size[0] || e.c.height !== f.size[1]) { e.c.width = f.size[0]; e.c.height = f.size[1]; e.g = e.c.getContext("2d", { willReadFrequently: true }); }
+      e.g.putImageData(f.image, 0, 0);
+    }
+    e.print = f.print; e.key = key; e.top = f.scroll * z;
+    e.c.style.cssText = `top:${Math.round(e.top * d) / d}px;width:${f.size[0] / d}px;height:${high}px;z-index:${i === n - 1 ? 0 : 1}`;
+    s.long.style.background = `rgb(${f.ground})`;
+  };
+  const shows = []; for (let i = first; i <= last; i++) if (fresh || s.strips.get(i)?.key !== key) shows.push(i);
+  const got = await Promise.all(shows.map(draw));
+  if (s.t.sheet !== s) return;
+  if (s.page !== t.page) { s.again = true; return; }
+  if (fresh) { for (const e of s.strips.values()) e.c.remove(); s.strips.clear(); s.look = look; }
+  s.long.style.height = tall + "px"; got.forEach(put);
+  if (fresh || s.to != null) { if (Math.abs(s.el.scrollTop - y) > 0.5) s.el.scrollTop = y; t.scroll = y / z; s.to = null; }
+  s.z = z; thumb(s); placeBoxes(s, z); overlay(s); page.classList.remove("blank");
+  if (got.some((g) => g.f.image)) snapSoon(t);
+  // Ahead: two screens the way it is going, one behind.
+  const reach = Math.ceil(box.h / high), next = [];
+  for (let k = 1; k <= 2 * reach; k++) { next.push(s.dir > 0 ? last + k : first - k); if (k <= reach) next.push(s.dir > 0 ? first - k : last + k); }
+  for (const i of next) {
+    if (s.again || s !== shown || document.documentElement.classList.contains("cv")) break;
+    if (i >= 0 && i < n && s.strips.get(i)?.key !== key) { const g = await draw(i); if (s.look === look && s.page === t.page) put(g); }
+  }
+  for (const [i, e] of s.strips) if (i >= n || i < first - 4 * reach || i > last + 4 * reach) { e.c.remove(); s.strips.delete(i); }
+}
+/* The picture over the strips. Boxes that stay put are drawn once for each change; what moves is drawn over and over. */
+async function overlay(s) {
+  const t = s.t; if (!t.over) { s.over.style.display = "none"; s.top = ""; return; }
+  if (s.drawing) { s.redraw = true; return; }
+  s.drawing = true;
+  try {
+    for (;;) {
+      s.redraw = false; if (s !== shown || t.sheet !== s || !t.over || document.hidden) break;
+      const z = zoom(), d = dots(), at = t.scroll, puts = t.over === "fixed";
+      const f = await picture({ part: "over", tab: t.id, w: Math.round(box.w * d), h: Math.round(box.h * d), scale: d * z, scroll: at, had: s.top || "" });
+      if (s.page !== t.page || t.sheet !== s) break;
+      const c = s.over; s.top = f.print; c.style.display = f.size[0] ? "" : "none";
+      if (f.image) { if (c.width !== f.size[0] || c.height !== f.size[1]) { c.width = f.size[0]; c.height = f.size[1]; } else c.getContext("2d").clearRect(0, 0, c.width, c.height); c.getContext("2d").putImageData(f.image, 0, 0); }
+      // Boxes that scroll go where they were drawn on the page, so they move with it.
+      c.parentNode.style.cssText = t.over === "scrolls" ? `position:absolute;top:${f.scroll * z}px` : "";
+      Object.assign(c.style, { left: f.at[0] / d + "px", top: f.at[1] / d + "px", width: f.size[0] / d + "px", height: f.size[1] / d + "px" });
+      if (s.moving && !f.moving) { s.calm = (s.calm || 0) + 1; paint(s); }         // its animations are over: back into the page
+      s.moving = f.moving;
+      if (!f.moving && !s.redraw && (puts || t.scroll === at)) break;
+      await new Promise(requestAnimationFrame);
+    }
+  } catch (e) { console.error("over:", e); }
+  s.drawing = false; if (s.redraw && s === shown) overlay(s);
+}
+
+/* ---------- small pictures of the tabs, for the sidebar and the canvas ---------- */
+/* PRISM draws the page again at the size of the picture, so its words stay sharp. */
+const SMALL = 960;
+function newPicture(t) { if (t.pic.startsWith("blob:")) { const old = t.pic; setTimeout(() => URL.revokeObjectURL(old), 3000); } t.pic = ""; t.print = ""; }
+const snaps = new Map();
+function snapSoon(t) { clearTimeout(snaps.get(t.id)); snaps.set(t.id, setTimeout(() => snap(t), t.pic ? 350 : 60)); }
+async function snap(t) {
+  snaps.delete(t.id); if (!tabs.includes(t) || !t.url || isOwn(t.url) || t.error || t.page < 1 || !box.w) return;
+  const wide = box.w / zoom(), high = box.h / zoom(), k = SMALL / wide, at = t.page;
+  try {
+    const f = await picture({ part: "all", tab: t.id, w: SMALL, h: Math.round(high * k), scale: k, scroll: t.scroll || 0, had: t.print || "" });
+    if (f.same || t.page !== at) return;
+    // A page PRISM draws blank keeps the site's own picture instead.
+    const p = blank(f.image) ? "" : await asBlob(f.image); if (t.page !== at) return;
+    newPicture(t); t.pic = p; t.print = f.print; emit("pics", 1);
+  } catch { /* closed meanwhile */ }
+}
+async function asBlob(image) { const c = new OffscreenCanvas(image.width, image.height); c.getContext("2d").putImageData(image, 0, 0); return URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })); }
+function blank({ data: d, width: w, height: h }) {
+  for (let y = 0; y < h; y += 5) for (let x = 0; x < w; x += 5) { const i = (y * w + x) * 4; if (Math.abs(d[i] - d[0]) + Math.abs(d[i + 1] - d[1]) + Math.abs(d[i + 2] - d[2]) > 24) return false; }
+  return true;
 }
 /* The picture a site gives for links to it, to show at once while the page itself is still on its way. */
 const given = {};
 function sitePicture(t) {
-  const u = t.url; t.site = "";
+  const u = t.url; t.site = ""; if (isOwn(u)) return;
   given[u] = given[u] || new Promise((done) => {
     const i = new Image(); i.onerror = () => done("");
     i.onload = () => { const c = document.createElement("canvas"); c.width = 640; c.height = 474; const k = Math.max(640 / i.width, 474 / i.height), g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 640, 474); g.drawImage(i, (640 - i.width * k) / 2, (474 - i.height * k) / 2, i.width * k, i.height * k); done(c.toDataURL("image/jpeg", 0.85)); };
@@ -213,21 +336,22 @@ function sitePicture(t) {
   });
   given[u].then((p) => { if (p && t.url && t.asked === u) { t.site = p; emit("pics", 1); } });
 }
-function shrink() {
-  const c = document.createElement("canvas"); c.width = 640; c.height = Math.round((640 * canvas.height) / canvas.width);
-  const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.82);
-}
 const light = () => document.documentElement.classList.contains("lm");
 function newTabPicture() {
   const day = new Date().toLocaleDateString("en-US", { weekday: "long" }), [bg, ink, card, line] = light() ? ["#f7f7fa", "#1d1d1f", "#fff", "#dcdce2"] : ["#17171a", "#f2f2f4", "#242428", "#3a3a40"];
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><text x="567" y="160" text-anchor="middle" font-family="Georgia,serif" font-size="82" fill="${ink}">${day}</text><rect x="320" y="258" width="494" height="148" rx="22" fill="${card}" stroke="${line}"/><text x="358" y="355" font-family="Georgia,serif" font-size="26" fill="${ink}">Good to see you.</text><rect x="320" y="481" width="494" height="46" rx="23" fill="${card}" stroke="${line}"/><rect x="731" y="485" width="79" height="38" rx="19" fill="#0a84ff"/></svg>`);
 }
 
+function searchPicture(t) {
+  const [bg, ink, card] = light() ? ["#fbfbfd", "#1d1d1f", "#ececf0"] : ["#1c1c1f", "#f5f5f7", "#2a2a2e"], q = String(t.title).slice(0, 34).replace(/[&<>]/g, " ");
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><rect x="117" y="330" width="900" height="130" rx="65" fill="${card}"/><circle cx="196" cy="390" r="20" fill="none" stroke="#0a84ff" stroke-width="8"/><path d="M211 405l18 18" stroke="#0a84ff" stroke-width="8" stroke-linecap="round"/><text x="262" y="409" font-family="Segoe UI,sans-serif" font-size="44" fill="${ink}">${q}</text></svg>`);
+}
+
 /* Text boxes: PRISM says where they are and draws their frames, these hold the words. */
-function placeBoxes(t, z) {
-  const have = new Map([...boxes.children].map((e) => [e.dataset.k, e])), used = new Set();
+function placeBoxes(s, z) {
+  const t = s.t, boxes = s.boxes, have = new Map([...boxes.children].map((e) => [e.dataset.k, e])), used = new Set();
   for (const f of t.fields || []) {
-    const k = [t.id, t.page, f.node].join(), y = (f.rect[1] - t.scroll) * z; let e = have.get(k); used.add(k);
+    const k = [t.id, t.page, f.node].join(), y = f.rect[1] * z; let e = have.get(k); used.add(k);
     if (!e) {
       const area = f.kind === "textarea"; e = document.createElement(area ? "textarea" : "input");
       if (!area) e.type = f.kind === "password" ? "password" : "text";
@@ -239,44 +363,35 @@ function placeBoxes(t, z) {
     } else if (document.activeElement !== e && e.value !== f.value) e.value = f.value;
     const [x, , w, h] = f.rect;
     Object.assign(e.style, { left: x * z + "px", top: y + "px", width: w * z + "px", height: h * z + "px", paddingLeft: Math.max(f.pad[0], 3) * z + "px", paddingRight: Math.max(f.pad[1], 3) * z + "px", fontSize: Math.min(16, Math.max(11, h * 0.5)) * z + "px" });
-    const at = (n, m) => Math.min(m - 1, Math.max(0, Math.round(n * (devicePixelRatio || 1)))), p = paint.getImageData(at((x + w / 2) * z, canvas.width), at(y + (h * z) / 2, canvas.height), 1, 1).data;
-    if (y > -h && y < box.h) e.style.color = e.style.caretColor = p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 < 128 ? "#fff" : "#111";
+    // Light words on a dark box, dark ones on a light box.
+    const my = y + (h * z) / 2, under = [...s.strips.values()].find((c) => c.g && my >= c.top && my < c.top + STRIP / dots());
+    if (under) { const at = (n, m) => Math.min(m - 1, Math.max(0, Math.round(n * dots()))), p = under.g.getImageData(at((x + w / 2) * z, under.c.width), at(my - under.top, under.c.height), 1, 1).data; e.style.color = e.style.caretColor = p[0] * 0.3 + p[1] * 0.59 + p[2] * 0.11 < 128 ? "#fff" : "#111"; }
   }
   for (const [k, e] of have) if (!used.has(k)) e.remove();
 }
 
-/* Mouse and keys on a page. */
-const spot = (e) => { const r = canvas.getBoundingClientRect(); return { tab: active, x: (e.clientX - r.left) / zoom(), y: (e.clientY - r.top) / zoom() + tab().scroll, scroll: tab().scroll }; };
-canvas.addEventListener("click", (e) => { canvas.focus({ preventScroll: true }); ask("click", { ...spot(e), new: e.ctrlKey || e.metaKey }); });
-canvas.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); ask("click", { ...spot(e), new: true }); } });
-let moved = 0;
-canvas.addEventListener("mousemove", (e) => { const n = performance.now(); if (n - moved > 60) { moved = n; ask("hover", spot(e)); } });
-canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-const scrollBy = (dy) => { const t = tab(); if (t && t.url) { t.goal = (t.goal ?? t.scroll) + dy; wake(); } };
-page.addEventListener("wheel", (e) => {
-  if (page.classList.contains("own")) return; e.preventDefault();
-  if (e.ctrlKey) return;
-  scrollBy((e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * box.h : e.deltaY) / zoom());
-}, { passive: false });
-canvas.addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
-  const far = (box.h / zoom()) * 0.9, by = { ArrowDown: 48, ArrowUp: -48, PageDown: far, PageUp: -far, " ": e.shiftKey ? -far : far, Home: -1e9, End: 1e9 }[e.key];
-  if (by) { e.preventDefault(); scrollBy(by); }
-});
+/* Where on the page the mouse is. Keys and the wheel scroll the sheet by themselves. */
+const onPage = (e) => !e.target.closest(".boxes>*") && e.clientX < shown.el.getBoundingClientRect().left + shown.el.clientWidth;
+const spot = (e) => { const r = shown.el.getBoundingClientRect(), t = tab(); return { tab: active, x: (e.clientX - r.left) / zoom(), y: (e.clientY - r.top) / zoom() + t.scroll, scroll: t.scroll }; };
+page.addEventListener("wheel", (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+function scrollTo(y) { const s = shown; if (s) s.el.scrollTo({ top: Math.max(0, y) * zoom(), behavior: still ? "auto" : "smooth" }); }
 document.addEventListener("visibilitychange", wake);
 
 /* ---------- Blue Jay's own pages (new tab, error), in the frame ---------- */
 const pageCalls = {
   info: () => ({ name: settings().name, tabCount: tabs.filter((t) => t.url).length, spaces: settings().spaces.map((s) => ({ ...s, tabs: inSpace(s.id).length })) }),
   go: (q) => load(tab(), q),
+  look: () => ({ light: light(), layout: +(settings().searchLayout || 1), previews: true }),
+  layout: (n) => { store.settings.searchLayout = +n; keep(); },
+  answer: (m) => jay.answerFor(m),
   switchSpace: (id) => switchSpace(id),
   allowRisky: () => ({ error: "PRISM won’t open this address" }),
 };
 own.addEventListener("load", () => {
   const w = own.contentWindow, d = own.contentDocument; if (!d || !ownAt) return;
-  w.addEventListener("message", (e) => {
+  w.addEventListener("message", async (e) => {
     const m = e.data; if (e.source !== w || !m || !m.cy || m.dir !== "up" || m.type !== "call") return;
-    const f = Object.hasOwn(pageCalls, m.method) ? pageCalls[m.method] : null, v = f ? f(...(m.args || [])) : null;
+    const f = Object.hasOwn(pageCalls, m.method) ? pageCalls[m.method] : null, v = f ? await f(...(m.args || [])) : null;
     if (m.id) down({ type: "reply", id: m.id, value: v ?? null }, w);
   });
   d.addEventListener("keydown", keys, true);
@@ -301,10 +416,11 @@ page.after(top);
 const url = $("bj-url"), tools = $("bj-tools");
 url.onclick = (e) => { if (e.target.closest(".keep")) emit("hostBtn", "star"); else emit("focusAddress"); };
 url.onkeydown = (e) => { if (e.key === "Enter") emit("focusAddress"); };
+tools.querySelector(".m").onpointerdown = (e) => e.stopPropagation();        // else the press closes the menu and the click opens it again
 tools.querySelector(".m").onclick = (e) => { e.stopPropagation(); emit("hostBtn", "menu"); };
 tools.querySelector(".c").onclick = (e) => { e.stopPropagation(); emit("hostBtn", "canvas"); };
 function pill() {
-  const t = tab(), web = t && t.url; url.classList.toggle("off", !web); if (!web) return;
+  const t = tab(), web = t && t.url && !isOwn(t.url); url.classList.toggle("off", !web); if (!web) return;
   let host = t.url, rest = ""; try { const u = new URL(t.url); host = u.host.replace(/^www\./, ""); rest = (u.pathname === "/" ? "" : u.pathname) + u.search; } catch { /* shown as it is */ }
   const k = host + rest; if (url.dataset.k !== k) { url.dataset.k = k; url.querySelector("b").textContent = host; url.querySelector("span").textContent = rest; }
   // In the middle, as wide as the design; where the window is narrow, whatever fits before the buttons.
@@ -359,14 +475,14 @@ const calls = {
   newTab: (u) => { newTab(u); }, closeTab, activate: (id) => choose(tab(id)), switchSpace,
   back: () => ask("back", { tab: active }), forward: () => ask("forward", { tab: active }),
   reload: () => { const t = tab(); if (t.error) load(t, t.url); else ask("reload", { tab: active }); },
-  focusPage: () => canvas.focus({ preventScroll: true }),
-  sleepTab: (id) => { const t = tab(id); if (t && t.url && t.id !== active) { t.asleep = true; ask("close", { tab: t.id }); push(); } },
+  focusPage: () => { if (shown) shown.el.focus({ preventScroll: true }); },
+  sleepTab: (id) => { const t = tab(id); if (t && t.url && t.id !== active) { t.asleep = true; t.jump = t.scroll; dropSheet(t); ask("close", { tab: t.id }); push(); } },
   moveTab: (id, s) => { const t = tab(id); if (!t || t.space === s) return; const from = t.space; t.space = s; if (!inSpace(from).length) { const a = active; newTab("", from); active = a; } space = tab().space; push(); show(); },
   currentTabs: () => state().tabs,
-  tabPics: (ids) => { const t = tab(); if (t && shown.startsWith(t.id + ",")) snap(t); return Object.fromEntries((ids || []).map((id) => [id, tab(id)]).filter(([, x]) => x).map(([id, x]) => [id, x.url ? x.pic || x.site : newTabPicture()]).filter(([, p]) => p)); },
+  tabPics: (ids) => { return Object.fromEntries((ids || []).map((id) => [id, tab(id)]).filter(([, x]) => x).map(([id, x]) => [id, isOwn(x.url) ? searchPicture(x) : x.url ? x.pic || x.site : newTabPicture()]).filter(([, p]) => p)); },
   bmList: () => ({ items: bookmarks(), current: null }),
   bmHas: (u) => ({ can: /^https?:/.test(u || ""), on: bookmarks().some((b) => b.url === u) }),
-  bmAdd: () => { const t = tab(); if (!t || !t.url) return { error: "Open a website first" }; bookmarks().unshift({ url: t.url, title: t.title, host: hostOf(t.url) }); keep(); return { ok: true }; },
+  bmAdd: () => { const t = tab(); if (!t || !t.url || isOwn(t.url)) return { error: "Open a website first" }; bookmarks().unshift({ url: t.url, title: t.title, host: hostOf(t.url) }); keep(); return { ok: true }; },
   bmRemove: (u) => { store.bookmarks = bookmarks().filter((b) => b.url !== u); keep(); return { ok: true }; },
   barData: () => ({ top: [], recent: (store.history || []).slice(0, 40), archived: [], shot: null }),
   deviceInfo: () => ({ memGB: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, mode: "auto", detected: "balanced", tier: "balanced" }),
@@ -374,12 +490,16 @@ const calls = {
   mediaNow: () => (station ? { id: 1, title: station, artist: "Beats · Chill focus radio", playing: !radio.paused } : null),
   mediaCmd: () => { if (radio.paused) radio.play().catch(() => {}); else radio.pause(); },
   beatsRadio: (u, name) => { if (!/^https:\/\/ice1\.somafm\.com\//.test(u)) return; radio.src = u; station = name; music(); radio.play().catch(() => { station = ""; music(); toast("The radio could not start"); }); },
-  snipShot: () => (tab().url && canvas.width ? { data: canvas.toDataURL("image/png") } : { error: "Open a website first" }),
+  snipShot: async () => {
+    const t = tab(), d = dots(); if (!shown || t.page < 1) return { error: "Open a website first" };
+    const f = await picture({ part: "all", tab: t.id, w: Math.round(box.w * d), h: Math.round(box.h * d), scale: d * zoom(), scroll: t.scroll }), c = document.createElement("canvas");
+    c.width = f.size[0]; c.height = f.size[1]; c.getContext("2d").putImageData(f.image, 0, 0); return { data: c.toDataURL("image/png") };
+  },
   aiChat: (m) => jay.chat(m), agentOk: (id, ok) => jay.answer(id, ok), agentStop: () => jay.stop(),
 };
 const jay = window.bjJay({
   ask, tab, tabs: () => tabs, spaces: () => settings().spaces, store: () => store, keep, emit, load, newTab, zoom, page, calls,
-  scrollTo: (y) => { const t = tab(); if (t) { t.goal = Math.max(0, y); wake(); } },
+  scrollTo,
   music: (on) => { if (on) calls.beatsRadio("https://ice1.somafm.com/groovesalad-128-mp3", "Groove Salad"); else radio.pause(); },
   theme: (mode) => { calls.saveSettings({ theme: mode, look: { ...settings().look, mode } }); },
 });

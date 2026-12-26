@@ -80,7 +80,7 @@ function draw(info) {
   const sp = (info && info.spaces) || [], n = (info && info.tabCount) || 0, name = info && info.name;
   $("msg").textContent = n > 1 ? `${n} tabs are open across your Spaces.` : `Good to see you${name ? ", " + name : ""}.`;
   $("sub").textContent = sp.filter((s) => s.tabs).map((s) => `${s.name} · ${s.tabs}`).join(", ");
-  $("pills").innerHTML = sp.map((s) => `<button data-sp="${esc(s.id)}">${esc(s.name)} · ${s.tabs || 0} tabs</button>`).join("") + '<button data-soon>Apps</button><button data-soon>Bookmarks</button>';
+  $("pills").innerHTML = sp.map((s) => `<button data-sp="${esc(s.id)}">${esc(s.name)} · ${s.tabs || 0} ${s.tabs === 1 ? "tab" : "tabs"}</button>`).join("") + '<button data-soon>Apps</button><button data-soon>Bookmarks</button>';
 }
 $("pills").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;

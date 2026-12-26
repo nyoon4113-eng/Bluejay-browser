@@ -1,7 +1,7 @@
 [package]
 name = "blue-jay"
 description = "Blue Jay, the premium AI browser. Its window, with every page drawn by PRISM."
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 authors = ["Nathan Yoon"]
 license-file = "LICENSE"
@@ -18,11 +18,11 @@ serve = []
 [dependencies]
 include_dir = "0.7"
 serde_json = "1"
-prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "554fdd2123e1300abc7acf44acca1cc6ef97a85a" }
-prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "554fdd2123e1300abc7acf44acca1cc6ef97a85a" }
-prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "554fdd2123e1300abc7acf44acca1cc6ef97a85a" }
-prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "554fdd2123e1300abc7acf44acca1cc6ef97a85a" }
-prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "554fdd2123e1300abc7acf44acca1cc6ef97a85a" }
+prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f0bb2815e3d4ecfcc4c8e1cc4c19ed38f456a7e1" }
+prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f0bb2815e3d4ecfcc4c8e1cc4c19ed38f456a7e1" }
+prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f0bb2815e3d4ecfcc4c8e1cc4c19ed38f456a7e1" }
+prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f0bb2815e3d4ecfcc4c8e1cc4c19ed38f456a7e1" }
+prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "f0bb2815e3d4ecfcc4c8e1cc4c19ed38f456a7e1" }
 tao = { version = "0.38", optional = true }
 wry = { version = "0.58", features = ["linux-body"], optional = true }
 

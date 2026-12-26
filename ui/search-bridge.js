@@ -1,0 +1,46 @@
+/* What the search page (search.js) stands on in Blue Jay: results from the program, answers from Jay, and pictures of
+   the pages drawn by PRISM. The page keeps its design; this only gives it the calls it makes. */
+(() => {
+const page = window.cipherPage, get = (call, q) => fetch("/api/" + call + "?" + new URLSearchParams(q));
+const found = {}, web = (q) => (found[q] = found[q] || get("search", { q }).then((r) => r.json()).then((r) => { if (r.error) delete found[q]; return r; }).catch(() => ({ results: [], error: "The search did not come back. Try again." })));
+let sources = () => {}, pic = () => {}, og = () => {};
+/* Pictures: two pages at a time, the one under the mouse first. */
+const line = [], asked = new Set(); let busy = 0;
+async function draw(url) {
+  const r = await get("peek", { of: url, w: 1100, h: 760, scale: 0.75 }); if (!r.ok) return;
+  const [w, h] = JSON.parse(r.headers.get("x-frame")).size, px = new Uint8ClampedArray(await r.arrayBuffer());
+  // One that comes out blank is worth less than the page's title and words.
+  let ink = 0, all = 0; for (let i = 4000; i < px.length; i += 404) { all++; if (Math.abs(px[i] - px[0]) + Math.abs(px[i + 1] - px[1]) + Math.abs(px[i + 2] - px[2]) > 24) ink++; }
+  if (ink < all * 0.006) { calls.sitePreviews([url]); return; }
+  const c = new OffscreenCanvas(w, h); c.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0);
+  pic(url, URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })), "final");
+}
+function more() { while (busy < 2 && line.length) { busy++; draw(line.shift()).catch(() => {}).finally(() => { busy--; more(); }); } }
+const want = (urls, now) => { for (const u of now ? urls.reverse() : urls) if (!asked.has(u) || (now && line.includes(u))) { asked.add(u); const at = line.indexOf(u); if (at >= 0) line.splice(at, 1); if (now) line.unshift(u); else line.push(u); } more(); };
+const calls = {
+  theme: async () => { const l = (await page.look()) || {}; document.documentElement.dataset.theme = l.light ? "light" : "dark"; return { layout: l.layout, previews: l.previews, live: false, device: { tier: "balanced", snaps: 4, og: true } }; },
+  setLayout: async (n) => page.layout(n),
+  web, known: async () => null, warm: async (q) => { await web(q); },
+  search: async (q) => {
+    // The sites show as soon as they come, if they are about the question; Jay looks it up himself at the same time.
+    const from = performance.now(), first = web(q).then((w) => { if (w.good) sources({ sources: [], web: w.results }); return w; });
+    const a = await page.answer({ q }), w = await first, list = w.good || !a || a.error || !a.sources.length ? w.results || [] : [];
+    if (!a || a.error) { sources({ sources: [], web: list }); return { key: /Groq key/i.test((a || {}).error || ""), limit: /out of free messages/i.test((a || {}).error || ""), error: (a || {}).error || "no answer" }; }
+    const words = Object.fromEntries((w.results || []).map((r) => [r.url, r.snippet]));
+    return { ...a, sources: a.sources.map((s) => ({ ...s, snippet: words[s.url] || "" })), web: list, ms: performance.now() - from, via: "Jay" };
+  },
+  onSources: (f) => { sources = f; }, onAnswerPart: () => {},
+  videos: async (q) => { const r = await web(q + " youtube video"); return { videos: (r.good ? r.results : []).filter((x) => /(youtube\.com\/watch|youtu\.be\/|vimeo\.com\/\d)/.test(x.url)) }; },
+  news: async (q) => { const r = await web(q + " latest news"); return { news: r.good ? r.results : [], error: r.error }; },
+  sitePics: async (urls) => { want(urls.slice(0, 4)); return { ok: true }; }, sitePicNow: async (u) => { want([u], true); return { ok: true }; }, onSitePic: (f) => { pic = f; },
+  sitePreviews: async (urls) => { for (const u of urls) { const src = "/api/preview?of=" + encodeURIComponent(u), i = new Image(); i.onload = () => { if (i.naturalWidth >= 200) og(u, src); }; i.src = src; } }, onSiteOg: (f) => { og = f; },
+  onSiteSrc: () => {},
+};
+window.cipherPage = calls;
+/* Links and new searches open in the tab, so Back comes back here. */
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]"); if (!a) return; e.preventDefault(); const u = new URL(a.href);
+  if (u.origin !== location.origin) page.go(a.href); else if (/search\.html$/.test(u.pathname)) page.go("bluejay://search" + u.search);
+});
+window.bjSearch = (s) => page.go("bluejay://search" + s);
+})();

@@ -9,6 +9,7 @@ mod api;
 mod draw;
 mod jay;
 mod keys;
+mod search;
 #[cfg(feature = "serve")]
 mod serve;
 mod tabs;

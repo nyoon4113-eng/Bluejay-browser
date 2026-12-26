@@ -15,6 +15,10 @@ use std::time::{Duration, Instant};
 const WORDS: usize = 6_000;
 const PRESSES: usize = 70;
 
+/// The scheme of Blue Jay's own pages, like `bluejay://search?q=birds`. The
+/// window shows those itself; they are only kept here in the tab's history.
+pub const OWN: &str = "bluejay";
+
 /// What the window can ask of a page.
 pub enum Job {
     Open(Url),
@@ -56,6 +60,20 @@ pub struct Tab {
 }
 
 impl Tab {
+    /// What lies over the page's strips: nothing, only boxes that stay put,
+    /// only ones that scroll with the page, or both.
+    fn over(&self) -> &'static str {
+        let list = &self.list;
+        let fixed = |&i: &u32| list.groups[list.items[i as usize].group as usize].fixed;
+        let puts = list.lifted.iter().filter(|i| fixed(i)).count();
+        match list.lifted.len() {
+            0 => "",
+            n if n == puts => "fixed",
+            _ if puts == 0 => "scrolls",
+            _ => "both",
+        }
+    }
+
     fn json(&self, id: u32) -> Value {
         let fields = self.fields.iter().map(|f| {
             json!({"node": f.node, "rect": f.rect, "pad": f.pad, "kind": f.kind, "value": f.value, "hint": f.hint})
@@ -65,7 +83,7 @@ impl Tab {
             "error": self.error, "back": self.back, "forward": self.forward,
             "hover": self.hover, "fields": fields.collect::<Vec<_>>(),
             "jumps": self.jump.0, "jump": self.jump.1, "page": self.page,
-            "change": self.change, "height": self.list.size[1],
+            "change": self.change, "height": self.list.size[1], "over": self.over(),
         })
     }
 }
@@ -184,15 +202,33 @@ impl Tabs {
     }
 }
 
-/// A page with every common style of text, laid out and ready to draw. Making
-/// it loads the fonts, so the first real page does not wait for them.
-pub fn first_page() -> Tab {
+/// An engine for a page of this size.
+fn engine(size: [f32; 2]) -> Engine {
     let parts = Parts {
         shaper: Arc::new(TextShaper::default()),
         beams: false,
         script: Some(prism_engine::glow()),
     };
-    let mut engine = Engine::new(parts, [1100.0, 800.0]);
+    Engine::new(parts, size)
+}
+
+/// Opens a page that no tab shows, for a picture of it. What it fetches is
+/// kept a while, so opening it for real is quick.
+pub fn peek(net: &Fetcher, url: &Url, size: [f32; 2]) -> Result<Tab, String> {
+    let mut engine = engine(size);
+    engine.open(net, url)?;
+    engine.load_pictures(net);
+    Ok(Tab {
+        list: Arc::new(engine.frame()),
+        page: 1,
+        ..Tab::default()
+    })
+}
+
+/// A page with every common style of text, laid out and ready to draw. Making
+/// it loads the fonts, so the first real page does not wait for them.
+pub fn first_page() -> Tab {
+    let mut engine = engine([1100.0, 800.0]);
     engine.load(
         "<h1>Blue Jay</h1><p>The <b>premium</b> <i>AI</i> browser<p style='font-family: \
          sans-serif'>The <b>premium</b> browser <code>1</code><script>var a = 1</script>",
@@ -231,16 +267,11 @@ struct Runner<'a> {
 }
 
 fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
-    let parts = Parts {
-        shaper: Arc::new(TextShaper::default()),
-        beams: false,
-        script: Some(prism_engine::glow()),
-    };
     let size = *tabs.size.lock().unwrap_or_else(|e| e.into_inner());
     let mut r = Runner {
         tabs,
         id,
-        engine: Engine::new(parts, size),
+        engine: engine(size),
         history: Vec::new(),
         at: 0,
         opened: Instant::now(),
@@ -367,6 +398,10 @@ impl Runner<'_> {
 
     /// Follows a link. One to a part of this page only scrolls to it.
     fn follow(&mut self, url: Url, new: bool) {
+        // Blue Jay's own pages are not for websites to open.
+        if url.scheme() == OWN {
+            return;
+        }
         if new {
             self.tabs.change(|b| b.links.push(url.into()));
             return;
@@ -401,6 +436,19 @@ impl Runner<'_> {
             t.error.clear();
             (t.back, t.forward) = (back, forward);
         });
+        if url.scheme() == OWN {
+            self.engine.load("");
+            let query = url.query_pairs().find(|(k, _)| k == "q");
+            let title = query.map_or("Search".into(), |(_, q)| q.into_owned());
+            self.tell(|t| {
+                t.title = title;
+                t.loading = false;
+                t.hover.clear();
+                t.fields.clear();
+                t.page += 1;
+            });
+            return;
+        }
         let net = self.tabs.net.clone();
         let opened = self.engine.open(&net, &url);
         self.opened = Instant::now();

@@ -1,0 +1,65 @@
+/* The look, last: calm, solid surfaces, one set of corners and lines, and nothing that has to be blurred or painted
+   again while the window moves. It changes surfaces and motion only; the layout is the design's. */
+:root{--ground:#0b0b0d;--panel:#1c1c1f;--raised:#2a2a2e;--lift:#343439;--hair:rgba(255,255,255,.09);--text:#f5f5f7;--soft:#98989f;--accent:#0a84ff;--ease:cubic-bezier(.32,.72,0,1);--shade:0 1px 2px rgba(0,0,0,.3),0 18px 44px -20px rgba(0,0,0,.7)}
+html.lm{--ground:#ececf0;--panel:#fbfbfd;--raised:#fff;--lift:#f0f0f3;--hair:rgba(0,0,0,.08);--text:#1d1d1f;--soft:#86868b;--accent:#0071e3;--shade:0 1px 2px rgba(0,0,0,.06),0 18px 40px -22px rgba(30,40,80,.35)}
+html *,html *::before,html *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html #stage,html.lm #stage{background:var(--ground)!important}
+html #stage>#bg,html #stage>#tint,html #stage::after,html #stage.sweep::before{display:none!important}
+html #stage::before{display:none}
+
+/* panels */
+html .side,html .menu,html .lib,html .set,html .pfm,html .shr,html .pop2,html .rcm,html .dlb,html .find,html .si2,html .cz,html .sr,html .hint,html .trb,html .ssc,
+html.lm .side,html.lm .menu,html.lm .lib,html.lm .set,html.lm .pfm,html.lm .shr,html.lm .cz,html.lm .sr,html.lm .hint{background:var(--panel)!important;border:1px solid var(--hair)!important;box-shadow:var(--shade)!important}
+html .side,html.lm .side{border-radius:18px;box-shadow:none!important}
+html .side::before,html .side::after{display:none!important}
+html .menu,html .cz,html .pfm,html .pop2{border-radius:16px}
+html .menu,html .lib,html .set,html .pfm,html .cz,html .sr,html .pop2,html .find,html .si2{transition:opacity .16s ease-out,transform .22s var(--ease)!important}
+html .ui{transition:opacity .18s ease-out,transform .24s var(--ease)}
+html .side .search,html .side .ntb,html .side .gear,html.lm .side .search,html.lm .side .ntb,html.lm .side .gear{background:var(--raised)!important;border:1px solid var(--hair)!important;box-shadow:none!important;transition:background-color .15s,transform .15s!important}
+html .side .search:focus-within{border-color:color-mix(in srgb,var(--accent) 70%,transparent)!important}
+html .side .ntb:hover,html .side .gear:hover,html.lm .side .ntb:hover,html.lm .side .gear:hover{background:var(--lift)!important}
+html .side button:active,html .side .tp:active{transform:scale(.97)}
+html .side .hr{background:var(--hair)!important;box-shadow:none!important;height:1px}
+
+/* tab pictures */
+html .side .prev,html .side .prev .pic{border-radius:12px;box-shadow:none!important}
+html .side .prev{outline:2px solid var(--accent);outline-offset:0;overflow:hidden}
+html .side .prev::before,html .side .prev::after,html .side .tp::after{display:none!important}
+html .side .tp{border-radius:10px;box-shadow:0 0 0 1px var(--hair)!important;transition:transform .18s var(--ease),box-shadow .15s!important;animation:none!important}
+html .side .tp:hover{transform:translateY(-1px);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 30%,transparent)!important}
+html .side .fav.chip{left:6px;top:6px;width:18px;height:18px;border-radius:5px;background-color:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+html .side img,html .card img{image-rendering:auto}
+html .side .orb{box-shadow:0 0 0 1px rgba(255,255,255,.1)!important}
+
+/* the canvas: only moved, never painted again on the way */
+#grid{inset:0 -200px -200px 0;opacity:var(--out,0);transition:opacity .3s;background-image:radial-gradient(circle,rgba(205,212,240,.3) 1.1px,transparent 1.7px),radial-gradient(circle,rgba(215,222,250,.42) 1.7px,transparent 2.4px);will-change:transform}
+html.lm #grid{background-image:radial-gradient(circle,rgba(30,40,80,.2) 1.1px,transparent 1.7px),radial-gradient(circle,rgba(30,40,80,.28) 1.7px,transparent 2.4px)}
+html .glow{display:none}
+html .slab{transition:opacity .25s;color:var(--text);text-shadow:none!important;will-change:auto}
+html .card,html .card.cur,html .card.on,html.lm .card.cur{border-radius:15px;box-shadow:0 0 0 1px var(--hair)!important;transition:opacity .22s!important}
+#view.free .card{border-radius:calc(10px/var(--s));box-shadow:0 0 0 calc(1px/var(--s)) var(--hair)!important}
+#view.free .card.on{box-shadow:0 0 0 calc(2.5px/var(--s)) var(--accent)!important}
+#view.free:not(.fly):not(.drag) .card:hover{box-shadow:0 0 0 calc(2.5px/var(--s)) color-mix(in srgb,var(--text) 45%,transparent)!important}
+#view.free .card.lift{box-shadow:0 0 0 calc(2.5px/var(--s)) var(--accent),0 calc(18px/var(--s)) calc(40px/var(--s)) rgba(0,0,0,.5)!important}
+html .card::before,html .card::after{display:none!important}
+html .cap2{color:var(--text);transition:opacity .2s}
+#view.fly .cap2{opacity:0;transition:none}
+#view.fly,#view.fly *{pointer-events:none}
+html #crumbs.crumbs{border-radius:22px}
+
+/* the page box and the buttons over it */
+#bj-page,[bj-light] #bj-page{background:var(--panel);box-shadow:0 0 0 1px var(--hair)}
+#bj-url,#bj-tools>button{box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 20px -12px rgba(0,0,0,.6);transition:opacity .18s,transform .24s var(--ease),background-color .15s}
+#bj-tools{gap:8px;right:24px;transition:opacity .18s,transform .24s var(--ease)}
+#bj-open{transition:opacity .35s}
+@media (prefers-reduced-motion:reduce){html *{transition:none!important}}
+html .menu{right:24px!important;top:84px!important;transform-origin:100% 0}html .menu.hide{transform:scale(.96)}
+html #stage,html.lm #stage{background:radial-gradient(90% 60% at 60% 115%,color-mix(in srgb,var(--accent) 13%,transparent),transparent 70%),var(--ground)!important}
+
+/* A Space's orb pops out under the mouse. */
+html .car{overflow:visible;clip-path:inset(-14px -4px -4px)}
+html .side .ci .orb{transition:scale .38s cubic-bezier(.34,1.7,.5,1),translate .38s cubic-bezier(.34,1.7,.5,1),box-shadow .2s}
+html .side .ci:hover .orb{scale:1.14;translate:0 -3px;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 12px 22px -8px color-mix(in srgb,var(--c) 75%,transparent)!important}
+html .side .ci:not(.on):hover .orb{scale:1.3}
+html .side .ci:active .orb{scale:1;transition-duration:.12s}
+html .side .ci,html .side .ci:hover{background:none!important;box-shadow:none!important}

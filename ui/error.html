@@ -60,10 +60,11 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 const u = q.get("u") || "", desc = q.get("desc") || "ERR_FAILED";
 let host = ""; try { host = new URL(u).host; } catch (e) {}
 const web = (x) => (/^https?:\/\//i.test(x || "") ? x : "");      // only ever navigate to http(s) addresses
-const KIND = { ERR_INTERNET_DISCONNECTED: "offline", ERR_NAME_NOT_RESOLVED: "notfound", ERR_CERT_INVALID: "private", ERR_SSL_VERSION_OR_CIPHER_MISMATCH: "private", ERR_INSECURE_HTTP: "insecure" };
+const KIND = { ERR_INTERNET_DISCONNECTED: "offline", ERR_NAME_NOT_RESOLVED: "notfound", ERR_CERT_INVALID: "private", ERR_SSL_VERSION_OR_CIPHER_MISMATCH: "private", ERR_INSECURE_HTTP: "insecure", ERR_PRIVATE_NETWORK: "vpn" };
 const ERR = {
   offline: { k: "#f2a33a", i: "!", h: "You're offline", p: "Blue Jay can’t reach the internet. Check your Wi-Fi or cable, then try again.", a: [["retry", "Try again"]] },
   notfound: { k: "#8fb0ff", i: "?", h: "We couldn’t find that site", p: "The address might have a typo, or the site might be down.", c: 1, a: [["search", "Search the web for it"], ["back", "Go back"]] },
+  vpn: { k: "#30d158", i: "⛨", h: "Your private network isn’t ready", p: "Blue Jay keeps pages closed until it is, so no site sees where you are. It opens this page by itself once connected. You can turn it off in Settings, under Privacy and Shield.", a: [["retry", "Try again"]] },
   down: { k: "#8fb0ff", i: "!", h: "This site isn’t answering", p: "It took too long or refused to connect. It may be down for a moment.", c: 1, a: [["retry", "Try again"], ["back", "Go back"]] },
   private: { k: "#e0455f", i: "!", bad: 1, h: "This connection isn’t private", p: "Someone could be trying to read what you send to this site, like passwords or messages. Blue Jay stopped before loading it.", c: 1, a: [["back", "Go back to safety"], ["details", "Show details"]] },
   insecure: { k: "#e0455f", i: "!", bad: 1, h: "This site isn’t secure", p: "It doesn’t use a secure connection, so anything you send could be read on the way. Blue Jay stopped before loading it.", c: 1, a: [["back", "Go back to safety"], ["details", "Show details"]] },

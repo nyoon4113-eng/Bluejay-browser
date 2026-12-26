@@ -288,8 +288,8 @@ function rollCurve(r) { // the gentle curve: rows tip back (up to about 16°) as
   if (!r) return; const c = r.getBoundingClientRect(); if (!c.height) return; const mid = c.top + c.height / 2;
   r.querySelectorAll(".rw").forEach((e) => {
     const b = e.getBoundingClientRect(), d = Math.max(-1.3, Math.min(1.3, (b.top + b.height / 2 - mid) / (c.height / 2)));
-    e.style.transform = RM ? "" : `perspective(900px) rotateX(${(-d * 16).toFixed(1)}deg) scale(${(1 - 0.03 * d * d).toFixed(3)})`;
-    e.style.opacity = (1 - Math.min(0.5, Math.abs(d) * 0.35)).toFixed(2);
+    e.style.transform = true ? "" : `perspective(900px) rotateX(${(-d * 16).toFixed(1)}deg) scale(${(1 - 0.03 * d * d).toFixed(3)})`;
+    
   });
 }
 document.addEventListener("scroll", (e) => { if (e.target.classList && e.target.classList.contains("roll")) rollCurve(e.target); }, true);

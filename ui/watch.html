@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>YouTube</title>
+<link rel="stylesheet" href="apps-look.css">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:auto;scrollbar-width:none;color:var(--ink);font:14px/1.45 var(--f-u)}body::-webkit-scrollbar{display:none}
+header{position:sticky;top:0;z-index:2;display:flex;padding:12px 190px 12px 32px;background:var(--bg)}
+form{flex:1;max-width:560px;margin:0 auto;display:flex;align-items:center;height:40px;border-radius:20px;background:var(--card-2);border:1px solid var(--line);padding:0 16px}form:focus-within{border-color:#0a84ff}
+input{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:15px var(--f-u)}input::placeholder{color:var(--mute)}
+main{max-width:1080px;margin:0 auto;padding:8px 32px 60px}
+.play{position:relative;aspect-ratio:16/9;max-height:calc(100vh - 210px);margin:0 auto;border-radius:14px;overflow:hidden;background:#000}.play iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.play p{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#d1d1d6;margin:0;padding:40px}
+h1{font:400 24px/1.25 "Fraunces",Georgia,serif;margin:18px 0 2px}.by{color:var(--mute);margin:0 0 26px}h2{font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--mute);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 16px}
+.grid a{color:inherit;text-decoration:none;cursor:pointer}.grid span{display:block;aspect-ratio:16/9;border-radius:12px;background:var(--card-2) center/cover;transition:scale .2s cubic-bezier(.32,.72,0,1)}.grid a:hover span{scale:1.02}.grid b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:8px;font-weight:500}
+.none{color:var(--mute);text-align:center;padding:70px 0}.none b{display:block;font:400 28px "Fraunces",Georgia,serif;color:var(--ink);margin-bottom:6px}
+</style>
+</head>
+<body>
+<header><form><input id="q" placeholder="Search YouTube" aria-label="Search YouTube" autocomplete="off" spellcheck="false"></form></header>
+<main id="m"></main>
+<script>
+/* YouTube in Blue Jay: YouTube's own player for other sites, the one that sets no cookies until a video plays. It runs
+   walled off in its frame, on this page only. */
+const host = parent.bjHost, $ = (i) => document.getElementById(i), P = new URLSearchParams(location.search), v = /^[\w-]{11}$/.test(P.get("v") || "") ? P.get("v") : "", q = (P.get("q") || "").trim();
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), pic = (id) => "/api/picture?of=" + encodeURIComponent(`https://i.ytimg.com/vi/${id}/hqdefault.jpg`);
+document.documentElement.dataset.theme = parent.document.documentElement.classList.contains("lm") ? "light" : "dark";
+$("q").value = q; document.forms[0].onsubmit = (e) => { e.preventDefault(); const w = $("q").value.trim(); if (w) host.go("bluejay://watch?" + new URLSearchParams({ q: w })); };
+async function find(words) {
+  const out = [], add = (u, t) => { const m = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u); if (m && m[1] !== v && !out.some((x) => x.id === m[1])) out.push({ id: m[1], t: String(t || "").replace(/\s*-\s*YouTube$/, "") }); };
+  const r = await fetch("/api/search?" + new URLSearchParams({ q: words + " youtube video" })).then((x) => x.json()).catch(() => ({})); if (r.good) for (const x of r.results) add(x.url, x.title);
+  if (out.length < 4) { const a = await host.lookUp(`site:youtube.com ${words}. Find YouTube videos about this and list them.`); for (const s of a.sources || []) add(s.url, s.title); }
+  await Promise.all(out.map(async (x) => { const d = await fetch("/api/video?v=" + x.id).then((y) => y.json()).catch(() => ({})); if (d.title) x.t = d.title; }));
+  return out;
+}
+const grid = (l) => `<div class="grid">${l.map((x) => `<a data-v="${x.id}" tabindex="0"><span style="background-image:url('${pic(x.id)}')"></span><b>${esc(x.t)}</b></a>`).join("")}</div>`;
+document.addEventListener("click", (e) => { const a = e.target.closest("[data-v]"); if (a) host.go("bluejay://watch?v=" + a.dataset.v); });
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset && e.target.dataset.v) e.target.click(); });
+(async () => {
+  const m = $("m");
+  if (v) {
+    // The player asks YouTube by itself, not through the private network, so it stays off while that is on.
+    const shut = host.private(), at = `https://www.youtube-nocookie.com/embed/${v}?autoplay=1&rel=0&start=${parseInt(P.get("t")) || 0}`;
+    m.innerHTML = `<div class="play">${shut ? "<p>Videos stay off while your private network is on,<br>because YouTube’s player would show where you are.</p>" : `<iframe title="YouTube video" src="${at}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation"></iframe>`}</div><h1 id="t">&nbsp;</h1><p class="by" id="by">&nbsp;</p><h2 id="mh" hidden>MORE LIKE THIS</h2><div id="more"></div>`;
+    const d = await fetch("/api/video?v=" + v).then((r) => r.json()).catch(() => ({})); document.title = d.title || "YouTube"; $("t").textContent = d.title || "YouTube video"; $("by").textContent = d.author_name || "";
+    if (d.title) { const l = await find(d.title); if (l.length) { $("mh").hidden = false; $("more").innerHTML = grid(l); } }
+  } else if (q) {
+    document.title = q + " - YouTube"; m.innerHTML = '<div class="none">Looking for videos…</div>'; const l = await find(q);
+    m.innerHTML = l.length ? grid(l) : `<div class="none"><b>No videos came back</b>Try other words${host.store().groqKey ? "" : ", or give Jay a key so he can look too"}.</div>`;
+  } else { m.innerHTML = '<div class="none"><b>What do you want to watch?</b>Search above, or paste a YouTube link in the address.</div>'; $("q").focus(); }
+})();
+</script>
+</body>
+</html>

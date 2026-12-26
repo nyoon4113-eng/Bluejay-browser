@@ -190,14 +190,15 @@ function freeSpot(si){const k=cnt(si),b=boxOf(si);if(b.empty)return{x:b.x,y:0};l
 /* Library panel: Apps and Bookmarks, never a page of their own */
 const L={v:'apps',cat:'All',fold:0,ang:0,hov:-1,newU:''};
 const ao=(k,n,cls='')=>`<span class="orb ao ${cls}" style="--c:${k}"><b>${esc(mono(n))}</b></span>`;
+/* An app's own mark, or a site's own icon with its letter behind it */
+const APM={docs:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',slides:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 17v3M8 21h8"/>',cloud:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',notes:'<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 12h5"/>',calendar:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',study:'<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/>',watch:'<rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="M10.5 9.5l4 2.5-4 2.5z"/>',forms:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M8.5 10l1.5 1.5 3-3M8.5 16l1.5 1.5 3-3"/>'};
+const appIcon=a=>{const m=APM[(/^bluejay:\/\/(\w+)/.exec(a.d)||[])[1]];return m?`<span class="api" style="--k:${a.k}"><svg viewBox="0 0 24 24">${m}</svg></span>`:`<span class="api site">${esc(mono(a.n))}<img src="/api/icon?of=${encodeURIComponent(a.d)}" alt="" onerror="this.remove()"></span>`};
 const BMK=['#8fb0ff','#d9468f','#2fbf7a','#d2582a','#ffcf4a'];
 function libDraw(){const lib=$('lib'),v=L.v;
- const head=`<div class="lh"><div class="seg s4" data-lib>${[['apps','Apps'],['bm','Bookmarks'],['hist','History'],['dl','Downloads'],['ext','Extensions']].map(x=>`<button data-lv="${x[0]}" aria-pressed="${v==x[0]}">${x[1]}</button>`).join('')}</div><button class="lx" data-lx aria-label="Close">${XS}</button></div>`;
+ const head=`<div class="lh"><div class="seg s4" data-lib>${[['apps','Apps'],['bm','Bookmarks'],['hist','History']].map(x=>`<button data-lv="${x[0]}" aria-pressed="${v==x[0]}">${x[1]}</button>`).join('')}</div><button class="lx" data-lx aria-label="Close">${XS}</button></div>`;
  if(v=='apps'){const show=a=>L.cat=='All'?!a.pin:a.c==L.cat;
   lib.innerHTML=head+`<h3>Apps</h3><div class="sub">${APPS.length} apps · each opens as a tab in this Space</div><label class="fld">${SVGS}<input data-lq placeholder="Find an app" aria-label="Find an app" autocomplete="off"></label>
-  <div class="body">${APPS.length?'':'<div class="none">No apps yet. Your pinned sites and the sites you visit most show up here.</div>'}${L.cat=='All'?`<div class="pins">${APPS.filter(a=>a.pin).map(a=>`<button data-app="${esc(a.n)}" data-s="${esc((a.n+' '+a.d).toLowerCase())}">${ao(a.k,a.n)}${esc(a.n)}</button>`).join('')}</div>`:''}
-  <div class="chs">${ACAT.map(c=>`<button data-cat="${c}" class="${c==L.cat?'on':''}">${c}</button>`).join('')}</div>
-  <div class="ags">${APPS.filter(show).map(a=>`<button data-app="${esc(a.n)}" data-s="${esc((a.n+' '+a.d).toLowerCase())}" title="${esc(a.d)}">${ao(a.k,a.n)}<span class="n">${esc(a.n)}</span></button>`).join('')}<button class="add" data-addapp>${'<span class="orb ao"><b>+</b></span>'}<span class="n">Add an app</span></button></div>
+  <div class="body">${["Jay's apps","Sites"].map(c=>`<div class="lbl2">${c=='Sites'?'YOUR SITES':'JAY’S APPS'}</div><div class="ags">${APPS.filter(x=>x.c==c).map(a=>`<button data-app="${esc(a.n)}" data-s="${esc((a.n+' '+a.d).toLowerCase())}" title="${esc(a.d.replace(/^bluejay:.*/,'Made by Blue Jay'))}">${appIcon(a)}<span class="n">${esc(a.n)}</span></button>`).join('')}</div>`).join('')}
   </div>`}
  else if(v=='hist')lib.innerHTML=head+histHTML();
  else if(v=='dl')lib.innerHTML=head+dlHTML();
@@ -219,14 +220,14 @@ const HX=[],JRN=[];                            // recent and top pages, from bar
 const DAYS=['Recent'];
 let histCleared=false,clrAsk=false;
 function histHTML(){const list=histCleared?[]:HX;
- return`<h3>History</h3><div class="sub">${list.length} recent and most visited pages</div><label class="fld">${SVGS}<input data-hq placeholder="Search history" aria-label="Search history" autocomplete="off"></label>
+ return`<h3>History</h3><div class="sub">${list.length} page${list.length==1?'':'s'}, newest first</div><label class="fld">${SVGS}<input data-hq placeholder="Search history" aria-label="Search history" autocomplete="off"></label>
  <div class="body">${list.length?`<div class="jr">${JRN.map(j=>`<button data-hj="${j.n[0]}"><div class="dots">${j.n.map(i=>ao(HX[i].k,HX[i].t)).join('')}</div><b class="t">${esc(j.t)}</b><span>${j.n.length} page${j.n.length>1?'s':''}</span></button>`).join('')}</div>`:''}
- ${DAYS.map((d,di)=>{const r=list.filter(x=>x.d===di);return r.length?`<div class="hday">${d}</div>`+r.map(x=>`<button class="hrow" data-hi="${HX.indexOf(x)}" data-s="${esc((x.t+' '+x.u).toLowerCase())}"><time>${esc(x.h)}</time>${ao(x.k,x.t)}<span class="tt">${esc(x.t)}</span><span class="u" style="--sc:${S[x.s].c}"><i></i>${esc(x.u.split('/')[0])}</span></button>`).join(''):''}).join('')||'<div class="none">No pages yet. Pages you visit show up here.</div>'}
- <div class="clr"><span>${clrAsk?'Clear every page from this week? This cannot be undone.':'Private windows never save history.'}</span><button data-hclr class="${clrAsk?'ok':''}">${clrAsk?'Yes, clear it':'Clear history'}</button></div>
+ ${DAYS.map((d,di)=>{const r=list.filter(x=>x.d===di);return r.length?`<div class="hday">${d}</div>`+r.map(x=>`<button class="hrow" data-hi="${HX.indexOf(x)}" data-s="${esc((x.t+' '+x.u).toLowerCase())}"><time>${esc(x.h)}</time>${ao(x.k,x.t)}<span class="tt">${esc(x.t)}</span><span class="u" style="--sc:${S[x.s].c}"><i></i>${esc(hostOf(x.u))}</span></button>`).join(''):''}).join('')||'<div class="none">No pages yet. Pages you visit show up here.</div>'}
+ <div class="clr"><span>${clrAsk?'Clear every page? This cannot be undone.':'Mask, in Settings, keeps new pages out of it.'}</span><button data-hclr class="${clrAsk?'ok':''}">${clrAsk?'Yes, clear it':'Clear history'}</button></div>
  </div>`}
 /* Downloads: the engine has no downloads list yet */
 function dlHTML(){return`<h3>Downloads</h3><div class="sub">${SOON}</div><div class="body"></div>`}
-function openLib(v){if(v)L.v=v;L.hov=-1;libDraw();$('lib').classList.remove('hide');$('hbApps').setAttribute('aria-expanded',L.v=='apps');$('hbBm').setAttribute('aria-expanded',L.v=='bm');$('menu').classList.add('hide')}
+function openLib(v){libData();if(v)L.v=v;L.hov=-1;libDraw();$('lib').classList.remove('hide');$('hbApps').setAttribute('aria-expanded',L.v=='apps');$('hbBm').setAttribute('aria-expanded',L.v=='bm');$('menu').classList.add('hide')}
 function closeLib(){$('lib').classList.add('hide');$('hbApps').setAttribute('aria-expanded',false);$('hbBm').setAttribute('aria-expanded',false)}
 const libOpen=()=>!$('lib').classList.contains('hide');
 const openInt=v=>libOpen()&&L.v==v?closeLib():openLib(v);
@@ -240,7 +241,7 @@ $('lib').addEventListener('click',e=>{const g=e.target;
  const xs=g.closest('[data-exs]');if(xs){const x=EXI[+xs.dataset.exs];x.on=!x.on;xs.setAttribute('aria-checked',!!x.on);return}
  const xa=g.closest('[data-exa]');if(xa){const x=EXS[+xa.dataset.exa];if(!x.added){x.added=1;EXI.push({n:x.n,d:x.d,k:x.k,on:1})}libDraw();return}
  const hi=g.closest('[data-hi],[data-hj]');if(hi){const x=HX[+(hi.dataset.hi||hi.dataset.hj)];closeLib();openSite(x.u,x.t,x.k);return}
- if(g.closest('[data-hclr]')){if(clrAsk){histCleared=true;clrAsk=false}else clrAsk=true;libDraw();return}
+ if(g.closest('[data-hclr]')){if(clrAsk){HOST.clearHistory();HX.splice(0);clrAsk=false}else clrAsk=true;libDraw();return}
  const a=g.closest('[data-app]');if(a){const ap=APPS.find(x=>x.n===a.dataset.app);closeLib();openSite(ap.d,ap.n,ap.k);return}
  const b=g.closest('[data-bk]');if(b&&!L.spun){const x=BMS.find(y=>y.u===b.dataset.bk);closeLib();if(x)openSite(x.u,x.t,x.k)}});
 $('lib').addEventListener('input',e=>{if(!e.target.hasAttribute('data-lq')&&!e.target.hasAttribute('data-hq'))return;const q=e.target.value.trim().toLowerCase();$('lib').querySelectorAll('[data-s]').forEach(b=>{b.hidden=q&&!b.dataset.s.includes(q);b.style.display=b.hidden?'none':''})});
@@ -256,14 +257,14 @@ addEventListener('pointerup',()=>{if(!dsp)return;dsp.w.classList.remove('spin');
 $('lib').addEventListener('wheel',e=>{if(!e.target.closest('#dwrap'))return;e.preventDefault();setAng(L.ang+e.deltaY*.25)},{passive:false});
 document.addEventListener('pointerdown',e=>{if(libOpen()&&!e.target.closest('#lib,#hbApps,#hbBm,#mbtn,#menu,#star,#sr,.search,#jt'))closeLib()});
 /* Settings: a glass sheet over the page */
-const SP={pwsave:true,pwauto:false,layout:'1',pics:true,device:'auto',voice:'casual',talk:false,track:true,ads:true,disguise:false,dlshield:true,tor:false,https:true,startup:'nt',restore:true,sleep:'30',lang:'en',hw:true,bg:true,jaynote:true,scam:true};
+const SP={pwsave:true,pwauto:false,layout:'1',pics:true,device:'auto',voice:'casual',talk:false,track:true,ads:true,disguise:false,dlshield:true,vpn:false,https:true,startup:'nt',restore:true,sleep:'30',lang:'en',hw:true,bg:true,jaynote:true,scam:true};
 
 const saveSP=()=>spSave();
 const SC=[{id:'look',n:'Appearance',k:'#8fb0ff'},{id:'jay',n:'Jay',k:'#2f6bff'},{id:'pw',n:'Passwords',k:'#ffd56a'},{id:'search',n:'Search and AI',k:'#14bf96'},{id:'spaces',n:'Spaces and tabs',k:'#d9468f'},{id:'shield',n:'Privacy and Shield',k:'#2fbf7a'},
- {id:'dl',n:'Downloads',k:'#f2a33a'},{id:'start',n:'On startup',k:'#7b61ff'},{id:'sys',n:'System',k:'#57606a'},{id:'about',n:'About Blue Jay',k:'#e9edff'}];
+ {id:'dl',n:'Downloads',k:'#f2a33a'},{id:'start',n:'On startup',k:'#7b61ff'},{id:'sys',n:'System',k:'#57606a'},{id:'about',n:'About Blue Jay',k:'#e9edff'}].filter(c=>!['pw','dl','start','sys'].includes(c.id));
 let setCat='look',setQ='';
 /* settings the engine has no switch for yet: shown off and disabled, with a Coming soon tag (row() adds it) */
-const SOONK=new Set(['track','https','pwsave','pwauto','scam','restore','startup','lang','hw','voice','talk','jaynote','dlshield']);
+const SOONK=new Set(['pwsave','pwauto','scam','restore','startup','lang','hw','voice','talk','jaynote','dlshield']);
 const sw=(k,o=SP)=>SOONK.has(k)?`<button class="sw" role="switch" aria-checked="false" aria-label="${k}" disabled></button>`:`<button class="sw" role="switch" data-sw="${k}" aria-checked="${!!o[k]}" aria-label="${k}"></button>`;
 const sg=(k,opts,o=SP)=>`<div class="seg" ${SOONK.has(k)?'':`data-sk="${k}" `}style="--n:${opts.length}">${opts.map(x=>SOONK.has(k)?`<button aria-pressed="false" disabled>${x[1]}</button>`:`<button data-sv="${x[0]}" aria-pressed="${o[k]==x[0]}">${x[1]}</button>`).join('')}</div>`;
 const row=(b,sub,ctl)=>{const soon=/\bdisabled\b/.test(ctl);return`<div class="sr2${soon?' soon':''}" data-s="${esc((b+' '+sub).toLowerCase())}"><div class="tx"><b>${b}${soon?'<em class="stag">Coming soon</em>':''}</b><span>${sub}</span></div>${ctl}</div>`};
@@ -278,11 +279,9 @@ function setBody(c){
   un?`<div class="sg"><h4>SAVED</h4>${PWS.length?PWS.map((p,i)=>`<div class="pw" data-s="${esc((p.s+' '+p.u).toLowerCase())}"><span class="orb ao" style="--c:${p.k}"><b>${esc(mono(p.s))}</b></span><span>${esc(p.s)}</span><span class="u">${esc(p.u)}</span><span style="display:flex;align-items:center;gap:10px"><code>${p.pw!=null?esc(p.pw):'••••••••••'}</code><span class="acts"><button data-pws="${i}" aria-label="${p.pw!=null?'Hide':'Show'} password"><svg width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button data-pwc="${i}" aria-label="Copy password"><svg width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg></button></span></span></div>`).join(''):'<div class="none">No saved passwords yet.</div>'}</div>`:'',
   `<div class="sg"><h4>MAKE A STRONG PASSWORD</h4><div class="gen"><code>${genPw||'Tap Make one'}</code><button class="pill2" data-pwg>Make one</button><button class="pill2" data-pwcp>Copy</button></div></div>`,
   grp('OPTIONS',[row('Offer to save passwords','Blue Jay asks after you sign in',sw('pwsave')),row('Sign in by itself','Fill and sign in on sites you saved',sw('pwauto'))])]}
- if(c=='look')return[grp('LOOK',[row('Mode','Auto follows your Windows setting',sg('mode',[['dark','Dark'],['light','Light'],['system','Auto']],P)),row('Backdrop','Behind the sidebar and page only',sg('bg',[['sky','Sky'],['obsidian','Obsidian'],['silk','Silk'],['aurora','Aurora'],['dusk','Dusk'],['ambient','Ambient']],P)),
-   row('Sidebar tabs','Live previews of each page, or just titles',sg('tm',[['preview','Live previews'],['title','Titles']],P)),
+ if(c=='look')return[grp('LOOK',[row('Mode','Auto follows your Windows setting',sg('mode',[['dark','Dark'],['light','Light'],['system','Auto']],P)),row('Sidebar tabs','Live previews of each page, or just titles',sg('tm',[['preview','Live previews'],['title','Titles']],P)),
    row('New tab button','Where the + New button sits',sg('ntv',[['2','Space'],['1','Search'],['3','Top'],['5','Tiles'],['4','Profile']],P))]),
-  grp('MOTION',[row('Switching Spaces','How the screen moves when you change Space',sg('tr',[['zoom','Zoom out'],['mist','Fade']],P)),
-   row('See-through effects','Blur behind the sidebar and pages. Turn off if Blue Jay feels slow',sw('bg'))])];
+  grp('MOTION',[row('Switching Spaces','How the screen moves when you change Space',sg('tr',[['zoom','Zoom out'],['mist','Fade']],P))])];
  if(c=='jay')return[grp('TEXTS',[row('Jay texts you','Small notes in the sidebar, like a reminder before a lab',sw('jaynote')),
    row('Voice','How Jay sounds when he talks back',sg('voice',[['casual','Casual'],['calm','Calm'],['fast','Fast']])),
    row('Talking mode','Talk to Jay out loud. Hold Ctrl + Space',sw('talk'))]),
@@ -296,9 +295,9 @@ function setBody(c){
    row('Sleep tabs you are not using','Saves memory. They wake up when you open them',sg('sleep',[['10','10 min'],['30','30 min'],['60','1 hour'],['0','Never']]))]),
   grp('CANVAS',[row('Page positions','Pages stay where you drag them on the canvas',`<button class="pill2" data-sreset>Reset layout</button>`)])];
  if(c=='shield')return[grp('SHIELD',[row('Block trackers','Stops sites following you around the web',sw('track')),row('Block ads','Blocks almost every ad, including in videos',sw('ads')),
-   row('Disguise','Makes your browser look like everyone else\'s to sites',sw('disguise')),row('Always use secure connections','Upgrades sites to HTTPS',sw('https'))]),
-  grp('PRIVATE NETWORK',[row('Tor network','Hides where you are. Comes as a plug-in after launch',`<span class="pill2" style="opacity:.6">Coming later</span>`)]),
-  grp('DATA',[row('Clear browsing data','History, cookies and saved files',`<button class="pill2" data-sopen="hist">Open History</button>`)])];
+   row('Mask','Hides your browser\'s name, takes tracking labels off links, and writes no history or memory while it is on',sw('disguise')),row('Always use secure connections','Upgrades sites to HTTPS',sw('https'))]),
+  grp('PRIVATE NETWORK',[row('Hide where I am','Sends every website through the free Tor network, like a VPN. Pages are slower, and some sites turn Tor away. Jay\'s own answers and the radio still go direct',sw('vpn')),row('<span data-vpnsay>Private network</span>','While it connects, or if it fails, no page is opened the open way','')]),
+  grp('DATA',[row('Clear browsing data','The pages you visited, and what Jay remembers of them',`<button class="pill2" data-sopen="hist">Open History</button>`)])];
  if(c=='dl')return[grp('DOWNLOADS',[row('Save files to','Your Downloads folder',`<button class="pill2" disabled>Change</button>`),
    row('Check files with Shield','Stops files that look unsafe before they save',sw('dlshield'))])];
  if(c=='start')return[grp('WHEN BLUE JAY OPENS',[row('Open','What you see first',sg('startup',[['nt','New tab'],['last','Where I left off'],['canvas','Canvas']])),
@@ -308,7 +307,7 @@ function setBody(c){
   grp('HELP',[row('Send feedback','Tell us what to fix before launch',`<button class="pill2" disabled>Send</button>`),row('What is new','The latest changes to Blue Jay',`<button class="pill2" disabled>Read</button>`)])]}
 function setDraw(){const q=setQ.trim().toLowerCase(),cats=q?SC:[SC.find(c=>c.id==setCat)];
  $('set').innerHTML=`<nav class="snav"><h2>Settings</h2><label class="fld">${SVGS}<input data-sq placeholder="Search settings" aria-label="Search settings" value="${esc(setQ)}" autocomplete="off"></label>${SC.map(c=>`<button data-sc="${c.id}" class="${!q&&c.id==setCat?'on':''}" style="--k:${c.k}"><i></i>${c.n}</button>`).join('')}</nav>
- <div class="smain"><button class="sx" data-sx aria-label="Close settings">${XS}</button>${cats.map(c=>`<section data-cat="${c.id}"><h3>${c.n}</h3>${q?'':`<div class="sub">${{look:'How Blue Jay looks',jay:'How Jay talks to you and works for you',search:'Answers, sites and pictures',spaces:'Spaces, tabs and the canvas',shield:'Trackers, ads and safety',dl:'Where files go',start:'What opens first',sys:'Language and speed',about:'Blue Jay on this computer',pw:'Saved sign-ins, locked to this computer'}[c.id]}</div>`}${setBody(c.id).join('')}</section>`).join('')}</div>`;
+ <div class="smain"><button class="sx" data-sx aria-label="Close settings">${XS}</button>${cats.map(c=>`<section data-cat="${c.id}"><h3>${c.n}</h3>${q?'':`<div class="sub">${{look:'How Blue Jay looks',jay:'Jay works in the browser for you',search:'Answers, sites and pictures',spaces:'Spaces, tabs and the canvas',shield:'Trackers, ads and safety',dl:'Where files go',start:'What opens first',sys:'Language and speed',about:'Blue Jay on this computer',pw:'Saved sign-ins, locked to this computer'}[c.id]}</div>`}${setBody(c.id).join('')}</section>`).join('')}</div>`;
  if(q){$('set').querySelectorAll('.sr2').forEach(r=>r.hidden=!r.dataset.s.includes(q));$('set').querySelectorAll('.sg').forEach(g=>{if(g.querySelector('.sr2'))g.hidden=![...g.querySelectorAll('.sr2')].some(r=>!r.hidden)});$('set').querySelectorAll('section').forEach(sc=>sc.hidden=![...sc.querySelectorAll('.sr2')].some(r=>!r.hidden));const i=$('set').querySelector('[data-sq]');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
 function openSet(c){if(c)setCat=c;if(setCat=='pw')vaultData();setQ='';setDraw();$('set').classList.remove('hide');closeLib();$('cz').classList.add('hide');$('menu').classList.add('hide')}
 const closeSet=()=>{$('set').classList.add('hide');PWS.forEach(x=>x.pw=null)},setOpen=()=>!$('set').classList.contains('hide');
@@ -344,11 +343,15 @@ const MI=[['Apps','apps','<svg width="14" viewBox="0 0 16 16" fill="currentColor
  ['Preview site popups','pops','<svg width="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="9" rx="2"/><path d="M5 14h6"/></svg>',''],
  ['Run setup again','ob','<svg width="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 13 13 3M9 3h4v4"/></svg>',''],
  ['Settings','set','<svg width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>','Ctrl ,']];
+for(const k of ['print','tr','read','pip'])delete MTI[k];
 const MTOOLS=`<div class="mz"><span>Zoom</span><button data-zm="-10" aria-label="Zoom out">−</button><b id="mzv">100%</b><button data-zm="10" aria-label="Zoom in">+</button><button data-zm="0" class="rs">Reset</button></div>`+Object.entries(MTI).map(([k,v])=>`<button role="menuitem" data-int="${k}"><span class="ic"><svg width="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${v[1]}</svg></span>${v[0]}<kbd>${{print:'Ctrl P',read:'Ctrl Alt R',share:'',shot:'Ctrl Shift S',tr:'',pip:''}[k]}</kbd></button>`).join('');
-const DEVI=[];MI.splice(0,MI.length,...MI.filter(m=>!['ob','err','pops'].includes(m[1])));
-$('menu').innerHTML=MI.map((m,i)=>(i==4?'<hr>':'')+(i==7?'<hr>'+MTOOLS+'<hr>':'')+(m[1]=='ob'?'<button class="devt" data-devt aria-expanded="false"><span class="ic">›</span>For testing<kbd></kbd></button>':'')+`<button role="menuitem" ${DEVI.includes(m[1])?'data-dev ':''}${m[1]?`data-int="${m[1]}"`:'class="soon" aria-disabled="true"'}><span class="ic">${m[2]||'·'}</span>${m[0]}<kbd>${m[3]}</kbd></button>`).join('');
-$('mbtn').onclick=e=>{e.stopPropagation();const mz=document.getElementById('mzv');if(mz)mz.textContent=((st.lv=='tab'&&cur().zm)||100)+'%';const h=$('menu').classList.toggle('hide');$('mbtn').setAttribute('aria-expanded',!h)};
-$('menu').onclick=e=>{const dv=e.target.closest('[data-devt]');if(dv){const o=$('menu').classList.toggle('devo');dv.setAttribute('aria-expanded',o);return}const z=e.target.closest('[data-zm]');if(z){zoomBy(+z.dataset.zm);return}const b=e.target.closest('[data-int]');if(!b)return;$('menu').classList.add('hide');if(b.dataset.int=='bmthis'){$('menu').classList.add('hide');$('star').click();return}const k=b.dataset.int;k=='set'?openSet():k=='pw'?openSet('pw'):k=='find'?openFind():k=='priv'?privOn():k=='ob'?obOpen():k=='print'?prOpen():k=='tr'?trOpen():k=='pip'?pipOpen(0):k=='read'?rdOpen():k=='share'?shOpen():k=='shot'?ssOpen():openLib(k)};
+const DEVI=[];MI.splice(0,MI.length,...MI.filter(m=>!['ob','err','pops','dl','ext','pw','find','priv'].includes(m[1])));
+const WAYS=[['vpn','Private network','<path d="M8 1.8l5 2v3.7c0 3-2.1 5.6-5 6.5-2.9-.9-5-3.5-5-6.5V3.8z"/>'],['disguise','Mask','<path d="M2 6.5c2-2 10-2 12 0M3.5 6.5l1-3.5h7l1 3.5"/><circle cx="5" cy="10.5" r="2"/><circle cx="11" cy="10.5" r="2"/><path d="M7 10.5h2"/>']].map(([k,n,p])=>`<button data-way="${k}" role="menuitemcheckbox"><span class="ic"><svg width="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">${p}</svg></span>${n}<i class="sw"></i></button>`).join('');
+const waysDraw=()=>$('menu').querySelectorAll('[data-way]').forEach(b=>{const on=!!SP[b.dataset.way];b.setAttribute('aria-checked',on);b.querySelector('.sw').setAttribute('aria-checked',on)});
+$('menu').addEventListener('click',e=>{const b=e.target.closest('[data-way]');if(!b)return;e.stopImmediatePropagation();SP[b.dataset.way]=!SP[b.dataset.way];saveSP();waysDraw()},true);
+$('menu').innerHTML=MI.map((m,i)=>(i==MI.length-1?'<hr>'+WAYS+'<hr>'+MTOOLS+'<hr>':'')+(m[1]=='ob'?'<button class="devt" data-devt aria-expanded="false"><span class="ic">›</span>For testing<kbd></kbd></button>':'')+`<button role="menuitem" ${DEVI.includes(m[1])?'data-dev ':''}${m[1]?`data-int="${m[1]}"`:'class="soon" aria-disabled="true"'}><span class="ic">${m[2]||'·'}</span>${m[0]}<kbd>${m[3]}</kbd></button>`).join('');
+$('mbtn').onclick=e=>{e.stopPropagation();const mz=document.getElementById('mzv');if(mz)mz.textContent=((st.lv=='tab'&&cur().zm)||100)+'%';waysDraw();const h=$('menu').classList.toggle('hide');$('mbtn').setAttribute('aria-expanded',!h)};
+$('menu').onclick=e=>{const dv=e.target.closest('[data-devt]');if(dv){const o=$('menu').classList.toggle('devo');dv.setAttribute('aria-expanded',o);return}const z=e.target.closest('[data-zm]');if(z){zoomBy(+z.dataset.zm);return}const b=e.target.closest('[data-int]');if(!b)return;$('menu').classList.add('hide');if(b.dataset.int=='bmthis'){$('menu').classList.add('hide');$('star').click();return}const k=b.dataset.int;k=='set'?openSet():k=='pw'?openSet('pw'):k=='find'?openFind():k=='priv'?privOn():k=='ob'?obOpen():k=='print'?prOpen():k=='tr'?trOpen():k=='pip'?pipOpen(0):k=='read'?rdOpen():k=='share'?shOpen():k=='shot'?ssTake():openLib(k)};
 /* first-time setup: welcome, look, Jay, this computer, getting ready, done */
 const OB={i:0};
 const OBG={sky:'radial-gradient(140% 85% at 50% 118%,#1a3fae 0,#0d1f62 30%,#081236 55%,#050916 82%)',obsidian:'radial-gradient(45% 40% at 92% 108%,rgba(40,85,230,.4),transparent 70%),#04050b',silk:'linear-gradient(125deg,#04060f,#0a1640 38%,#2a4fd6 55%,#0f1f5e 82%)',aurora:'radial-gradient(60% 50% at 40% 0%,rgba(70,210,235,.6),transparent),linear-gradient(#03050d,#0b1645)',dusk:'linear-gradient(180deg,#05060f,#1a1f5a 60%,#5b3a72)',ambient:'radial-gradient(60% 70% at 20% 20%,rgba(47,107,255,.7),transparent),radial-gradient(90% 70% at 70% 110%,#0f2366,#03050d)'};
@@ -750,7 +753,7 @@ function picsGet() {
   const order = [...tabs.filter((t) => t.s === st.sp), ...tabs.filter((t) => t.s !== st.sp)].map((t) => t.eid).slice(0, 24);
   return HOST.tabPics(order).then((m) => {
     if (isErr(m)) return; let ch = 0;
-    for (const t of tabs) { const v = m[t.eid] || m[String(t.eid)]; if (typeof v == "string" && /^(data:image\/|blob:)/.test(v) && v !== PICS[t.eid]) { PICS[t.eid] = v; paint(t); ch = 1; } }
+    for (const t of tabs) { const v = m[t.eid] || m[String(t.eid)]; if (typeof v == "string" && /^(data:image\/|blob:|\/api\/picture\?)/.test(v) && v !== PICS[t.eid]) { PICS[t.eid] = v; paint(t); ch = 1; } }
     if (ch) side();
   });
 }
@@ -806,14 +809,14 @@ function prefsLoad(p) {
 function prefsSave() { const lk = { ...((SETS || SET0).look || {}), tabs: P.tm, change: P.tr, bg: P.bg, ntv: P.ntv, mode: P.mode }; HOST.saveSettings({ look: lk, theme: P.mode }); }
 try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (P.mode == "system") apply(); }); } catch (e) {}
 function spSave() {
-  const p = { bjSet: { ...SP }, searchLayout: +SP.layout || 1, searchPreviews: !!SP.pics, blocker: !!SP.ads, disguise: !!SP.disguise, sleepAfter: Math.max(0, +SP.sleep || 0) };
+  const p = { bjSet: { ...SP }, searchLayout: +SP.layout || 1, searchPreviews: !!SP.pics, blocker: !!SP.ads, disguise: !!SP.disguise, vpn: !!SP.vpn, sleepAfter: Math.max(0, +SP.sleep || 0) };
   HOST.saveSettings(p);
   if (SP.device && SP.device !== spSave.dev) { spSave.dev = SP.device; HOST.setDeviceMode(SP.device); }
 }
 function spLoad() {
   const s = SETS || SET0; Object.assign(SP, s.bjSet || {});
   SP.layout = String(s.searchLayout || SP.layout); if ("searchPreviews" in s) SP.pics = !!s.searchPreviews;
-  if ("blocker" in s) SP.ads = !!s.blocker; if ("disguise" in s) SP.disguise = !!s.disguise;
+  if ("blocker" in s) SP.ads = !!s.blocker; if ("disguise" in s) SP.disguise = !!s.disguise; if ("vpn" in s) SP.vpn = !!s.vpn;
   SP.sleep = String("sleepAfter" in s ? Math.max(0, +s.sleepAfter || 0) : 10);
   if (DEV && ["auto", "light", "balanced", "full"].includes(DEV.mode)) SP.device = DEV.mode;
   spSave.dev = SP.device;
@@ -842,7 +845,7 @@ function libData() {
   HOST.barData().then((r) => {
     const seen = new Set(), list = [...listOf(r, "recent"), ...listOf(r, "top")].filter((x) => x && typeof x.url == "string" && !seen.has(x.url) && seen.add(x.url));
     HX.splice(0, HX.length, ...list.slice(0, 40).map((x) => ({ d: 0, h: "", t: String(x.title || x.host || x.url), u: x.url, k: inkOf(x.host || x.url), s: 0 })));
-    JRN.splice(0, JRN.length); appsData(listOf(r, "top"));
+    JRN.splice(0, JRN.length); appsData(listOf(r, "top")); if (libOpen() && L.v == "hist" && !document.activeElement.closest("#lib")) libDraw();
   });
   HOST.extList().then((l) => {
     EXI.splice(0, EXI.length, ...listOf(l).filter((x) => x && x.name).map((x) => ({ n: String(x.name), d: x.version ? "Version " + x.version : "", k: inkOf(String(x.name)), on: 1, id: x.id })));
@@ -850,7 +853,7 @@ function libData() {
   });
 }
 /* Jay's own apps, first in the list */
-var JAPPS = [["Docs", "docs", "#0a84ff"], ["Slides", "slides", "#ff9f0a"], ["Drive", "cloud", "#30d158"], ["Notes", "notes", "#ffd60a"], ["Calendar", "calendar", "#ff453a"], ["Study", "study", "#bf5af2"], ["Forms", "forms", "#64d2ff"]].map(([n, u, k]) => ({ n, d: "bluejay://" + u, k, c: "Jay's apps" }));
+var JAPPS = [["Docs", "docs", "#0a84ff"], ["Slides", "slides", "#ff9f0a"], ["Drive", "cloud", "#30d158"], ["Notes", "notes", "#ffd60a"], ["Calendar", "calendar", "#ff453a"], ["Study", "study", "#bf5af2"], ["Forms", "forms", "#64d2ff"], ["YouTube", "watch", "#ff3b30"]].map(([n, u, k]) => ({ n, d: "bluejay://" + u, k, c: "Jay's apps" }));
 function appsData(top) {
   const pins = listOf((SETS || SET0).pins).filter((p) => p && typeof p.url == "string");
   if (top) appsData.top = top.filter((x) => x && typeof x.url == "string");
@@ -900,7 +903,7 @@ $("star").onclick = (e) => {
 /* library actions without engine support */
 $("lib").addEventListener("click", (e) => {
   const g = e.target;
-  if (g.closest("[data-hclr],[data-exs],[data-exa],[data-dl]")) { e.stopImmediatePropagation(); toast(SOON); }
+  if (g.closest("[data-exs],[data-exa],[data-dl]")) { e.stopImmediatePropagation(); toast(SOON); }
 }, true);
 
 /* ---------- Jay ---------- */
@@ -969,13 +972,17 @@ function ssTake() {
   HOST.snipShot().then((r) => {
     if (!r || !r.data) { toast((r && r.error) || "Could not take the screenshot"); return; }
     const c = $("ssc"); ssTake.img = r.data;
-    c.innerHTML = `<div class="sth"><img src="${esc(r.data)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><div><b>Screenshot taken</b><span>Visible part of the page</span></div><button data-sc="jay">Ask Jay</button><button data-sc="x" aria-label="Close">${XS}</button>`;
+    c.innerHTML = `<div class="sth"><img src="${esc(r.data)}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div><div><b>Screenshot taken</b><span>Visible part of the page</span></div><button data-sc="copy">Copy</button><button data-sc="save">Save</button><button data-sc="x" aria-label="Close">${XS}</button>`;
     c.classList.remove("hide"); clearTimeout(ssTake.t); ssTake.t = setTimeout(() => c.classList.add("hide"), 6000);
   });
 }
 $("ssc").onclick = (e) => {
   const b = e.target.closest("[data-sc]"); if (!b) return; $("ssc").classList.add("hide");
-  if (b.dataset.sc == "jay") HOST.snipAsk({ image: ssTake.img, question: "What is in this screenshot?" }).then((r) => jSay(unBro((r && (r.answer || r.error)) || "I could not read it, sir.")));
+  if (b.dataset.sc == "x") return;
+  Promise.resolve(new Blob([Uint8Array.from(atob(ssTake.img.split(",")[1]), (c) => c.charCodeAt(0))], { type: "image/png" })).then(async (p) => {
+    if (b.dataset.sc == "copy") { await navigator.clipboard.write([new ClipboardItem({ "image/png": p })]); toast("Screenshot copied"); return; }
+    const r = await fetch("/api/save?name=" + encodeURIComponent("Blue Jay screenshot.png"), { method: "POST", body: p }), t = await r.text(); toast(r.ok ? "Saved to " + t : t);
+  }).catch(() => toast("That did not work"));
 };
 $("shr").onclick = (e) => {
   const b = e.target.closest("[data-sh]"); if (!b) return;

@@ -1,8 +1,8 @@
 //! The tabs: each page is a PRISM engine on its own thread, so a slow page
 //! never holds up another one or the window.
 
-use prism_engine::{Engine, Field, Parts};
-use prism_net::{Fetcher, Url};
+use prism_engine::{Coming, Engine, Field, Parts};
+use prism_net::{Fetcher, Route, Rules, Url};
 use prism_paint::DisplayList;
 use prism_text::TextShaper;
 use serde_json::{Value, json};
@@ -18,6 +18,39 @@ const PRESSES: usize = 70;
 /// The scheme of Blue Jay's own pages, like `bluejay://search?q=birds`. The
 /// window shows those itself; they are only kept here in the tab's history.
 pub const OWN: &str = "bluejay";
+
+/// The page a website is shown on by Blue Jay itself. YouTube is made of
+/// scripts and video PRISM does not know, so its videos play in YouTube's
+/// own player for other sites, on `bluejay://watch`.
+fn own_page(url: &Url) -> Option<Url> {
+    let host = url.host_str()?;
+    let host = host.trim_start_matches("www.").trim_start_matches("m.");
+    let mut path = url.path_segments()?;
+    let (first, second) = (path.next().unwrap_or(""), path.next().unwrap_or(""));
+    let asked = |name: &str| url.query_pairs().find(|(k, _)| k == name).map(|q| q.1);
+    let video = match (host, first) {
+        ("youtu.be", id) => id.to_owned(),
+        ("youtube.com", "watch") => asked("v")?.into_owned(),
+        ("youtube.com", "shorts" | "embed" | "live") => second.to_owned(),
+        ("youtube.com", "") => return Url::parse("bluejay://watch").ok(),
+        ("youtube.com", "results") => {
+            let words = asked("search_query")?;
+            return Url::parse_with_params("bluejay://watch", [("q", words)]).ok();
+        }
+        _ => return None,
+    };
+    let plain = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    if video.len() != 11 || !video.chars().all(plain) {
+        return None;
+    }
+    let mut to = Url::parse_with_params("bluejay://watch", [("v", video)]).ok()?;
+    let start = asked("t").or_else(|| asked("start"));
+    let start = start.and_then(|t| t.trim_end_matches('s').parse::<u32>().ok());
+    if let Some(start) = start {
+        to.query_pairs_mut().append_pair("t", &start.to_string());
+    }
+    Some(to)
+}
 
 /// What the window can ask of a page.
 pub enum Job {
@@ -103,14 +136,66 @@ pub struct Tabs {
     board: Arc<(Mutex<Board>, Condvar)>,
     size: Arc<Mutex<[f32; 2]>>,
     pub net: Fetcher,
+    /// Whether the private network is wanted, and the rest of the rules.
+    rules: Arc<Mutex<(bool, Rules)>>,
 }
 
 impl Tabs {
+    /// Fetches the way the person's settings say from now on.
+    pub fn follow(&self, settings: &Value) {
+        let on = |v: &Value, or: bool| v.as_bool().unwrap_or(or);
+        let more = &settings["bjSet"];
+        let private = on(&settings["vpn"], false);
+        let rules = Rules {
+            route: Route::Direct,
+            masked: on(&settings["disguise"], false),
+            no_trackers: on(&more["track"], true),
+            no_ads: on(&settings["blocker"], true),
+            secure_first: on(&more["https"], true),
+        };
+        *self.rules.lock().unwrap_or_else(|e| e.into_inner()) = (private, rules);
+        self.route();
+        if private {
+            let tabs = self.clone();
+            crate::private::start(move || tabs.route());
+        }
+    }
+
+    /// Sets the fetcher to the rules, by the way that is open now.
+    fn route(&self) {
+        let (private, mut rules) = (self.rules.lock().unwrap_or_else(|e| e.into_inner())).clone();
+        if private {
+            rules.route = crate::private::route();
+        }
+        if let Err(e) = self.net.follow(rules.clone()) {
+            // Nothing may slip out another way.
+            rules.route = Route::Closed(e);
+            let _ = self.net.follow(rules);
+        }
+        // The window hears of it.
+        self.change(|_| {});
+    }
+
+    /// How the private network is doing, and what was kept out of pages.
+    fn shield(&self) -> Value {
+        use crate::private::State;
+        let wanted = self.rules.lock().unwrap_or_else(|e| e.into_inner()).0;
+        let (state, more) = match crate::private::now() {
+            _ if !wanted => ("off", Value::Null),
+            State::Off => ("starting", json!(0)),
+            State::Starting(done) => ("starting", json!(done)),
+            State::On(_) => ("on", Value::Null),
+            State::Failed(why) => ("failed", json!(why)),
+        };
+        json!({"private": state, "more": more, "barred": self.net.barred()})
+    }
+
     pub fn new() -> Tabs {
         Tabs {
             board: Arc::default(),
             size: Arc::new(Mutex::new([1100.0, 800.0])),
             net: Fetcher::new(),
+            rules: Arc::default(),
         }
     }
 
@@ -198,7 +283,7 @@ impl Tabs {
             .map_or_else(|e| e.into_inner().0, |w| w.0);
         let links = std::mem::take(&mut board.links);
         let tabs: Vec<Value> = board.tabs.iter().map(|(&id, t)| t.0.json(id)).collect();
-        json!({"count": board.count, "tabs": tabs, "links": links})
+        json!({"count": board.count, "tabs": tabs, "links": links, "shield": self.shield()})
     }
 }
 
@@ -206,7 +291,8 @@ impl Tabs {
 fn engine(size: [f32; 2]) -> Engine {
     let parts = Parts {
         shaper: Arc::new(TextShaper::default()),
-        beams: false,
+        // Pages are styled and laid out on several cores.
+        beams: true,
         script: Some(prism_engine::glow()),
     };
     Engine::new(parts, size)
@@ -264,6 +350,12 @@ struct Runner<'a> {
     history: Vec<Url>,
     at: usize,
     opened: Instant,
+    /// Its pictures that are still on their way.
+    coming: Option<Coming>,
+    /// Some came that do not show yet.
+    waiting: bool,
+    /// When the page was last drawn anew, and how long that took.
+    shown: (Instant, Duration),
 }
 
 fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
@@ -275,14 +367,20 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
         history: Vec::new(),
         at: 0,
         opened: Instant::now(),
+        coming: None,
+        waiting: false,
+        shown: (Instant::now(), Duration::ZERO),
     };
     loop {
-        // Sleep until told something, or until a timer of the page is due.
-        let first = match r.engine.next_tick() {
-            Some(due) => {
-                let wait = (due - r.clock()).clamp(4.0, 60_000.0) / 1000.0;
-                rx.recv_timeout(Duration::from_secs_f64(wait))
-            }
+        // Sleep until told something, until a timer of the page is due, or
+        // for a moment while its pictures come.
+        let due = r.engine.next_tick().map(|due| {
+            let wait = (due - r.clock()).clamp(4.0, 60_000.0) / 1000.0;
+            Duration::from_secs_f64(wait)
+        });
+        let moment = r.coming.is_some().then_some(Duration::from_millis(12));
+        let first = match due.into_iter().chain(moment).min() {
+            Some(wait) => rx.recv_timeout(wait),
             None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match first {
@@ -307,7 +405,10 @@ fn run(tabs: &Tabs, id: u32, rx: &Receiver<Job>) {
             }
             Err(RecvTimeoutError::Timeout) => {
                 let now = r.clock();
-                r.engine.tick(now);
+                if r.engine.next_tick().is_some_and(|due| due <= now) {
+                    r.engine.tick(now);
+                }
+                r.pictures();
             }
             Err(RecvTimeoutError::Disconnected) => return,
         }
@@ -420,6 +521,7 @@ impl Runner<'_> {
 
     /// Opens a page after this one.
     fn go(&mut self, url: Url) {
+        let url = own_page(&url).unwrap_or(url);
         self.history.truncate(self.at + 1);
         self.history.push(url);
         self.at = self.history.len() - 1;
@@ -428,6 +530,8 @@ impl Runner<'_> {
 
     /// Opens the page the history is at.
     fn open(&mut self) {
+        // Of the page before, nothing more is needed.
+        self.coming = None;
         let url = self.history[self.at].clone();
         let (back, forward) = (self.at > 0, self.at + 1 < self.history.len());
         self.tell(|t| {
@@ -482,14 +586,38 @@ impl Runner<'_> {
             t.jump = (t.jump.0 + 1, part.unwrap_or(0.0));
         });
         self.show();
-        if self.engine.load_pictures(&net) {
+        self.coming = self.engine.fetch_pictures(&net);
+        if self.coming.is_none() {
+            self.tell(|t| t.loading = false);
+        }
+    }
+
+    /// Puts the pictures that came into the page. It is drawn anew when all
+    /// are here, or some are and it was not a moment ago: a long page takes
+    /// a while to lay out, and should not do little else.
+    fn pictures(&mut self) {
+        let Some(coming) = &mut self.coming else {
+            return;
+        };
+        self.waiting |= self.engine.take_pictures(coming, Duration::ZERO);
+        let done = coming.done();
+        let rest = (self.shown.1 * 4).max(Duration::from_millis(90));
+        if self.waiting && (done || self.shown.0.elapsed() > rest) {
             self.show();
         }
-        self.tell(|t| t.loading = false);
+        if done {
+            // With these in place it may turn out to need more.
+            self.coming = self.engine.fetch_pictures(&self.tabs.net.clone());
+            if self.coming.is_none() {
+                self.tell(|t| t.loading = false);
+            }
+        }
     }
 
     /// Hands the window what the page looks like now.
     fn show(&mut self) {
+        let start = Instant::now();
+        self.waiting = false;
         let list = Arc::new(self.engine.frame());
         let fields = self.engine.fields();
         self.tell(|t| {
@@ -497,5 +625,35 @@ impl Runner<'_> {
             t.fields = fields;
             t.change += 1;
         });
+        self.shown = (Instant::now(), start.elapsed());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn youtube_plays_on_a_page_of_blue_jays_own() {
+        let at = |u: &str| own_page(&Url::parse(u).unwrap()).map(String::from);
+        let one = Some("bluejay://watch?v=dQw4w9WgXcQ".to_owned());
+        for same in [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x",
+            "https://youtu.be/dQw4w9WgXcQ?si=1",
+            "https://m.youtube.com/shorts/dQw4w9WgXcQ",
+        ] {
+            assert_eq!(at(same), one, "{same}");
+        }
+        let later = at("https://youtu.be/dQw4w9WgXcQ?t=42s");
+        assert_eq!(later.as_deref(), Some("bluejay://watch?v=dQw4w9WgXcQ&t=42"));
+        let found = at("https://www.youtube.com/results?search_query=blue+jays");
+        assert_eq!(found.as_deref(), Some("bluejay://watch?q=blue+jays"));
+        for other in [
+            "https://www.youtube.com/watch?v=<script>x",
+            "https://www.youtube.com/about",
+            "https://a.org/watch?v=dQw4w9WgXcQ",
+        ] {
+            assert_eq!(at(other), None, "{other}");
+        }
     }
 }

@@ -24,7 +24,7 @@ let store = {};
 const keep = later(() => ask("store", store), 400);
 const settings = () => store.settings;
 const DEFAULTS = {
-  name: "", theme: "dark", look: {}, agents: false, uiScale: 1, pageZoom: 1, blocker: false,
+  name: "", theme: "dark", look: {}, agents: false, uiScale: 1, pageZoom: 1, blocker: true, disguise: false, vpn: false,
   spaces: [{ id: "personal", name: "Home", color: "#2F6BFF" }, { id: "school", name: "School", color: "#FF5FB4" }, { id: "projects", name: "Projects", color: "#22D68A" }],
   pins: [{ name: "Wikipedia", url: "https://en.wikipedia.org" }, { name: "Hacker News", url: "https://news.ycombinator.com" }, { name: "Lobsters", url: "https://lobste.rs" }, { name: "Python", url: "https://www.python.org" }, { name: "Rust", url: "https://blog.rust-lang.org" }, { name: "PRISM", url: "https://github.com/nyoon4113-eng/PRISM-Browser-Engine" }],
 };
@@ -77,7 +77,7 @@ function state() {
       id: t.id, space: t.space, title: t.title || nameOf(t.url) || "New tab", url: t.url, favicon: t.url && !isOwn(t.url) ? t.icon || "" : "icon.png",
       loading: !!t.loading, blocked: 0, trust: null, group: "", asleep: !!t.asleep, canBack: !!t.back, canForward: !!t.forward,
     })),
-    activeId: active, activeSpace: space, totalBlocked: 0, plan: {}, vault: { exists: false, unlocked: false },
+    activeId: active, activeSpace: space, totalBlocked: shield.barred || 0, plan: {}, vault: { exists: false, unlocked: false },
     focus: { on: false, until: 0, minutes: 25, sites: [] }, vpn: { state: "off" }, today: 0, week: [0, 0, 0, 0, 0, 0, 0].map((n) => ({ n })),
   };
 }
@@ -98,10 +98,23 @@ async function listen() {
     const news = await ask("news?count=" + count);
     if (!news) { await new Promise((r) => setTimeout(r, 500)); continue; }
     count = news.count;
-    for (const n of news.tabs) heard(n);
+    shielded(news.shield); for (const n of news.tabs) heard(n);
     for (const url of news.links) { const t = newTab(url); t.behind = true; }
     push();
   }
+}
+/* The private network: a shield by the address, and a word when it changes. */
+let shield = { private: "off", barred: 0 };
+function shielded(s) {
+  if (!s) return; const was = shield; shield = s;
+  if (s.private !== was.private) {
+    if (s.private === "on") { toast("Private network is on. Sites can’t see where you are."); for (const t of tabs) if (t.error && t.url) load(t, t.url); }
+    if (s.private === "failed") toast("The private network could not connect. Pages stay closed until it does, or you turn it off.");
+    document.documentElement.classList.toggle("bj-private", s.private === "on"); document.documentElement.classList.toggle("bj-connecting", s.private === "starting");
+  }
+  const text = s.private === "starting" ? `Private network: connecting, ${s.more || 0}%` : s.private === "failed" ? "Private network: not working" : s.private === "on" ? "Private network is on" : "Private network is off";
+  document.querySelectorAll("[data-vpnsay]").forEach((e) => { e.textContent = text; }); url.querySelector(".safe").title = text + (settings().disguise ? ". Mask is on" : "");
+  url.classList.toggle("shown", s.private !== "off" || !!settings().disguise);
 }
 function heard(n) {
   const t = tab(n.id); if (!t || !n.url) return;               // no address yet: its page is only starting
@@ -111,7 +124,7 @@ function heard(n) {
   if (n.loading && !was.loading && n.url !== t.asked) { t.asked = n.url; newPicture(t); sitePicture(t); }
   const own = isOwn(n.url);
   if (n.page !== was.page) { t.icon = ""; if (!own) iconOf(t); if (!n.error && !own) remember(t); }
-  if (was.loading && !n.loading && !n.error && !own) jay.remember(t);
+  if (was.loading && !n.loading && !n.error && !own && !settings().disguise) jay.remember(t);
   if (n.jumps !== was.jumps) { t.jump = n.jump; if (t.sheet) t.sheet.to = n.jump; }
   if (t.id !== active) { if (!n.loading && (was.loading || n.change !== was.change)) snapSoon(t); return; }
   page.classList.toggle("loading", n.loading);
@@ -128,6 +141,7 @@ function iconOf(t) {
   icons[h].then((s) => { if (hostOf(t.url) === h && t.icon !== s) { t.icon = s; push(); } });
 }
 function remember(t) {
+  if (settings().disguise) return;                              // masked: nothing is written down
   store.history = [{ url: t.url, title: t.title, host: hostOf(t.url), at: Date.now() }, ...(store.history || []).filter((x) => x.url !== t.url)].slice(0, 400); keep();
 }
 
@@ -161,7 +175,7 @@ function show() {
 }
 /* Blue Jay's own pages (new tab, search, Jay's apps, errors). Each tab keeps its page, so going back to it finds it as
    it was, with nothing lost and nothing asked again. */
-const APPS = ["docs", "slides", "cloud", "notes", "calendar", "study", "forms"];
+const APPS = ["watch", "docs", "slides", "cloud", "notes", "calendar", "study", "forms"];
 function ownFile(u) { const x = new URL(u), n = x.hostname; if (n === "docs" && !x.searchParams.get("id")) return "cloud.html?show=docs"; return (APPS.includes(n) ? n : "search") + ".html" + x.search + x.hash; }
 function frameOf(t, at) {
   const f = t.frame; if (f && t.frameAt === at) return f;
@@ -173,6 +187,7 @@ const flush = (f) => { try { f.contentWindow.CK.flushAll(); } catch { /* not one
 /* What it still had to save goes out before it does. */
 function dropFrame(t) { const f = t.frame; if (!f) return; t.frame = null; t.frameAt = ""; flush(f); f.classList.remove("on"); setTimeout(() => f.remove(), 1500); }
 function why(e) {
+  if (/private network/i.test(e)) return "ERR_PRIVATE_NETWORK";
   if (/crash/i.test(e)) return "ERR_FAILED";
   if (/resolve|dns|lookup|not known|no such host|host not found/i.test(e)) return "ERR_NAME_NOT_RESOLVED";
   if (/time/i.test(e)) return "ERR_CONNECTION_TIMED_OUT";
@@ -396,7 +411,7 @@ document.addEventListener("visibilitychange", wake);
 
 /* ---------- Blue Jay's own pages (new tab, error), in the frame ---------- */
 const pageCalls = {
-  info: () => ({ name: settings().name, tabCount: tabs.filter((t) => t.url).length, spaces: settings().spaces.map((s) => ({ ...s, tabs: inSpace(s.id).length })) }),
+  info: () => ({ name: settings().name, tabCount: tabs.filter((t) => t.url).length, spaces: settings().spaces.map((s) => ({ ...s, tabs: inSpace(s.id).filter((t) => t.url).length })) }),
   go: (q) => load(tab(), q),
   look: () => ({ light: light(), layout: +(settings().searchLayout || 1), previews: true }),
   layout: (n) => { store.settings.searchLayout = +n; keep(); },
@@ -418,6 +433,7 @@ function ready(t, own) {
     e.stopImmediatePropagation(); if (/apps/i.test(b.textContent)) $("hbApps").click(); else emit("openDisk", 1);
   }, true);
   if (/^bluejay:\/\/(?!search)/.test(t.url)) { const name = () => { const n = d.title.replace(/ · .*$/, ""); if (n && t.title !== n) { t.title = n; push(); } }; new MutationObserver(name).observe(d.head, { childList: true, subtree: true, characterData: true }); name(); }
+  if (t.id === active && /newtab/.test(w.location.pathname) && !document.documentElement.classList.contains("cv") && !(document.activeElement && document.activeElement.matches("input,textarea"))) { w.focus(); const q = d.getElementById("q"); if (q) q.focus(); }  // ready to type
   tint();
 }
 /* The pages follow the system's light or dark; this makes them follow Blue Jay's. */
@@ -436,7 +452,7 @@ setInterval(async () => {
 
 /* ---------- the glass over the page: address, menu, Canvas, window buttons ---------- */
 const top = document.createElement("div"); top.id = "bj-top";
-top.innerHTML = `<div id="bj-url" class="off" role="button" tabindex="0" aria-label="Page address. Click to edit."><b></b><span></span><i class="keep" role="button" aria-label="Save to bookmarks" title="Save to bookmarks"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></i></div>
+top.innerHTML = `<div id="bj-url" class="off" role="button" tabindex="0" aria-label="Page address. Click to edit."><i class="safe"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.4c0 4.5-3.1 8.4-7.5 9.6-4.4-1.2-7.5-5.1-7.5-9.6V6z"/></svg></i><b></b><span></span><i class="keep" role="button" aria-label="Save to bookmarks" title="Save to bookmarks"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></i></div>
 <div id="bj-tools" class="off"><button class="m" aria-label="Blue Jay menu" title="Blue Jay menu"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg></button><button class="c" aria-label="Zoom out to the canvas" title="Canvas"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="1.5" width="5" height="5" rx="1.2"/><rect x="1.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/></svg>Canvas</button></div>`;
 page.after(top);
 const url = $("bj-url"), tools = $("bj-tools");
@@ -489,10 +505,12 @@ radio.addEventListener("play", music); radio.addEventListener("pause", music);
   b.onclick = (e) => { e.stopPropagation(); if (station && !radio.paused) radio.pause(); else calls.beatsRadio("https://ice1.somafm.com/groovesalad-128-mp3", "Groove Salad"); };
   $("gear").before(b);
 }
+/* The part of the settings that says how things are fetched. */
+const rules = () => { const s = settings(); return JSON.stringify([!!s.vpn, !!s.disguise, !!s.blocker, (s.bjSet || {}).track, (s.bjSet || {}).https]); };
 const calls = {
   getSettings: () => settings(),
   saveSettings: (p) => {
-    const z = zoom(); store.settings = { ...settings(), ...(p || {}) }; keep(); look(); if (zoom() !== z) sizes();
+    const z = zoom(); const was = rules(); store.settings = { ...settings(), ...(p || {}) }; keep(); if (rules() !== was) ask("rules", settings()); look(); if (zoom() !== z) sizes();
     emit("settings", settings()); return settings();
   },
   layout, dragRects, overlay: () => {}, splashDone: () => {}, pageSnapshot: () => null,
@@ -505,10 +523,11 @@ const calls = {
   sleepTab: (id) => { const t = tab(id); if (t && t.url && t.id !== active) { t.asleep = true; t.jump = t.scroll; dropSheet(t); ask("close", { tab: t.id }); push(); } },
   moveTab: (id, s) => { const t = tab(id); if (!t || t.space === s) return; const from = t.space; t.space = s; if (!inSpace(from).length) { const a = active; newTab("", from); active = a; } space = tab().space; push(); show(); },
   currentTabs: () => state().tabs,
-  tabPics: (ids) => { return Object.fromEntries((ids || []).map((id) => [id, tab(id)]).filter(([, x]) => x).map(([id, x]) => [id, isOwn(x.url) ? (/^bluejay:\/\/search/.test(x.url) ? searchPicture(x) : appPicture(x)) : x.url ? x.pic || x.site : newTabPicture()]).filter(([, p]) => p)); },
+  tabPics: (ids) => { return Object.fromEntries((ids || []).map((id) => [id, tab(id)]).filter(([, x]) => x).map(([id, x]) => [id, isOwn(x.url) ? (/^bluejay:\/\/search/.test(x.url) ? searchPicture(x) : /watch\?v=([\w-]{11})/.test(x.url) ? "/api/picture?of=" + encodeURIComponent("https://i.ytimg.com/vi/" + RegExp.$1 + "/hqdefault.jpg") : appPicture(x)) : x.url ? x.pic || x.site : newTabPicture()]).filter(([, p]) => p)); },
   bmList: () => ({ items: bookmarks(), current: null }),
   bmHas: (u) => ({ can: /^https?:/.test(u || ""), on: bookmarks().some((b) => b.url === u) }),
   bmAdd: () => { const t = tab(); if (!t || !t.url || isOwn(t.url)) return { error: "Open a website first" }; bookmarks().unshift({ url: t.url, title: t.title, host: hostOf(t.url) }); keep(); return { ok: true }; },
+  clearHistory: () => { store.history = []; store.memory = []; keep(); return { ok: true }; },
   bmRemove: (u) => { store.bookmarks = bookmarks().filter((b) => b.url !== u); keep(); return { ok: true }; },
   barData: () => ({ top: [], recent: (store.history || []).slice(0, 40), archived: [], shot: null }),
   deviceInfo: () => ({ memGB: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, mode: "auto", detected: "balanced", tier: "balanced" }),
@@ -568,5 +587,5 @@ window.bjReady = ask("store").then((s) => {
   for (const t of tabs) if (t.url) { iconOf(t); if (t.asleep) { t.asked = t.url; sitePicture(t); } }
   listen();
 });
-window.bjHost = { tab, tabs: () => tabs, load, newTab, state, store: () => store, lookUp: (q) => jay.lookUp(q), openTab: (u) => { const t = tabs.find((x) => x.url === u); if (t) choose(t); else newTab(u); } };
+window.bjHost = { tab, tabs: () => tabs, load, newTab, state, store: () => store, private: () => shield.private !== "off" || !!settings().vpn, go: (u) => load(tab(), u), lookUp: (q) => jay.lookUp(q), openTab: (u) => { const t = tabs.find((x) => x.url === u); if (t) choose(t); else newTab(u); } };
 })();

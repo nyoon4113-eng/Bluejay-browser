@@ -27,11 +27,23 @@ jobs:
         run: |
           pip install -q playwright
           SHOTS=shots python3 tests/browse.py
+          SHOTS=shots python3 tests/apps.py
+          python3 tests/everyday.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: shots
           path: shots
+
+  private-network:
+    # The real Tor network is not always quick, so nothing waits for this.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-dev libxdo-dev
+      - run: cargo test -- --ignored a_page_comes_through_tor --nocapture
 
   windows:
     runs-on: windows-latest

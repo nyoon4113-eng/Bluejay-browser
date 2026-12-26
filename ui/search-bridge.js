@@ -7,7 +7,7 @@ let sources = () => {}, pic = () => {}, og = () => {};
 /* Pictures: two pages at a time, the one under the mouse first. */
 const line = [], asked = new Set(); let busy = 0;
 async function draw(url) {
-  const r = await get("peek", { of: url, w: 1100, h: 760, scale: 0.75 }); if (!r.ok) return;
+  const r = await get("peek", { of: url, w: 1280, h: 860, scale: 0.7 }); if (!r.ok) return;
   const [w, h] = JSON.parse(r.headers.get("x-frame")).size, px = new Uint8ClampedArray(await r.arrayBuffer());
   // One that comes out blank is worth less than the page's title and words.
   let ink = 0, all = 0; for (let i = 4000; i < px.length; i += 404) { all++; if (Math.abs(px[i] - px[0]) + Math.abs(px[i + 1] - px[1]) + Math.abs(px[i + 2] - px[2]) > 24) ink++; }

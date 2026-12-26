@@ -169,10 +169,13 @@ impl Api {
                 let _ = warm.draw(0, page.clone(), part, [1100, 512], 1.0, 0.0);
             }
         });
-        Api {
-            tabs: Tabs::new(),
-            artist,
-        }
+        let tabs = Tabs::new();
+        // Before any page can be opened: whoever wants the private network
+        // must not be seen without it, not even once.
+        let kept = std::fs::read(folder().join("blue-jay.json")).unwrap_or_default();
+        let kept: Value = serde_json::from_slice(&kept).unwrap_or_default();
+        tabs.follow(&kept["settings"]);
+        Api { tabs, artist }
     }
 
     /// Answers one request. `target` is its path and query.
@@ -240,6 +243,19 @@ impl Api {
             "calendar" => self.outside(&query, |r| {
                 String::from_utf8_lossy(&r.bytes).contains("BEGIN:VCALENDAR")
             }),
+            "video" => {
+                let id = query.get("v").map_or("", String::as_str);
+                let video = format!("https://www.youtube.com/watch?v={id}");
+                let at = "https://www.youtube.com/oembed?format=json";
+                let at = Url::parse_with_params(at, [("url", video)]).ok();
+                match at
+                    .and_then(|u| self.tabs.net.get(&u).ok())
+                    .filter(|r| r.ok())
+                {
+                    Some(r) => Reply::new("application/json", r.bytes),
+                    None => Reply::json(&json!({})),
+                }
+            }
             "pictures" => {
                 let q = query.get("q").map_or("", String::as_str);
                 let at = "https://api.openverse.org/v1/images/?page_size=20";
@@ -285,6 +301,10 @@ impl Api {
                 None => return Reply::json(&json!({"error": "That is not an address."})),
             },
             "reload" => Job::Reload,
+            "rules" => {
+                self.tabs.follow(v);
+                return Reply::json(&Value::Null);
+            }
             "back" => Job::Back,
             "forward" => Job::Forward,
             "click" => {
@@ -436,7 +456,12 @@ fn file(path: &str) -> Reply {
     match UI.get_file(path) {
         Some(f) => {
             let mut r = Reply::new(kind(path), f.contents());
-            r.more.push(("content-security-policy", RULES.into()));
+            // YouTube's player may be on its own page, and nowhere else.
+            let rules = match path {
+                "watch.html" => format!("{RULES}; frame-src https://www.youtube-nocookie.com"),
+                _ => RULES.into(),
+            };
+            r.more.push(("content-security-policy", rules));
             r
         }
         None => Reply::fail(404, "no such file"),

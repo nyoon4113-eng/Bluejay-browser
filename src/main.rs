@@ -9,6 +9,7 @@ mod api;
 mod draw;
 mod jay;
 mod keys;
+mod private;
 mod search;
 #[cfg(feature = "serve")]
 mod serve;
@@ -16,7 +17,13 @@ mod tabs;
 #[cfg(feature = "window")]
 mod window;
 
+#[global_allocator]
+static MEMORY: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Tor asks for the one everything here uses. Set twice it would say so,
+    // and it is set once.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let api = api::Api::new();
     #[cfg(feature = "serve")]
     {

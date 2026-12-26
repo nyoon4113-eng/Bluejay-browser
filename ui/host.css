@@ -65,3 +65,5 @@ html[bj-light] #crumbs.crumbs{background:#f7f7fa!important;border-color:rgba(0,0
 #bj-jay.on{opacity:1}#bj-jay b{margin:13px 0 0 -3px;padding:3px 9px;border-radius:8px;background:#2f6bff;color:#fff;font:500 11.5px "BJ Inter Tight","Segoe UI",sans-serif}
 #bj-jay svg{transition:transform .15s}#bj-jay.tap svg{transform:scale(.8)}
 html.cv #bj-page .sheet,html.cv #bj-page .thumb{visibility:hidden!important}
+#bj-url .safe{display:none;flex:none;width:14px;height:14px}#bj-url.shown .safe{display:block}#bj-url .safe svg{width:14px;display:block;fill:none;stroke:#98989f;stroke-width:2;stroke-linejoin:round}
+html.bj-private #bj-url .safe svg{stroke:#30d158;fill:rgba(48,209,88,.25)}html.bj-connecting #bj-url .safe svg{animation:bjwait 1s ease-in-out infinite alternate}@keyframes bjwait{to{opacity:.25}}

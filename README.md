@@ -12,14 +12,18 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 
 - Websites, drawn by PRISM: links, pictures, search forms, scrolling, back and forward, zoom
 - Tabs in three Spaces, the zoom-out canvas, live previews, bookmarks, history, dark and light, the opening animation
+- **Jay's apps:** Docs, Slides, Drive, Notes, Calendar, Study and Forms, all kept on your computer
+- **YouTube**, in YouTube's own player for other sites
+- **Private network:** one switch sends every website through Tor. While it connects, or if it fails, no page opens the open way. Jay's answers, the radio and videos do not go through it
+- **Mask:** no browser name, no tracking labels on links, no history. Trackers and ads are blocked in any case
 - **Search:** Blue Jay's own page, with Jay's answer, its sources, and a picture of each site before you open it
 - **Jay:** he sees the page you are on and works in the browser for you: opens sites, searches, presses, types, moves tabs and Spaces around, takes notes as he researches, and remembers what you read (on your computer only). He asks before he sends a form and never sees a password box. Anything he reads goes to Groq to be answered.
 
 ## What does not work yet
 
-- Logging in to sites (PRISM has no cookies), video, downloads
-- Sites made mostly of scripts, like YouTube, Gmail and Google Docs: PRISM JS knows only part of JavaScript
-- Passwords, extensions, private windows, find on page, translate and print: the buttons are there, and say so
+- Logging in to sites (PRISM has no cookies), downloads
+- Sites made mostly of scripts, like Gmail and Google Docs: PRISM JS knows only part of JavaScript
+- Passwords, extensions, find on page, translate and print
 - PRISM has no sandbox yet, so do not use Blue Jay for anything private or important
 
 ## How it is made
@@ -37,6 +41,7 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 ```
 cargo run                                        # the browser
 cargo build --features serve && python3 tests/browse.py   # the tests
+python3 tests/everyday.py                       # and what a person does in a day
 python3 tests/speed/smooth.py                    # how smooth it is
 ```
 

@@ -67,3 +67,7 @@ html[bj-light] #crumbs.crumbs{background:#f7f7fa!important;border-color:rgba(0,0
 html.cv #bj-page .sheet,html.cv #bj-page .thumb{visibility:hidden!important}
 #bj-url .safe{display:none;flex:none;width:14px;height:14px}#bj-url.shown .safe{display:block}#bj-url .safe svg{width:14px;display:block;fill:none;stroke:#98989f;stroke-width:2;stroke-linejoin:round}
 html.bj-private #bj-url .safe svg{stroke:#30d158;fill:rgba(48,209,88,.25)}html.bj-connecting #bj-url .safe svg{animation:bjwait 1s ease-in-out infinite alternate}@keyframes bjwait{to{opacity:.25}}
+/* A list to choose from: the page draws it, this only opens it. */
+#bj-page .boxes>select.list { opacity: 0; cursor: pointer; }
+#bj-page .finds{position:absolute;inset:0;z-index:3;pointer-events:none}#bj-page .finds i{position:absolute;border-radius:3px;background:rgba(255,214,10,.42);mix-blend-mode:multiply}#bj-page .finds i.at{background:rgba(255,160,20,.6);box-shadow:0 0 0 2px rgba(255,149,0,.9)}
+.dlrow{display:flex;align-items:baseline;gap:14px;padding:11px 12px;border-radius:10px}.dlrow:hover{background:rgba(255,255,255,.05)}.dlrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.dlrow span{flex:none;opacity:.6;font-size:12px}

@@ -1,7 +1,7 @@
 [package]
 name = "blue-jay"
 description = "Blue Jay, the premium AI browser. Its window, with every page drawn by PRISM."
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 authors = ["Nathan Yoon"]
 license-file = "LICENSE"
@@ -24,11 +24,11 @@ tor-rtcompat = { version = "0.49", default-features = false, features = ["rustls
 mimalloc = { version = "0.1", default-features = false }
 include_dir = "0.7"
 serde_json = "1"
-prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "153e3c2c598079d0ac8a35b5d667c61e81f008f6" }
-prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "153e3c2c598079d0ac8a35b5d667c61e81f008f6" }
-prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "153e3c2c598079d0ac8a35b5d667c61e81f008f6" }
-prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "153e3c2c598079d0ac8a35b5d667c61e81f008f6" }
-prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "153e3c2c598079d0ac8a35b5d667c61e81f008f6" }
+prism-engine = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "3d602b17d131b2fa45b1a67d381e1de0ee86c90f" }
+prism-gpu = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "3d602b17d131b2fa45b1a67d381e1de0ee86c90f" }
+prism-net = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "3d602b17d131b2fa45b1a67d381e1de0ee86c90f" }
+prism-paint = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "3d602b17d131b2fa45b1a67d381e1de0ee86c90f" }
+prism-text = { git = "https://github.com/nyoon4113-eng/PRISM-Browser-Engine", rev = "3d602b17d131b2fa45b1a67d381e1de0ee86c90f" }
 tao = { version = "0.38", optional = true }
 wry = { version = "0.58", features = ["linux-body"], optional = true }
 
@@ -42,6 +42,11 @@ features = ["gzip", "platform-verifier", "rustls-no-provider"]
 version = "0.23"
 default-features = false
 features = ["aws_lc_rs", "std", "tls12"]
+
+# For the rights the pages' program gives up.
+[target.'cfg(windows)'.dependencies.windows-sys]
+version = "0.61"
+features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemServices", "Win32_System_Threading"]
 
 [build-dependencies]
 winresource = "0.1"

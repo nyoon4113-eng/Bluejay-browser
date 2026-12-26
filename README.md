@@ -19,12 +19,17 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 - **Search:** Blue Jay's own page, with Jay's answer, its sources, and a picture of each site before you open it
 - **Jay:** he sees the page you are on and works in the browser for you: opens sites, searches, presses, types, moves tabs and Spaces around, takes notes as he researches, and remembers what you read (on your computer only). He asks before he sends a form and never sees a password box. Anything he reads goes to Groq to be answered.
 
+- **Apps made of scripts:** YouTube's home and search, react.dev, BBC, CNN, ESPN and others run in PRISM's own JavaScript engine
+- **Signing in** with cookies, and sites' saved data, until Blue Jay closes. *Clear browsing data* ends both
+- **Downloads** into your Downloads folder (Ctrl+J lists them), and **find on page** (Ctrl+F)
+- **Pages run apart:** websites run in a program of their own. On Windows it can write to no file of yours, start no other program and read no clipboard, and when a page crashes it the window stays
+
 ## What does not work yet
 
-- Logging in to sites (PRISM has no cookies), downloads
-- Sites made mostly of scripts, like Gmail and Google Docs: PRISM JS knows only part of JavaScript
-- Passwords, extensions, find on page, translate and print
-- PRISM has no sandbox yet, so do not use Blue Jay for anything private or important
+- Canvas drawing, web workers, WebSocket, databases and WebAssembly, so Google Docs, maps and most games do not work. Video plays only for YouTube
+- Scripts run several times slower than in Chrome, so heavy sites take longer to settle
+- Passwords, extensions, translate and print
+- The pages' program can still read files a program of yours could, and all tabs share it. Blue Jay is young and nobody outside has checked its safety, so keep banking and the like in your usual browser
 
 ## How it is made
 
@@ -32,6 +37,7 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 |---|---|
 | `ui/` | The window. `index.html`, `bj.css` and `bj.js` are the design; `host.js` runs the tabs behind it; `jay.js` is Jay |
 | `src/tabs.rs` | Each tab is a PRISM engine on its own thread |
+| `src/sandbox.rs` | The program pages run in, what it may do, and how the window talks to it |
 | `src/draw.rs` | PRISM's renderer, drawing to a picture for the window |
 | `src/search.rs` | Finds results for the search page |
 | `src/window.rs` | The desktop window. The design is shown by Windows' own web view (WebView2). Websites never run in it |

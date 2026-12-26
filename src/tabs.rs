@@ -720,7 +720,6 @@ impl Runner<'_> {
                 let early = self.engine.begin(&net, &page);
                 if early {
                     self.arrived(&url);
-                    self.show();
                     self.coming = self.engine.fetch_pictures(&net);
                 }
                 self.engine.finish();
@@ -736,10 +735,10 @@ impl Runner<'_> {
                 return;
             }
         };
-        if !early {
-            self.arrived(&url);
+        match early {
+            true => self.show(),
+            false => self.arrived(&url),
         }
-        self.show();
         // Those that are on their way go on; the rest is asked for then.
         if self.coming.is_none() {
             self.coming = self.engine.fetch_pictures(&net);
@@ -749,7 +748,9 @@ impl Runner<'_> {
         }
     }
 
-    /// Tells of the page that opened, asked for at `url`.
+    /// Shows the page that opened, asked for at `url`. The window hears of
+    /// it and of what it looks like at once, so it never has the size of one
+    /// page and the picture of another.
     fn arrived(&mut self, url: &Url) {
         // Where it ended up, if it was sent on.
         let url = self.engine.url().unwrap_or_else(|| url.clone());
@@ -758,7 +759,7 @@ impl Runner<'_> {
         self.engine.scrolled(part.unwrap_or(0.0), 1.0);
         // A form is not sent again by going back to where it led.
         self.history[self.at] = url.clone().into();
-        self.tell(|t| {
+        self.show_with(|t| {
             t.url = url.into();
             t.title = title;
             t.hover.clear();
@@ -822,6 +823,10 @@ impl Runner<'_> {
 
     /// Hands the window what the page looks like now.
     fn show(&mut self) {
+        self.show_with(|_| {});
+    }
+
+    fn show_with(&mut self, more: impl FnOnce(&mut Tab)) {
         let start = Instant::now();
         self.waiting = false;
         let list = Arc::new(self.engine.frame());
@@ -832,6 +837,7 @@ impl Runner<'_> {
             t.title = title.unwrap_or(std::mem::take(&mut t.title));
             t.fields = fields;
             t.change += 1;
+            more(t);
         });
         self.shown = (Instant::now(), start.elapsed());
     }

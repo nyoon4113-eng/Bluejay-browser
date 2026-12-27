@@ -506,7 +506,7 @@ function ready(t, own) {
 function tint() {
   for (const t of tabs) {
     const d = t.frame && t.frame.contentDocument; if (!d) continue;
-    if (d.documentElement.dataset.theme) d.documentElement.dataset.theme = light() ? "light" : "dark";
+    if (d.documentElement?.dataset.theme) d.documentElement.dataset.theme = light() ? "light" : "dark";
     for (const s of d.styleSheets) { try { for (const r of s.cssRules) if (r.media && (r.bjTint || /prefers-color-scheme/.test(r.conditionText))) { r.bjTint = true; r.media.mediaText = light() ? "all" : "not all"; } } catch { /* a sheet still loading */ } }
   }
 }

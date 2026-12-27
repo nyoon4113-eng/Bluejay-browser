@@ -1471,7 +1471,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "17933e749f2502cfcd1c27519292fbbea22e8fc64ce680e863f855e8cd8cce23"
 dependencies = [
  "heck",
- "indexmap 2.15.0",
+ "indexmap 1.9.3",
  "itertools 0.15.0",
  "proc-macro-crate",
  "proc-macro2",
@@ -1894,7 +1894,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2469,7 +2469,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4634,7 +4634,7 @@ dependencies = [
 [[package]]
 name = "prism-canvas"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "kurbo",
  "tiny-skia",
@@ -4643,12 +4643,12 @@ dependencies = [
 [[package]]
 name = "prism-core"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 
 [[package]]
 name = "prism-css"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "prism-core",
  "prism-dom",
@@ -4657,12 +4657,12 @@ dependencies = [
 [[package]]
 name = "prism-dom"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 
 [[package]]
 name = "prism-engine"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "image-webp",
  "percent-encoding",
@@ -4681,7 +4681,7 @@ dependencies = [
 [[package]]
 name = "prism-gpu"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "pollster",
  "prism-css",
@@ -4696,12 +4696,12 @@ dependencies = [
 [[package]]
 name = "prism-image"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 
 [[package]]
 name = "prism-js"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "chrono",
  "num-bigint",
@@ -4714,7 +4714,7 @@ dependencies = [
 [[package]]
 name = "prism-layout"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "prism-core",
  "prism-css",
@@ -4724,7 +4724,7 @@ dependencies = [
 [[package]]
 name = "prism-net"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "aws-lc-rs",
  "brotli-decompressor",
@@ -4750,7 +4750,7 @@ dependencies = [
 [[package]]
 name = "prism-paint"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "prism-core",
  "prism-css",
@@ -4762,7 +4762,7 @@ dependencies = [
 [[package]]
 name = "prism-text"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "dwrote",
  "memmap2",
@@ -4778,7 +4778,7 @@ dependencies = [
 [[package]]
 name = "prism-webgl"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=646226b7c14a671eb498371b1af18504ae674504#646226b7c14a671eb498371b1af18504ae674504"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "libloading 0.9.1",
  "mozangle",
@@ -4854,7 +4854,7 @@ dependencies = [
  "derive-deftly",
  "libc",
  "paste",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -5273,7 +5273,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5330,7 +5330,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -8457,7 +8457,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

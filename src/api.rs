@@ -397,6 +397,14 @@ impl Web {
         let text = |k: &str| v[k].as_str().unwrap_or("").to_owned();
         let id = v["tab"].as_u64().unwrap_or(0) as u32;
         let node = v["node"].as_u64().unwrap_or(0) as u32;
+        let on = |k: &str| v[k].as_bool().unwrap_or(false);
+        let held = || Held {
+            ctrl: on("ctrl"),
+            shift: on("shift"),
+            alt: on("alt"),
+            meta: on("meta"),
+        };
+        let at = || [n("x"), n("y")];
         let job = match call {
             "open" if text("url").starts_with("bluejay://") => match Url::parse(&text("url")) {
                 Ok(url) if url.scheme() == OWN => Job::Open(url),
@@ -428,23 +436,19 @@ impl Web {
                 let new = v["new"].as_bool().unwrap_or(false);
                 Job::Click([n("x"), n("y")], n("scroll"), new)
             }
-            "hover" => Job::Hover([n("x"), n("y")], n("scroll")),
+            "hover" => Job::Hover(at(), n("scroll")),
+            "press" => Job::Press(at(), n("scroll"), held()),
+            "drag" => Job::Drag(at(), n("scroll")),
+            "release" => Job::Release(at(), n("scroll"), on("new"), held()),
+            "wheel" => Job::Wheel(at(), n("scroll"), [n("dx"), n("dy")], held()),
             "scroll" => Job::Scroll(n("y"), n("ratio").max(1.0)),
-            "key" => {
-                let on = |k: &str| v[k].as_bool().unwrap_or(false);
-                Job::Key {
-                    down: on("down"),
-                    node: v["node"].as_u64().map(|n| n as u32),
-                    key: text("key"),
-                    code: text("code"),
-                    held: Held {
-                        ctrl: on("ctrl"),
-                        shift: on("shift"),
-                        alt: on("alt"),
-                        meta: on("meta"),
-                    },
-                }
-            }
+            "key" => Job::Key {
+                down: on("down"),
+                node: v["node"].as_u64().map(|n| n as u32),
+                key: text("key"),
+                code: text("code"),
+                held: held(),
+            },
             "choose" => Job::Choose(node, n("option") as usize),
             "type" => Job::Type(node, text("text")),
             "send" => Job::Send(node, text("text")),

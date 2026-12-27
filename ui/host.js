@@ -262,11 +262,17 @@ function sheetOf(t) {
     s.dir = y > t.scroll ? 1 : -1; t.scroll = y; told(t); paint(s); if (t.over === "both" || t.over === "scrolls") overlay(s);
     snapSoon(t);
   }, { passive: true });
-  el.addEventListener("click", (e) => { if (onPage(e)) { el.focus({ preventScroll: true }); ask("click", { ...spot(e), new: e.ctrlKey || e.metaKey }); } });
+  /* The page hears of the button and of each move while it is down, in this order, so that one can draw or pull things on it. */
+  let down = false, order = Promise.resolve(), drag = null; const inOrder = (what, v) => { order = order.then(() => ask(what, v)).catch(() => {}); }, held = (e) => ({ ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey }), pull = () => { if (drag) inOrder("drag", drag); drag = null; };
+  el.addEventListener("pointerdown", (e) => { if (e.button || !onPage(e)) return; down = true; el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); inOrder("press", { ...spot(e), ...held(e) }); });
+  el.addEventListener("pointermove", (e) => { if (!down) return; if (!drag) setTimeout(pull, 8); drag = spot(e); });
+  for (const k of ["pointerup", "pointercancel"]) el.addEventListener(k, (e) => { if (!down || e.button > 0) return; down = false; pull(); inOrder("release", { ...spot(e), ...held(e), new: e.ctrlKey || e.metaKey }); });
+  /* A page that is no longer than the window may use the wheel itself, as maps do. */
+  let turn = null; el.addEventListener("wheel", (e) => { if (e.ctrlKey || el.scrollHeight > el.clientHeight + 1 || !onPage(e)) return; if (!turn) { turn = { dx: 0, dy: 0 }; setTimeout(() => { inOrder("wheel", turn); turn = null; }, 16); } Object.assign(turn, spot(e), held(e), { dx: turn.dx + e.deltaX, dy: turn.dy + e.deltaY }); }, { passive: true });
   el.addEventListener("auxclick", (e) => { if (e.button === 1 && onPage(e)) { e.preventDefault(); ask("click", { ...spot(e), new: true }); } });
   el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
   let moved = 0;
-  el.addEventListener("mousemove", (e) => { const n = performance.now(); if (n - moved > 60 && onPage(e)) { moved = n; ask("hover", spot(e)); } });
+  el.addEventListener("mousemove", (e) => { const n = performance.now(); if (!down && n - moved > 60 && onPage(e)) { moved = n; ask("hover", spot(e)); } });
   for (const k of ["keydown", "keyup"]) el.addEventListener(k, (e) => { if (e.target === el) keyed(t, e); });
   el.addEventListener("contextmenu", (e) => { if (onPage(e)) e.preventDefault(); });
   s.thumb = document.createElement("i"); s.thumb.className = "thumb"; el.after(s.thumb);

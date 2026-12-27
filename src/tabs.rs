@@ -65,6 +65,14 @@ pub enum Job {
     /// `true` a link opens in a new tab.
     Click([f32; 2], f32, bool),
     Hover([f32; 2], f32),
+    /// The mouse's main button went down there, moved while it was down, and
+    /// went up again (which may click, as above).
+    Press([f32; 2], f32, Held),
+    Drag([f32; 2], f32),
+    Release([f32; 2], f32, bool, Held),
+    /// The wheel turned by this much over that point, where the page has no
+    /// more to scroll.
+    Wheel([f32; 2], f32, [f32; 2], Held),
     /// The page is shown from this far down, at so many pixels to one.
     Scroll(f32, f32),
     /// A key went down (or up) in the page, or in a box on it.
@@ -508,6 +516,17 @@ impl Runner<'_> {
                 if let Some(url) = link.and_then(|l| self.engine.resolve(&l)) {
                     self.follow(url, new);
                 }
+            }
+            Job::Press([x, y], scroll, held) => self.engine.press(x, y, scroll, held),
+            Job::Drag([x, y], scroll) => self.engine.hover(x, y - scroll, scroll),
+            Job::Release([x, y], scroll, new, held) => {
+                let link = self.engine.release(x, y, scroll, held);
+                if let Some(url) = link.and_then(|l| self.engine.resolve(&l)) {
+                    self.follow(url, new);
+                }
+            }
+            Job::Wheel([x, y], scroll, by, held) => {
+                self.engine.wheel([x, y - scroll], scroll, by, held);
             }
             Job::Scroll(y, ratio) => self.engine.scrolled(y, ratio),
             Job::Key {

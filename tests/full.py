@@ -19,6 +19,17 @@ PARTS = """<title>…</title><body style='margin:0'><canvas id=c width=900 heigh
   await new Promise((r) => { open.onsuccess = r; }); const s = open.result.transaction('v', 'readwrite').objectStore('v'); s.add(1);
   s.count().onsuccess = (e) => { document.title = `sum ${sum}, visit ${e.target.result}`; };
 })()</script>"""
+# A sheet to draw on with the mouse, a WebGL picture beside it that the wheel makes red, and a box to write in.
+DRAW = """<title>draw</title><body style='margin:0'><canvas id=a width=500 height=400 style='position:absolute;left:0;top:0'></canvas>
+<div style='position:absolute;inset:0;pointer-events:none;z-index:5'></div><canvas id=g width=200 height=200 style='position:absolute;left:0;top:0;transform:translate(550px,50px)'></canvas>
+<textarea id=t style='position:absolute;left:550px;top:300px;width:200px;height:60px'></textarea><script>
+const c = a.getContext('2d'); c.lineWidth = 30; c.strokeStyle = 'rgb(200,0,120)'; let moves = 0, on = false;
+a.onpointerdown = (e) => { on = true; a.setPointerCapture(e.pointerId); c.beginPath(); c.moveTo(e.offsetX, e.offsetY); };
+a.onpointermove = (e) => { if (on && e.buttons === 1) { moves++; c.lineTo(e.offsetX, e.offsetY); c.stroke(); } };
+a.onpointerup = () => { on = false; document.title = moves > 3 ? 'drew' : 'few ' + moves; };
+</script><script>const gl = g.getContext('webgl'); const paint = (r) => { gl.clearColor(r, .4, .8, 1); gl.clear(gl.COLOR_BUFFER_BIT); }; if (gl) paint(0);
+g.addEventListener('wheel', (e) => { e.preventDefault(); if (gl) paint(1); document.title = moves > 3 ? 'turned' : 'no'; });
+t.oninput = () => { document.title = 'wrote ' + t.value; };</script>"""
 FILE = bytes(range(256)) * 400
 failed, cookies = [], []
 
@@ -29,7 +40,7 @@ class Site(http.server.BaseHTTPRequestHandler):
         if self.path == "/report":
             self.send_response(200); self.send_header("content-type", "application/zip"); self.send_header("content-disposition", 'attachment; filename="../jay report.zip"')
             self.send_header("content-length", str(len(FILE))); self.end_headers(); self.wfile.write(FILE); return
-        self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("set-cookie", "in=yes"); self.end_headers(); self.wfile.write((PARTS if self.path == "/parts" else WORDS).encode())
+        self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("set-cookie", "in=yes"); self.end_headers(); self.wfile.write(({"/parts": PARTS, "/draw": DRAW}.get(self.path, WORDS)).encode())
     def log_message(self, *a): pass
 
 
@@ -90,6 +101,16 @@ def main():
             pg.wait_for_timeout(700); shot = SHOTS / "parts.png"; box = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x + 300, r.y + 250]; })()"); pg.screenshot(path=shot)
             from PIL import Image
             seen = Image.open(shot).convert("RGB").getpixel(tuple(map(int, box))); check("and what the worker drew shows", seen == (0, 200, 80), seen)
+            pg.evaluate("u => bjHost.go(u)", home + "draw"); until("bjHost.tab().title === 'draw' && !bjHost.tab().loading"); pg.wait_for_timeout(500)
+            left, top = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x, r.y]; })()")
+            pg.mouse.move(left + 60, top + 200); pg.mouse.down()
+            for x in range(60, 440, 20): pg.mouse.move(left + x, top + 200); pg.wait_for_timeout(16)
+            pg.mouse.up(); check("one can draw on a page", until("bjHost.tab().title === 'drew'"), pg.evaluate("bjHost.tab().title"))
+            seen_at = lambda x, y: (pg.wait_for_timeout(600), pg.screenshot(path=SHOTS / "draw.png"), Image.open(SHOTS / "draw.png").convert("RGB").getpixel((int(left + x), int(top + y))))[2]
+            check("and sees it", seen_at(250, 200) == (200, 0, 120), seen_at(250, 200)); glass = seen_at(650, 150)
+            check("WebGL shows", glass == (0, 102, 204), glass)
+            pg.mouse.move(left + 650, top + 150); pg.mouse.wheel(0, 120); check("a page can use the wheel", until("bjHost.tab().title === 'turned'"), pg.evaluate("bjHost.tab().title"))
+            pg.mouse.click(left + 600, top + 330); pg.keyboard.type("hello"); check("what is written in a large box reaches the page", until("bjHost.tab().title === 'wrote hello'"), pg.evaluate("bjHost.tab().title"))
             pg.evaluate("u => bjHost.go(u)", home); until("bjHost.tab().title === 'Birds' && !bjHost.tab().loading")
             was = pages(); os.kill(was[0], signal.SIGKILL)
             check("a page that stops says so", until("bjHost.tab().error.startsWith('This page stopped')"), pg.evaluate("bjHost.tab().error"))

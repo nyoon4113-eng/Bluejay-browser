@@ -200,7 +200,7 @@ version = "0.38.0+1.3.281"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f"
 dependencies = [
- "libloading",
+ "libloading 0.8.9",
 ]
 
 [[package]]
@@ -405,6 +405,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "bindgen"
+version = "0.72.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "993776b509cfb49c750f11b8f07a46fa23e0a1386ffc01fb1e7d343efc387895"
+dependencies = [
+ "bitflags",
+ "cexpr",
+ "clang-sys",
+ "itertools 0.13.0",
+ "proc-macro2",
+ "quote",
+ "regex",
+ "rustc-hash 2.1.5",
+ "shlex 1.3.0",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -493,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "blue-jay"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "arti-client",
  "include_dir",
@@ -635,7 +653,7 @@ dependencies = [
  "find-msvc-tools",
  "jobserver",
  "libc",
- "shlex",
+ "shlex 2.0.1",
 ]
 
 [[package]]
@@ -643,6 +661,15 @@ name = "cesu8"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
+
+[[package]]
+name = "cexpr"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6fac387a98bb7c37292057cffc56d62ecb629900026402633ae9160df93a8766"
+dependencies = [
+ "nom",
+]
 
 [[package]]
 name = "cfg-expr"
@@ -709,6 +736,17 @@ dependencies = [
  "crypto-common 0.2.2",
  "inout 0.2.6",
  "zeroize",
+]
+
+[[package]]
+name = "clang-sys"
+version = "1.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "157a8ba7b480713b56f4c09fd13fc3e0a22a5dfab8097ba61cbc5feef950788a"
+dependencies = [
+ "glob",
+ "libc",
+ "libloading 0.8.9",
 ]
 
 [[package]]
@@ -1433,7 +1471,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "17933e749f2502cfcd1c27519292fbbea22e8fc64ce680e863f855e8cd8cce23"
 dependencies = [
  "heck",
- "indexmap 2.15.0",
+ "indexmap 1.9.3",
  "itertools 0.15.0",
  "proc-macro-crate",
  "proc-macro2",
@@ -1591,7 +1629,7 @@ version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab8ecd87370524b461f8557c119c405552c396ed91fc0a8eec68679eab26f94a"
 dependencies = [
- "libloading",
+ "libloading 0.8.9",
 ]
 
 [[package]]
@@ -1856,7 +1894,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2431,7 +2469,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2504,6 +2542,12 @@ dependencies = [
  "smallvec",
  "vello_common",
 ]
+
+[[package]]
+name = "glob"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "glob-match"
@@ -3136,6 +3180,15 @@ dependencies = [
 
 [[package]]
 name = "itertools"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "413ee7dfc52ee1a4949ceeb7dbc8a33f2d6c088194d9f922fb8318faf1f01186"
+dependencies = [
+ "either",
+]
+
+[[package]]
+name = "itertools"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285"
@@ -3396,7 +3449,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6aae1df220ece3c0ada96b8153459b67eebe9ae9212258bb0134ae60416fdf76"
 dependencies = [
  "libc",
- "libloading",
+ "libloading 0.8.9",
  "pkg-config",
 ]
 
@@ -3479,6 +3532,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "libloading"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1832accd5a4ca2795ace4d05d15c4039be15b62d3b950eff99746a990e3cc10"
+dependencies = [
+ "cfg-if",
+ "windows-link 0.2.1",
+]
+
+[[package]]
 name = "liblzma"
 version = "0.4.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3529,6 +3592,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "cc",
+ "pkg-config",
+ "vcpkg",
+]
+
+[[package]]
+name = "libz-sys"
+version = "1.1.33"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045"
+dependencies = [
+ "cc",
+ "libc",
  "pkg-config",
  "vcpkg",
 ]
@@ -3677,6 +3752,19 @@ dependencies = [
  "log",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mozangle"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5892d91814b6681a2406067efec53abe9ba4fe8748dcd99e4f5a96a99a05ac0"
+dependencies = [
+ "bindgen",
+ "cc",
+ "gl_generator",
+ "libz-sys",
+ "walkdir",
 ]
 
 [[package]]
@@ -4546,7 +4634,7 @@ dependencies = [
 [[package]]
 name = "prism-canvas"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "kurbo",
  "tiny-skia",
@@ -4555,12 +4643,12 @@ dependencies = [
 [[package]]
 name = "prism-core"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 
 [[package]]
 name = "prism-css"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "prism-core",
  "prism-dom",
@@ -4569,12 +4657,12 @@ dependencies = [
 [[package]]
 name = "prism-dom"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 
 [[package]]
 name = "prism-engine"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "image-webp",
  "percent-encoding",
@@ -4586,13 +4674,14 @@ dependencies = [
  "prism-layout",
  "prism-net",
  "prism-paint",
+ "prism-webgl",
  "zune-jpeg",
 ]
 
 [[package]]
 name = "prism-gpu"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "pollster",
  "prism-css",
@@ -4607,12 +4696,12 @@ dependencies = [
 [[package]]
 name = "prism-image"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 
 [[package]]
 name = "prism-js"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "chrono",
  "num-bigint",
@@ -4625,7 +4714,7 @@ dependencies = [
 [[package]]
 name = "prism-layout"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "prism-core",
  "prism-css",
@@ -4635,7 +4724,7 @@ dependencies = [
 [[package]]
 name = "prism-net"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "aws-lc-rs",
  "brotli-decompressor",
@@ -4661,7 +4750,7 @@ dependencies = [
 [[package]]
 name = "prism-paint"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "prism-core",
  "prism-css",
@@ -4673,7 +4762,7 @@ dependencies = [
 [[package]]
 name = "prism-text"
 version = "0.0.1"
-source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=40b4ceefaa4daad7247f74798f5436dde1de473b#40b4ceefaa4daad7247f74798f5436dde1de473b"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
 dependencies = [
  "dwrote",
  "memmap2",
@@ -4684,6 +4773,15 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
+]
+
+[[package]]
+name = "prism-webgl"
+version = "0.0.1"
+source = "git+https://github.com/nyoon4113-eng/PRISM-Browser-Engine?rev=b0c80823a082758bf3527ad2f29a5864212cbd38#b0c80823a082758bf3527ad2f29a5864212cbd38"
+dependencies = [
+ "libloading 0.9.1",
+ "mozangle",
 ]
 
 [[package]]
@@ -4756,7 +4854,7 @@ dependencies = [
  "derive-deftly",
  "libc",
  "paste",
- "thiserror 2.0.21",
+ "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -5175,7 +5273,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5232,7 +5330,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5606,6 +5704,12 @@ dependencies = [
  "dirs 6.0.0",
  "os_str_bytes",
 ]
+
+[[package]]
+name = "shlex"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
 
 [[package]]
 name = "shlex"
@@ -8271,7 +8375,7 @@ dependencies = [
  "js-sys",
  "khronos-egl",
  "libc",
- "libloading",
+ "libloading 0.8.9",
  "log",
  "naga",
  "naga-types",
@@ -8353,7 +8457,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

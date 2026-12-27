@@ -18,7 +18,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - name: Install the window's parts, fonts and a software GPU
-        run: sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-dev libxdo-dev mesa-vulkan-drivers fonts-noto-core
+        run: sudo apt-get update -q && sudo apt-get install -yq libwebkit2gtk-4.1-dev libxdo-dev mesa-vulkan-drivers libegl1 libgles2 libgl1-mesa-dri fonts-noto-core
       - run: cargo fmt -- --check
       - run: cargo clippy --all-targets --features serve -- -D warnings
       - run: cargo test --features serve

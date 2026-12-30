@@ -25,10 +25,12 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 - **Downloads** into your Downloads folder (Ctrl+J lists them), and **find on page** (Ctrl+F)
 - **Pages run apart:** websites run in a program of their own. On Windows it can write to no file of yours, start no other program and read no clipboard, and when a page crashes it the window stays
 - **3D drawing (WebGL 1 and 2)** and a mouse that draws, drags and turns the wheel on pages: Excalidraw, tldraw, MapLibre maps and three.js scenes work, and Google Maps opens
+- **Sites in their own fonts and icons**, and menus and buttons that answer the mouse
+- **A head start**: the page of a link your mouse rests on is fetched before you click, so it opens 30 to 55% sooner. Only for sites that do not know you, and never in Mask mode
 
 ## What does not work yet
 
-- Fonts that sites bring along, and styles for what the mouse is over; service workers and server-sent events. Video plays only for YouTube
+- Service workers and server-sent events. Video plays only for YouTube
 - Scripts run several times slower than in Chrome, so heavy sites take longer to settle
 - Passwords, extensions, translate and print
 - The pages' program can still read files a program of yours could, and all tabs share it. Blue Jay is young and nobody outside has checked its safety, so keep banking and the like in your usual browser

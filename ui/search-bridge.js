@@ -42,5 +42,11 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]"); if (!a) return; e.preventDefault(); const u = new URL(a.href);
   if (u.origin !== location.origin) page.go(a.href); else if (/search\.html$/.test(u.pathname)) page.go("bluejay://search" + u.search);
 });
+/* A result the mouse rests on is asked for before it is clicked. */
+let resting = 0;
+document.addEventListener("mouseover", (e) => {
+  clearTimeout(resting); const a = e.target.closest("a[href]"); if (!a || new URL(a.href).origin === location.origin) return;
+  resting = setTimeout(() => fetch("/api/soon", { method: "POST", body: JSON.stringify({ url: a.href }) }), 80);
+});
 window.bjSearch = (s) => page.go("bluejay://search" + s);
 })();

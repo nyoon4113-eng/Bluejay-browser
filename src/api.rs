@@ -425,6 +425,13 @@ impl Web {
                 return Reply::json(&Value::Null);
             }
             "find" => return Reply::json(&self.tabs.find(id, text("words"))),
+            // The mouse rests on a link.
+            "soon" => {
+                if let Some(url) = prism_net::typed(&text("url")) {
+                    self.tabs.net.prepare(&url);
+                }
+                return Reply::json(&Value::Null);
+            }
             // Out of every site, and what they kept here with it.
             "forget" => {
                 self.tabs.net.sign_out();

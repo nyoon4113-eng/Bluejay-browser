@@ -20,7 +20,7 @@ html.cv #bj-page,html.cv #bj-top{visibility:hidden}
 #bj-page .boxes>textarea{padding:6px 8px}#bj-page .boxes>*:focus{box-shadow:0 0 0 2px rgba(47,107,255,.75)}
 #bj-page .boxes>*::placeholder{color:currentColor;opacity:.55}
 #bj-page .load{position:absolute;left:0;top:0;height:2px;width:35%;background:linear-gradient(90deg,transparent,#5a8cff,transparent);opacity:0;pointer-events:none}
-#bj-page.loading .load{opacity:1;animation:bjload 1.3s linear infinite}
+#bj-page.loading .load{opacity:1;animation:bjload 1.3s linear .4s infinite backwards}
 @keyframes bjload{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 #bj-page .under{position:absolute;left:10px;bottom:10px;max-width:60%;padding:5px 11px;border-radius:12px;font:400 11.5px "BJ Inter Tight","Segoe UI",sans-serif;color:#dfe5ff;background:rgba(24,24,29,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .2s;pointer-events:none}
 #bj-page .under.on{opacity:1}

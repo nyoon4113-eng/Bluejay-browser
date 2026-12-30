@@ -363,7 +363,8 @@ async function pass(s) {
   }));
   if (s.t.sheet !== s) return;
   if (s.page !== t.page) { s.again = true; return; }
-  if (!laid) lay(); for (const g of got) if (!g.put) put(g); there();
+  // One that shows already may have been scrolled since.
+  const was = laid; if (!was) lay(); for (const g of got) if (!g.put) put(g); if (!was) there();
   s.z = z; thumb(s); placeBoxes(s, z); overlay(s); page.classList.remove("blank");
   if (got.some((g) => g.f.image)) snapSoon(t);
   // Ahead: two screens the way it is going, one behind.

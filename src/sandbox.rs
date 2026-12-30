@@ -241,8 +241,15 @@ pub fn pages(born: u32) -> Result<()> {
     let api = Api::of_pages(born);
     let mut from = BufReader::new(std::io::stdin());
     let to = Arc::new(Mutex::new(std::io::stdout()));
-    while let Ok(id) = number(&mut from) {
-        let (target, body) = (bytes(&mut from)?, bytes(&mut from)?);
+    // The window may close in the middle of an ask.
+    let mut next = || {
+        Some((
+            number(&mut from).ok()?,
+            bytes(&mut from).ok()?,
+            bytes(&mut from).ok()?,
+        ))
+    };
+    while let Some((id, target, body)) = next() {
         let target = String::from_utf8(target).map_err(Error::other)?;
         let (api, to) = (api.clone(), to.clone());
         let work = move || {
@@ -256,6 +263,21 @@ pub fn pages(born: u32) -> Result<()> {
         };
         std::thread::Builder::new().spawn(work)?;
     }
+    gone()
+}
+
+/// Ends this process at once. Its threads may still draw, and an orderly end
+/// would take the graphics driver away under them.
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn gone() -> ! {
+    // SAFETY: it only ends the process.
+    unsafe { libc::_exit(0) }
+}
+
+/// Its job ends this process with the window.
+#[cfg(not(unix))]
+fn gone() -> Result<()> {
     Ok(())
 }
 

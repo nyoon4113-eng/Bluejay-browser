@@ -521,6 +521,7 @@ version = "0.7.0"
 dependencies = [
  "arti-client",
  "include_dir",
+ "libc",
  "mimalloc",
  "prism-engine",
  "prism-gpu",

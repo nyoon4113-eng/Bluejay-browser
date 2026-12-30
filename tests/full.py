@@ -103,9 +103,11 @@ def main():
             for n in (1, 2):
                 pg.evaluate("u => bjHost.go(u)", home + "parts")
                 check(f"a worker, WebAssembly and a database, visit {n}", until(f"bjHost.tab().title === 'sum 42, visit {n}'"), pg.evaluate("bjHost.tab().title"))
-            pg.wait_for_timeout(700); shot = SHOTS / "parts.png"; box = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x + 300, r.y + 250]; })()"); pg.screenshot(path=shot)
+            shot = SHOTS / "parts.png"; box = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x + 300, r.y + 250]; })()"); by = time.time() + 5; seen = None
             from PIL import Image
-            seen = Image.open(shot).convert("RGB").getpixel(tuple(map(int, box))); check("and what the worker drew shows", seen == (0, 200, 80), seen)
+            while seen != (0, 200, 80) and time.time() < by:  # it comes when the computer has time for it
+                pg.wait_for_timeout(100); pg.screenshot(path=shot); seen = Image.open(shot).convert("RGB").getpixel(tuple(map(int, box)))
+            check("and what the worker drew shows", seen == (0, 200, 80), seen)
             pg.evaluate("u => bjHost.go(u)", home + "draw"); until("bjHost.tab().title === 'draw' && !bjHost.tab().loading"); pg.wait_for_timeout(500)
             left, top = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x, r.y]; })()")
             pg.mouse.move(left + 60, top + 200); pg.mouse.down()
@@ -130,7 +132,9 @@ def main():
             left = pages()
     finally:
         app.kill(); app.wait()
-    time.sleep(1); check("nothing is left behind", not any(alive(p) for p in left), left)
+    by = time.time() + 5
+    while any(alive(p) for p in left) and time.time() < by: time.sleep(0.1)
+    print(f"      gone after {time.time() + 5 - by:.1f} s"); check("nothing is left behind", not any(alive(p) for p in left), left)
     raise SystemExit(f"{len(failed)} failed: {failed}" if failed else 0)
 
 

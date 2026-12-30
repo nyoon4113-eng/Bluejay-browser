@@ -30,6 +30,11 @@ a.onpointerup = () => { on = false; document.title = moves > 3 ? 'drew' : 'few '
 </script><script>const gl = g.getContext('webgl'); const paint = (r) => { gl.clearColor(r, .4, .8, 1); gl.clear(gl.COLOR_BUFFER_BIT); }; if (gl) paint(0);
 g.addEventListener('wheel', (e) => { e.preventDefault(); if (gl) paint(1); document.title = moves > 3 ? 'turned' : 'no'; });
 t.oninput = () => { document.title = 'wrote ' + t.value; };</script>"""
+# A menu that opens under the mouse, a font the page brings (its `a` is a block three times as wide as it is high) and an icon.
+MENU = """<title>menu</title><style>@font-face{font-family:B;src:url(data:font/woff2;base64,%s)} body{margin:0} b{font:20px B;position:absolute;left:300px;top:20px;color:#c00}
+nav{width:100px;height:40px;background:#ddd} .sub{display:none;position:absolute;top:40px;width:200px;height:100px;background:#0a0} nav:hover .sub{display:block}</style>
+<nav>Menu<div class=sub></div></nav><b>a</b><svg style="position:absolute;left:500px;top:300px" width=40 height=40><symbol id=i><path d="M0 0h40v40H0z"/></symbol><use href="#i" fill="#00c"/></svg>
+<script>document.querySelector('nav').onmouseover = () => { document.body.offsetWidth; }; document.fonts.ready.then(() => { document.title = 'menu ' + Math.round(document.querySelector('b').offsetWidth); });</script>""" % "d09GMgABAAAAAAEsAAoAAAAAApwAAADlAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAANApITgE2AiQDDAsIAAQgBVoHKBvpARCeBe6+vhVcGAE6lq9VD/HQN9b+7MwJau1KIomGTvTSyEUjKfm+jusO6T6jq6/jK6YnokQJCAnbAP+gA212nGVB8wADoICytoAC0RPNMMEng3cbE4+eoBfSfs0uynqODBRbgPYhLsQ6lKBMfqYhsSoFVpUJSglcFi6qCwAJhkjMYglQIISoqhjMVYxuhjGaGXr8fKQ/0OnXHQgEP096fLaw8zVedvg43Vo5c7vh1ECQHUEfQGd8Zv0HpxKg0YQu23kXBgjQjAykqClh2uyYZt76vRdvqRdg7cEykE5xg5BTnRAA"
 FILE = bytes(range(256)) * 400
 failed, cookies = [], []
 
@@ -40,7 +45,7 @@ class Site(http.server.BaseHTTPRequestHandler):
         if self.path == "/report":
             self.send_response(200); self.send_header("content-type", "application/zip"); self.send_header("content-disposition", 'attachment; filename="../jay report.zip"')
             self.send_header("content-length", str(len(FILE))); self.end_headers(); self.wfile.write(FILE); return
-        self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("set-cookie", "in=yes"); self.end_headers(); self.wfile.write(({"/parts": PARTS, "/draw": DRAW}.get(self.path, WORDS)).encode())
+        self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("set-cookie", "in=yes"); self.end_headers(); self.wfile.write(({"/parts": PARTS, "/draw": DRAW, "/menu": MENU}.get(self.path, WORDS)).encode())
     def log_message(self, *a): pass
 
 
@@ -98,9 +103,11 @@ def main():
             for n in (1, 2):
                 pg.evaluate("u => bjHost.go(u)", home + "parts")
                 check(f"a worker, WebAssembly and a database, visit {n}", until(f"bjHost.tab().title === 'sum 42, visit {n}'"), pg.evaluate("bjHost.tab().title"))
-            pg.wait_for_timeout(700); shot = SHOTS / "parts.png"; box = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x + 300, r.y + 250]; })()"); pg.screenshot(path=shot)
+            shot = SHOTS / "parts.png"; box = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x + 300, r.y + 250]; })()"); by = time.time() + 5; seen = None
             from PIL import Image
-            seen = Image.open(shot).convert("RGB").getpixel(tuple(map(int, box))); check("and what the worker drew shows", seen == (0, 200, 80), seen)
+            while seen != (0, 200, 80) and time.time() < by:  # it comes when the computer has time for it
+                pg.wait_for_timeout(100); pg.screenshot(path=shot); seen = Image.open(shot).convert("RGB").getpixel(tuple(map(int, box)))
+            check("and what the worker drew shows", seen == (0, 200, 80), seen)
             pg.evaluate("u => bjHost.go(u)", home + "draw"); until("bjHost.tab().title === 'draw' && !bjHost.tab().loading"); pg.wait_for_timeout(500)
             left, top = pg.evaluate("(() => { const r = document.querySelector('#bj-page .sheet.on').getBoundingClientRect(); return [r.x, r.y]; })()")
             pg.mouse.move(left + 60, top + 200); pg.mouse.down()
@@ -111,6 +118,11 @@ def main():
             check("WebGL shows", glass == (0, 102, 204), glass)
             pg.mouse.move(left + 650, top + 150); pg.mouse.wheel(0, 120); check("a page can use the wheel", until("bjHost.tab().title === 'turned'"), pg.evaluate("bjHost.tab().title"))
             pg.mouse.click(left + 600, top + 330); pg.keyboard.type("hello"); check("what is written in a large box reaches the page", until("bjHost.tab().title === 'wrote hello'"), pg.evaluate("bjHost.tab().title"))
+            pg.evaluate("u => bjHost.go(u)", home + "menu"); check("a page has the font it brings", until("bjHost.tab().title === 'menu 60'"), pg.evaluate("bjHost.tab().title"))
+            pg.mouse.move(left + 600, top + 450); pg.wait_for_timeout(500); check("and its icons", seen_at(520, 320) == (0, 0, 204), seen_at(520, 320))
+            check("a menu is closed", seen_at(150, 100) == (255, 255, 255), seen_at(150, 100)); pg.mouse.move(left + 20, top + 20)
+            check("it opens under the mouse", seen_at(150, 100) == (0, 170, 0), seen_at(150, 100)); pg.mouse.move(left - 30, top + 300)
+            check("and closes when that leaves the page", seen_at(150, 100) == (255, 255, 255), seen_at(150, 100))
             pg.evaluate("u => bjHost.go(u)", home); until("bjHost.tab().title === 'Birds' && !bjHost.tab().loading")
             was = pages(); os.kill(was[0], signal.SIGKILL)
             check("a page that stops says so", until("bjHost.tab().error.startsWith('This page stopped')"), pg.evaluate("bjHost.tab().error"))
@@ -120,7 +132,9 @@ def main():
             left = pages()
     finally:
         app.kill(); app.wait()
-    time.sleep(1); check("nothing is left behind", not any(alive(p) for p in left), left)
+    by = time.time() + 5
+    while any(alive(p) for p in left) and time.time() < by: time.sleep(0.1)
+    print(f"      gone after {time.time() + 5 - by:.1f} s"); check("nothing is left behind", not any(alive(p) for p in left), left)
     raise SystemExit(f"{len(failed)} failed: {failed}" if failed else 0)
 
 

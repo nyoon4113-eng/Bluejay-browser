@@ -517,7 +517,14 @@ impl Runner<'_> {
                     self.follow(url, new);
                 }
             }
-            Job::Press([x, y], scroll, held) => self.engine.press(x, y, scroll, held),
+            Job::Press([x, y], scroll, held) => {
+                // Its button is on the way down: a link's page may come now.
+                let link = self.engine.link_at(x, y, scroll);
+                if let Some(url) = link.and_then(|l| self.engine.resolve(&l)) {
+                    self.soon(&url);
+                }
+                self.engine.press(x, y, scroll, held);
+            }
             Job::Drag([x, y], scroll) => self.engine.hover(x, y - scroll, scroll),
             Job::Release([x, y], scroll, new, held) => {
                 let link = self.engine.release(x, y, scroll, held);
@@ -583,6 +590,18 @@ impl Runner<'_> {
             .map(|p| json!({"rect": p.rect, "text": p.text, "link": p.link, "sends": p.sends}))
             .collect();
         json!({"text": self.engine.text(WORDS), "fields": fields, "presses": presses})
+    }
+
+    /// Asks for a page somebody seems about to go to.
+    fn soon(&self, url: &Url) {
+        let part = |u: &Url| {
+            let mut u = u.clone();
+            u.set_fragment(None);
+            u
+        };
+        if part(url) != part(&self.history[self.at].url) {
+            self.tabs.net.prepare(url);
+        }
     }
 
     /// Follows a link. One to a part of this page only scrolls to it.

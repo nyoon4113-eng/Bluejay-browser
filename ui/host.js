@@ -156,6 +156,9 @@ function shielded(s) {
   document.querySelectorAll("[data-vpnsay]").forEach((e) => { e.textContent = text; }); url.querySelector(".safe").title = text + (settings().disguise ? ". Mask is on" : "");
   url.classList.toggle("shown", s.private !== "off" || !!settings().disguise);
 }
+/* The page of a link the mouse rests on is asked for, so that it is there when it is clicked. */
+let resting = 0, rest = "";
+function soon(url) { if (url === rest) return; rest = url; clearTimeout(resting); if (url && !settings().disguise) resting = setTimeout(() => ask("soon", { url }), 80); }
 function heard(n) {
   const t = tab(n.id); if (!t || !n.url) return;               // no address yet: its page is only starting
   const was = { loading: t.loading, page: t.page, change: t.change, error: t.error, jumps: t.jumps };
@@ -165,6 +168,7 @@ function heard(n) {
   const own = isOwn(n.url);
   if (n.page !== was.page) { t.icon = ""; if (!own) iconOf(t); if (!n.error && !own) remember(t); }
   if (was.loading && !n.loading && !n.error && !own && !settings().disguise) jay.remember(t);
+  if (t.id === active) soon(n.hover);
   if (n.jumps !== was.jumps) { t.jump = n.jump; if (t.sheet) t.sheet.to = n.jump; }
   if (n.says[0] !== (t.said || 0)) { t.said = n.says[0]; if (t.id === active) toast(n.says[1]); }
   if (n.copies[0] !== (t.copied || 0)) { t.copied = n.copies[0]; if (t.id === active) navigator.clipboard.writeText(n.copies[1]).catch(() => {}); }
@@ -273,6 +277,8 @@ function sheetOf(t) {
   el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
   let moved = 0;
   el.addEventListener("mousemove", (e) => { const n = performance.now(); if (!down && n - moved > 60 && onPage(e)) { moved = n; ask("hover", spot(e)); } });
+  /* Out of the page is over nothing. */
+  el.addEventListener("mouseleave", () => { if (!down) ask("hover", { tab: active, x: -1, y: -1, scroll: 0 }); });
   for (const k of ["keydown", "keyup"]) el.addEventListener(k, (e) => { if (e.target === el) keyed(t, e); });
   el.addEventListener("contextmenu", (e) => { if (onPage(e)) e.preventDefault(); });
   s.thumb = document.createElement("i"); s.thumb.className = "thumb"; el.after(s.thumb);
@@ -349,8 +355,9 @@ async function pass(s) {
     if (fresh) { for (const e of s.strips.values()) e.c.remove(); s.strips.clear(); s.look = look; } s.long.style.height = tall + "px";
   }, there = () => { if (fresh || s.to != null) { if (Math.abs(s.el.scrollTop - y) > 0.5) s.el.scrollTop = y; t.scroll = y / z; s.to = null; } };
   // A page that just opened shows from the top as its strips come; anything else changes all at once.
-  let laid = false; const got = await Promise.all(shows.map(async (i) => {
-    const g = await draw(i);
+  let laid = false; const lead = anew && fresh && shows.length ? draw(first) : null;
+  const got = await Promise.all(shows.map(async (i) => {
+    const g = await (!lead || i === first ? lead || draw(i) : lead.then(() => draw(i)));
     if (anew && fresh && s.t.sheet === s && s.page === t.page && s === shown && (laid || i === first)) { if (!laid) { laid = true; lay(); } put(g); g.put = true; if (i === first) { there(); page.classList.remove("blank"); } }
     return g;
   }));

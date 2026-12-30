@@ -89,8 +89,11 @@ def main():
             pg.keyboard.press("Alt+ArrowLeft"); check("back", until(lambda: pixel(700, 400) == [255, 0, 0]))
             r = pg.locator("#bj-page").bounding_box(); pg.mouse.move(r["x"] + 100, r["y"] + 20)
             check("a hand over links", until(lambda: pg.evaluate("document.querySelector('.sheet.on').style.cursor") == "pointer"))
+            # The parts of the page below come late, and scrolling meanwhile counts.
+            pg.evaluate("""() => { const f = window.fetch; window.fetch = async (u, ...r) => { if (/scroll=[1-9]/.test(u)) await new Promise((d) => setTimeout(d, 700)); return f(u, ...r); }; window.fetchNow = f; }""")
             pg.mouse.click(r["x"] + 100, r["y"] + 20); check("a click follows a link", until(lambda: pixel(700, 400) == [0, 255, 0]))
-            pg.mouse.wheel(0, 9000); check("the page scrolls", until(lambda: pixel(700, 800) == [255, 0, 255]))
+            pg.mouse.wheel(0, 9000); check("the page scrolls", until(lambda: pixel(700, 800) == [255, 0, 255])); pg.wait_for_timeout(900)
+            check("and stays there", pixel(700, 800) == [255, 0, 255], pixel(700, 800)); pg.evaluate("() => { window.fetch = window.fetchNow; }")
             pg.keyboard.press("Control+d"); check("a bookmark is kept", until(lambda: "/tall" in (TMP / "data/blue-jay.json").read_text().split('"bookmarks"')[1][:200]))
             check("the music card stays away", not pg.locator("#beats").is_visible())
             key = "gsk_" + "x" * 40; bubble = pg.locator("#jt .jin input"); pg.keyboard.press("Control+Shift+a")

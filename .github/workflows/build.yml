@@ -72,8 +72,9 @@ jobs:
           if ($app.HasExited) { throw "Blue Jay closed by itself, with code $($app.ExitCode)" }
           if ($app.MainWindowTitle -ne "Blue Jay") { throw "there is no window" }
           # It remembers a page only once PRISM has opened and read it.
+          # Some days a banner of Wikipedia comes before the article.
           $kept = Get-Content "$env:BLUE_JAY_DATA\blue-jay.json" -Raw | ConvertFrom-Json
-          if (-not ($kept.memory | Where-Object { $_.text -match "Taxonomy" })) { throw "the page did not open" }
+          if (-not ($kept.memory | Where-Object { $_.text -match "Taxonomy|visiting Wikipedia" })) { throw "the page did not open" }
           Stop-Process $app
       - uses: actions/upload-artifact@v7
         if: always()

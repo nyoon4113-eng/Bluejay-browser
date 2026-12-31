@@ -26,6 +26,7 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 - **Pages run apart:** websites run in a program of their own. On Windows it can write to no file of yours, start no other program and read no clipboard, and when a page crashes it the window stays
 - **3D drawing (WebGL 1 and 2)** and a mouse that draws, drags and turns the wheel on pages: Excalidraw, tldraw, MapLibre maps and three.js scenes work, and Google Maps opens
 - **Sites in their own fonts and icons**, and menus and buttons that answer the mouse
+- **Quick to come back to:** pictures, styles and scripts that a site says may be kept are kept on your computer for the next visit, up to 256 MB, also after Blue Jay was closed. Pages that know you by a cookie are not, Mask mode and the private network keep nothing, and *Clear browsing data* deletes them
 - **A head start**: the page of a link your mouse rests on is fetched before you click, so it opens 30 to 55% sooner. Only for sites that do not know you, and never in Mask mode
 
 ## What does not work yet

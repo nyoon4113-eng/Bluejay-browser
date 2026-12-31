@@ -201,7 +201,7 @@ impl Api {
     }
 
     /// For the program that runs pages.
-    pub fn of_pages(born: u32) -> Api {
+    pub fn of_pages(born: u32, kept: Option<PathBuf>) -> Api {
         let artist = Artist::start();
         // Get the graphics and the fonts ready while the opening plays. If
         // it does not work out, the first page finds out and says so.
@@ -213,6 +213,9 @@ impl Api {
             }
         });
         let tabs = Tabs::new();
+        if let Some(folder) = kept {
+            tabs.net.use_folder(folder);
+        }
         Api(Side::Pages(Web { tabs, artist, born }))
     }
 

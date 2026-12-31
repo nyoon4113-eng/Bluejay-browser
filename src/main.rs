@@ -28,7 +28,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).is_some_and(|a| a == "--pages") {
         let born = args.get(2).and_then(|n| n.parse().ok()).unwrap_or(1);
-        return Ok(sandbox::pages(born)?);
+        return Ok(sandbox::pages(born, args.get(3).map(Into::into))?);
     }
     let api = api::Api::new();
     #[cfg(feature = "serve")]

@@ -3,7 +3,7 @@
 (() => {
 const page = window.cipherPage, get = (call, q) => fetch("/api/" + call + "?" + new URLSearchParams(q));
 const found = {}, web = (q) => (found[q] = found[q] || get("search", { q }).then((r) => r.json()).then((r) => { if (r.error) delete found[q]; return r; }).catch(() => ({ results: [], error: "The search did not come back. Try again." })));
-let sources = () => {}, pic = () => {}, og = () => {};
+let sources = () => {}, part = () => {}, pic = () => {}, og = () => {};
 /* Pictures: two pages at a time, the one under the mouse first. */
 const line = [], asked = new Set(); let busy = 0;
 async function draw(url) {
@@ -24,12 +24,13 @@ const calls = {
   search: async (q) => {
     // The sites show as soon as they come, if they are about the question; Jay looks it up himself at the same time.
     const from = performance.now(), first = web(q).then((w) => { if (w.good) sources({ sources: [], web: w.results }); return w; });
-    const a = await page.answer({ q }), w = await first, list = w.good || !a || a.error || !a.sources.length ? w.results || [] : [];
+    const a = await page.answer({ q }); if (a && !a.error) part(a.answer + "\n"); // it does not wait for a slow search
+    const w = await first, list = w.good || !a || a.error || !a.sources.length ? w.results || [] : [];
     if (!a || a.error) { sources({ sources: [], web: list }); return { key: /Groq key/i.test((a || {}).error || ""), limit: /out of free messages/i.test((a || {}).error || ""), error: (a || {}).error || "no answer" }; }
     const words = Object.fromEntries((w.results || []).map((r) => [r.url, r.snippet]));
     return { ...a, sources: a.sources.map((s) => ({ ...s, snippet: words[s.url] || "" })), web: list, ms: performance.now() - from, via: "Jay" };
   },
-  onSources: (f) => { sources = f; }, onAnswerPart: () => {},
+  onSources: (f) => { sources = f; }, onAnswerPart: (f) => { part = f; },
   videos: async (q) => { const r = await web(q + " youtube video"); return { videos: (r.good ? r.results : []).filter((x) => /(youtube\.com\/watch|youtu\.be\/|vimeo\.com\/\d)/.test(x.url)) }; },
   news: async (q) => { const r = await web(q + " latest news"); return { news: r.good ? r.results : [], error: r.error }; },
   sitePics: async (urls) => { want(urls.slice(0, 4)); return { ok: true }; }, sitePicNow: async (u) => { want([u], true); return { ok: true }; }, onSitePic: (f) => { pic = f; },

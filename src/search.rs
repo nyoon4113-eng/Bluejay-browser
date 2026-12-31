@@ -3,6 +3,9 @@
 
 use prism_net::{Fetcher, Url};
 use serde_json::{Value, json};
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant};
 
 /// How many results to show.
 const MOST: usize = 10;
@@ -59,22 +62,75 @@ fn fit(found: &[Found], wanted: &[String]) -> f32 {
     first.iter().map(one).sum::<f32>() / first.len() as f32
 }
 
-/// The best pages for these words. `good` says whether they are about them.
-pub fn web(net: &Fetcher, words: &str) -> Value {
-    let words = words.trim();
+/// Searches of the last minutes, so that one made while somebody types is
+/// there when Enter is pressed. Asking twice for the same words at once
+/// makes one search.
+#[derive(Clone, Default)]
+pub struct Searches(Arc<Mutex<Vec<Asked>>>);
+
+/// The words, when they were asked for, and the answer once it is there.
+type Asked = (String, Instant, Arc<OnceLock<Value>>);
+
+/// How many searches are kept, and how long.
+const KEPT: usize = 24;
+const GOOD_FOR: Duration = Duration::from_secs(180);
+
+impl Searches {
+    fn all(&self) -> MutexGuard<'_, Vec<Asked>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The best pages for these words. `good` says whether they are about
+    /// them.
+    pub fn find(&self, net: &Fetcher, words: &str) -> Value {
+        let words = words.trim();
+        let answer = {
+            let mut all = self.all();
+            all.retain(|a| a.1.elapsed() < GOOD_FOR);
+            let known = all.iter().find(|a| a.0 == words).map(|a| a.2.clone());
+            known.unwrap_or_else(|| {
+                let answer = Arc::new(OnceLock::new());
+                all.push((words.to_owned(), Instant::now(), answer.clone()));
+                if all.len() > KEPT {
+                    all.remove(0);
+                }
+                answer
+            })
+        };
+        let found = answer.get_or_init(|| web(net, words)).clone();
+        if !found["error"].is_null() {
+            self.all().retain(|a| !Arc::ptr_eq(&a.2, &answer));
+        }
+        found
+    }
+
+    pub fn clear(&self) {
+        self.all().clear();
+    }
+}
+
+/// Asks the search engines, all at once. The first whose results are about
+/// the words is taken; the others are only waited for if there is none.
+fn web(net: &Fetcher, words: &str) -> Value {
     if words.is_empty() {
         return json!({"results": []});
     }
     let wanted = words_of(words);
-    let (mut best, mut score) = (Vec::new(), 0.0);
+    let (tx, answers) = channel();
     for (at, read) in FINDERS {
         let Ok(url) = Url::parse_with_params(at, [("q", words)]) else {
             continue;
         };
-        let Some(page) = net.get(&url).ok().filter(|p| p.ok()) else {
-            continue;
-        };
-        let mut found = read(&String::from_utf8_lossy(&page.bytes));
+        let (net, tx) = (net.clone(), tx.clone());
+        std::thread::spawn(move || {
+            if let Some(page) = net.get(&url).ok().filter(|p| p.ok()) {
+                let _ = tx.send(read(&String::from_utf8_lossy(&page.bytes)));
+            }
+        });
+    }
+    drop(tx);
+    let (mut best, mut score) = (Vec::new(), 0.0);
+    for mut found in answers {
         found.truncate(MOST);
         let fits = fit(&found, &wanted);
         if best.is_empty() || fits > score {

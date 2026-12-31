@@ -98,3 +98,25 @@ html .side .tp,html .side .prev{background:var(--panel)!important}
 html .shr [data-sh]:not([data-sh=copy]){display:none}
 html .ssc button{height:32px;padding:0 14px;border-radius:16px;background:var(--raised);color:var(--text)!important}html .ssc b{color:var(--text)}html .ssc span{color:var(--soft)}
 html .hrow .orb{box-shadow:none!important}
+
+/* ---------- how things move ----------
+   What is pressed answers at once. What opens comes quickly out of where it was asked for and settles like a spring;
+   what closes is gone sooner than it came. Colors only follow the mouse. */
+:root{--spring:cubic-bezier(.2,.9,.25,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0.,0.0616,0.1912,0.3374,0.4751,0.594,0.6916,0.7689,0.8288,0.8743,0.9084,0.9337,0.9523,0.9658,0.9756,0.9826,0.9877,0.9913,0.9939,0.9957,1)}}
+html :is(.menu,.pfm,.cz,.sr,.pop2,.find,.si2,.shr,.ssc){transform-origin:100% 0;transition:opacity .09s linear,transform .32s var(--spring),scale .32s var(--spring)!important}
+html :is(.sr,.find){transform-origin:50% 0}html .cz{transform-origin:0 100%}
+html :is(.menu,.pfm,.cz,.sr,.pop2,.find,.si2,.shr,.ssc).hide{scale:.95;transition:opacity .11s ease-out,transform .11s ease-out,scale .11s ease-out!important}
+html :is(.lib,.set){transition:opacity .12s linear,transform .36s var(--spring)!important}
+html :is(.lib,.set).hide{transition:opacity .1s ease-out,transform .1s ease-out!important}
+html :is(.side,.menu,.lib,.set,.crumbs,.cz) button,html :is(.hb,.gear,.ntb),#bj-tools>button{transition:background-color .12s,color .12s,border-color .12s,box-shadow .15s,scale .3s var(--spring)!important}
+html :is(.side .ntb,.side .gear,.side .hb,.crumbs button,.seg button):active,#bj-tools>button:active{scale:.95;transition-duration:.12s,.12s,.12s,.15s,.05s!important}
+#bj-url:active{scale:.985}
+html .side .tp{transition:transform .3s var(--spring),scale .3s var(--spring),box-shadow .12s!important}html .side :is(.tp,.prev):active{scale:.975;transition-duration:.05s!important}
+html .side :is(.tp,.prev){isolation:isolate}html .side #tabs.glide{overflow:visible!important}
+html .side .tp .x{transition:opacity .1s!important}
+html .sw,html .sw i,html .sw::after{transition-duration:.22s!important;transition-timing-function:var(--spring)!important}
+html .car,html .stitle{transition-duration:.2s!important}html .side .ci b{transition-duration:.15s!important}
+html .jt{transition-duration:.42s,.18s,.42s!important;transition-timing-function:var(--spring)!important}
+#bj-url,#bj-tools{transition:opacity .12s linear,transform .3s var(--spring),background-color .12s}
+@media (prefers-reduced-motion:reduce){html *{transition:none!important}}

@@ -75,6 +75,9 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;"
 const now = new Date(), DAY = now.toLocaleDateString("en-US", { weekday: "long" }), DATE = now.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 $("ed").textContent = DAY + " edition · " + DATE; $("day").textContent = DAY;
 $("from").textContent = "From Jay · " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+/* Searched while somebody types, so the results are there when they press Enter. */
+const early=(()=>{let t=0;const at=(v,n)=>fetch('/api/search?early='+n+'&q='+encodeURIComponent(v)).catch(()=>{});return v=>{clearTimeout(t);v=v.trim();if(v.length<3||/^\S+[.:\/]\S*$/.test(v))return;t=setTimeout(()=>{at(v,1);t=setTimeout(()=>at(v,2),120)},140)}})();
+$("q").addEventListener("input", (e) => early(e.target.value));
 $("f").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q) P.go(q); });
 function draw(info) {
   const sp = (info && info.spaces) || [], n = (info && info.tabCount) || 0, name = info && info.name;

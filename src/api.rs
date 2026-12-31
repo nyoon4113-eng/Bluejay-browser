@@ -3,7 +3,9 @@
 //! window, drawn by PRISM, so none of their code runs in it.
 
 use crate::draw::{Artist, Frame, Part};
+use crate::peeks::Peeks;
 use crate::sandbox::Pages;
+use crate::search::Searches;
 use crate::tabs::{Job, OWN, Tabs};
 use include_dir::{Dir, include_dir};
 use prism_engine::Held;
@@ -12,7 +14,6 @@ use serde_json::{Value, json};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
 
@@ -20,6 +21,9 @@ static UI: Dir = include_dir!("$CARGO_MANIFEST_DIR/ui");
 const RULES: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; \
     style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
     media-src 'self' blob: data: https://ice1.somafm.com; object-src 'none'; base-uri 'none'; form-action 'none'";
+
+/// The size search shows pages in (see `ui/search-bridge.js`).
+const SHOWN: [f32; 2] = [1280.0, 860.0];
 
 pub struct Reply {
     pub status: u16,
@@ -65,6 +69,8 @@ enum Side {
 struct Web {
     tabs: Tabs,
     artist: Artist,
+    peeks: Peeks,
+    searches: Searches,
     /// Which program this is, counted by the window's side.
     born: u32,
 }
@@ -216,7 +222,14 @@ impl Api {
         if let Some(folder) = kept {
             tabs.net.use_folder(folder);
         }
-        Api(Side::Pages(Web { tabs, artist, born }))
+        let (peeks, searches) = (Peeks::default(), Searches::default());
+        Api(Side::Pages(Web {
+            tabs,
+            artist,
+            peeks,
+            searches,
+            born,
+        }))
     }
 
     /// The person's settings, for how pages are fetched.
@@ -343,14 +356,29 @@ impl Web {
                 let Some(url) = web else {
                     return Reply::fail(400, "not a website");
                 };
-                match self.peek(url, size, number("scale").unwrap_or(1.0)) {
-                    Ok(f) => picture(f, ""),
-                    Err(e) => Reply::fail(502, &e),
-                }
+                let had = number("seen").map(|n| n as u32);
+                let picture = self.peek(url, size, number("scale").unwrap_or(1.0), had);
+                picture.unwrap_or_else(|e| Reply::fail(502, &e))
             }
             "search" => {
                 let q = query.get("q").map_or("", String::as_str);
-                Reply::json(&crate::search::web(&self.tabs.net, q))
+                // Somebody types: what they look for is not known to anyone
+                // before they ask, if they hide.
+                let early = query.get("early").map(String::as_str);
+                if early.is_some() && self.tabs.hides() {
+                    return Reply::json(&Value::Null);
+                }
+                let found = self.searches.find(&self.tabs.net, q);
+                // They paused: the pictures of the first results will be
+                // wanted next.
+                if early == Some("2") && found["good"] == true {
+                    for one in found["results"].as_array().into_iter().flatten().take(3) {
+                        if let Some(url) = one["url"].as_str().and_then(|u| Url::parse(u).ok()) {
+                            self.peeks.begin(&self.tabs.net, url, SHOWN);
+                        }
+                    }
+                }
+                Reply::json(&found)
             }
             "icon" => self.icon(query.get("of").map_or("", String::as_str)),
             "preview" => self.preview(query.get("of").map_or("", String::as_str)),
@@ -438,6 +466,8 @@ impl Web {
             // Out of every site, and what they kept here with it.
             "forget" => {
                 self.tabs.net.sign_out();
+                self.peeks.clear();
+                self.searches.clear();
                 return Reply::json(&Value::Null);
             }
             "back" => Job::Back,
@@ -495,22 +525,27 @@ impl Web {
         }
     }
 
-    /// A picture of a page no tab shows. Each is opened on a thread of its
-    /// own, as pages need a deep stack and may crash.
-    fn peek(&self, url: Url, size: [f32; 2], scale: f32) -> Result<Frame, String> {
-        // Never a number a tab has: those count up from 1.
-        static NEXT: AtomicU32 = AtomicU32::new(1 << 31);
+    /// A picture of a page no tab shows. With `had` it is the next one after
+    /// that, while the page still loads, or word that there is none.
+    fn peek(
+        &self,
+        url: Url,
+        size: [f32; 2],
+        scale: f32,
+        had: Option<u32>,
+    ) -> Result<Reply, String> {
         let size = size.map(|n| n.clamp(100.0, 4000.0));
-        let net = self.tabs.net.clone();
-        let thread = std::thread::Builder::new().stack_size(16 << 20);
-        let page = thread
-            .spawn(move || crate::tabs::peek(&net, &url, size))
-            .map_err(|e| e.to_string())?
-            .join()
-            .map_err(|_| "PRISM crashed on this page")??;
+        let Some(look) = self.peeks.look(&self.tabs.net, url, size, had)? else {
+            return Ok(Reply::fail(404, "no change"));
+        };
         let pixels = size.map(|n| (n * scale) as u32);
-        let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        self.artist.draw(id, page, Part::All, pixels, scale, 0.0)
+        let frame = (self.artist).draw(look.id, look.page, Part::All, pixels, scale, 0.0)?;
+        let mut r = picture(frame, "");
+        for (_, about) in &mut r.more {
+            about.pop();
+            about.push_str(&format!(r#","seen":{},"done":{}}}"#, look.seen, look.done));
+        }
+        Ok(r)
     }
 
     /// The picture a page gives for links to it.

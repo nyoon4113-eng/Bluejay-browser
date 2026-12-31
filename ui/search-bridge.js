@@ -4,19 +4,22 @@
 const page = window.cipherPage, get = (call, q) => fetch("/api/" + call + "?" + new URLSearchParams(q));
 const found = {}, web = (q) => (found[q] = found[q] || get("search", { q }).then((r) => r.json()).then((r) => { if (r.error) delete found[q]; return r; }).catch(() => ({ results: [], error: "The search did not come back. Try again." })));
 let sources = () => {}, part = () => {}, pic = () => {}, og = () => {};
-/* Pictures: two pages at a time, the one under the mouse first. */
+/* Pictures: three pages at a time, and the one under the mouse at once. A page shows while it still loads: first its words
+   and colors, then what its scripts and pictures add. */
 const line = [], asked = new Set(); let busy = 0;
-async function draw(url) {
-  const r = await get("peek", { of: url, w: 1280, h: 860, scale: 0.7 }); if (!r.ok) return;
-  const [w, h] = JSON.parse(r.headers.get("x-frame")).size, px = new Uint8ClampedArray(await r.arrayBuffer());
+async function draw(url) { for (let seen = 0, last = false; !last;) { const f = await look(url, seen); if (!f) return; ({ seen, done: last } = f); } }
+async function look(url, seen) {
+  const r = await get("peek", { of: url, w: 1280, h: 860, scale: 0.7, seen }); if (!r.ok) return null;
+  const f = JSON.parse(r.headers.get("x-frame")), [w, h] = f.size, px = new Uint8ClampedArray(await r.arrayBuffer());
   // One that comes out blank is worth less than the page's title and words.
   let ink = 0, all = 0; for (let i = 4000; i < px.length; i += 404) { all++; if (Math.abs(px[i] - px[0]) + Math.abs(px[i + 1] - px[1]) + Math.abs(px[i + 2] - px[2]) > 24) ink++; }
-  if (ink < all * 0.006) { calls.sitePreviews([url]); return; }
+  if (ink < all * 0.006) return f;
   const c = new OffscreenCanvas(w, h); c.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0);
-  pic(url, URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })), "final");
+  pic(url, URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })), f.done ? "final" : "early");
+  return f;
 }
-function more() { while (busy < 2 && line.length) { busy++; draw(line.shift()).catch(() => {}).finally(() => { busy--; more(); }); } }
-const want = (urls, now) => { for (const u of now ? urls.reverse() : urls) if (!asked.has(u) || (now && line.includes(u))) { asked.add(u); const at = line.indexOf(u); if (at >= 0) line.splice(at, 1); if (now) line.unshift(u); else line.push(u); } more(); };
+function more() { while (busy < 3 && line.length) { busy++; draw(line.shift()).catch(() => {}).finally(() => { busy--; more(); }); } }
+const want = (urls) => { for (const u of urls) if (!asked.has(u)) { asked.add(u); line.push(u); } more(); };
 const calls = {
   theme: async () => { const l = (await page.look()) || {}; document.documentElement.dataset.theme = l.light ? "light" : "dark"; return { layout: l.layout, previews: l.previews, live: false, device: { tier: "balanced", snaps: 4, og: true } }; },
   setLayout: async (n) => page.layout(n),
@@ -33,7 +36,7 @@ const calls = {
   onSources: (f) => { sources = f; }, onAnswerPart: (f) => { part = f; },
   videos: async (q) => { const r = await web(q + " youtube video"); return { videos: (r.good ? r.results : []).filter((x) => /(youtube\.com\/watch|youtu\.be\/|vimeo\.com\/\d)/.test(x.url)) }; },
   news: async (q) => { const r = await web(q + " latest news"); return { news: r.good ? r.results : [], error: r.error }; },
-  sitePics: async (urls) => { want(urls.slice(0, 4)); return { ok: true }; }, sitePicNow: async (u) => { want([u], true); return { ok: true }; }, onSitePic: (f) => { pic = f; },
+  sitePics: async (urls) => { want(urls); return { ok: true }; }, sitePicNow: async (u) => { if (line.includes(u) || !asked.has(u)) { asked.add(u); const at = line.indexOf(u); if (at >= 0) line.splice(at, 1); draw(u).catch(() => {}); } return { ok: true }; }, onSitePic: (f) => { pic = f; },
   sitePreviews: async (urls) => { for (const u of urls) { const src = "/api/preview?of=" + encodeURIComponent(u), i = new Image(); i.onload = () => { if (i.naturalWidth >= 200) og(u, src); }; i.src = src; } }, onSiteOg: (f) => { og = f; },
   onSiteSrc: () => {},
 };

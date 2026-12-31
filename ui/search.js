@@ -114,7 +114,7 @@ function askSrc(urls) {
 }
 function askAll() {
   const ss = S.sites; if (!ss.length) return;
-  askPics(ss); askOg(ss.slice(Math.min(3, DEV.snaps == null ? 3 : DEV.snaps))); askSrc(ss.slice(0, 3).map((s) => s.url));
+  askPics(ss); askOg(ss); askSrc(ss.slice(0, 3).map((s) => s.url));
 }
 if (P && P.onSitePic) P.onSitePic((url, data, stage) => gotPic(url, data, stage));
 if (P && P.onSiteOg) P.onSiteOg((url, img) => { if (/^\/api\/preview\?/.test(String(img || "")) && !ogs[url]) { ogs[url] = img; repaintSite(url); } });

@@ -191,6 +191,13 @@ impl Tabs {
         self.route();
     }
 
+    /// Whether the person wants to leave no trace: the mask, or the private
+    /// network.
+    pub fn hides(&self) -> bool {
+        let rules = self.rules.lock().unwrap_or_else(|e| e.into_inner());
+        rules.0 || rules.1.masked
+    }
+
     /// Sets the fetcher to the rules, by the way that is open now.
     pub fn route(&self) {
         let (private, mut rules) = (self.rules.lock().unwrap_or_else(|e| e.into_inner())).clone();
@@ -347,18 +354,57 @@ fn engine(size: [f32; 2]) -> Engine {
     Engine::new(parts, size)
 }
 
-/// Opens a page that no tab shows, for a picture of it. What it fetches is
-/// kept a while, so opening it for real is quick.
-pub fn peek(net: &Fetcher, url: &Url, size: [f32; 2]) -> Result<Tab, String> {
+/// Opens a page that no tab shows, for a picture of it, and calls `see` each
+/// time there is more of it to look at before it is all there. What it fetches is kept a while, so
+/// opening it for real is quick.
+pub fn peek(
+    net: &Fetcher,
+    url: &Url,
+    size: [f32; 2],
+    mut see: impl FnMut(Tab),
+) -> Result<Tab, String> {
+    let mut page = net.get(url)?;
+    if page.url.fragment().is_none() {
+        page.url.set_fragment(url.fragment());
+    }
     let mut engine = engine(size);
-    engine.open(net, url)?;
-    engine.load_pictures(net);
-    Ok(Tab {
+    let look = |engine: &mut Engine| Tab {
         list: Arc::new(engine.frame()),
         page: 1,
         ..Tab::default()
-    })
+    };
+    let mut coming = None;
+    if engine.begin(net, &page) {
+        see(look(&mut engine));
+        coming = engine.fetch_pictures(net);
+    }
+    engine.finish();
+    // The pictures that come soon show together, and then the rest: a slow
+    // one at the bottom does not hold up those at the top.
+    let (began, mut shown) = (Instant::now(), false);
+    loop {
+        if coming.is_none() {
+            coming = engine.fetch_pictures(net);
+        }
+        let Some(some) = &mut coming else { break };
+        engine.take_pictures(some, SOON / 4);
+        if some.done() {
+            coming = None;
+        } else if !shown && began.elapsed() > SOON {
+            shown = true;
+            see(look(&mut engine));
+        }
+        if began.elapsed() > PATIENCE {
+            break;
+        }
+    }
+    Ok(look(&mut engine))
 }
+
+/// How long pictures may take to be in the second look at a page, and how
+/// long the last look waits for all of them.
+const SOON: Duration = Duration::from_millis(160);
+const PATIENCE: Duration = Duration::from_secs(4);
 
 /// A page with every common style of text, laid out and ready to draw. Making
 /// it loads the fonts, so the first real page does not wait for them.

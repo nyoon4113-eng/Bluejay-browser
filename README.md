@@ -16,7 +16,7 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 - **YouTube**, in YouTube's own player for other sites
 - **Private network:** one switch sends every website through Tor. While it connects, or if it fails, no page opens the open way. Jay's answers, the radio and videos do not go through it
 - **Mask:** no browser name, no tracking labels on links, no history. Trackers and ads are blocked in any case
-- **Search:** Blue Jay's own page, with Jay's answer, its sources, and a picture of each site before you open it
+- **Search:** Blue Jay's own page, with Jay's answer, its sources, and a picture of each site before you open it. It asks Bing and DuckDuckGo at once, already while you type, and when you pause it opens the first three results to have their pictures ready. Not in Mask mode or on the private network: there nothing is asked before you press Enter
 - **Jay:** he sees the page you are on and works in the browser for you: opens sites, searches, presses, types, moves tabs and Spaces around, takes notes as he researches, and remembers what you read (on your computer only). He asks before he sends a form and never sees a password box. Anything he reads goes to Groq to be answered.
 
 - **Apps made of scripts:** YouTube's home and search, react.dev, BBC, CNN, ESPN and others run in PRISM's own JavaScript engine

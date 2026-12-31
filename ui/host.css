@@ -35,7 +35,7 @@ html.cv #bj-page,html.cv #bj-top{visibility:hidden}
 #bj-url.off,#bj-url.hid{opacity:0;transform:translate(-50%,-8px);pointer-events:none}
 #bj-tools{position:absolute;top:44px;right:184px;display:flex;gap:20px;transition:opacity .4s,transform .4s}#bj-tools.off{opacity:0;transform:translateY(-8px);pointer-events:none}
 #bj-tools>button{height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 13px 0 11px;cursor:pointer}#bj-tools>.m{width:32px;padding:0}#bj-tools svg{width:14px}
-#bj-url:hover,#bj-tools>button:hover{background:#343439}#bj-tools>button:active{transform:scale(.97)}
+#bj-url:hover,#bj-tools>button:hover{background:#343439}
 #bj-tools>button:focus-visible,#bj-url:focus-visible,#bj-win button:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
 [bj-light] #bj-url,[bj-light] #bj-tools>button{color:#1d1d1f;border-color:rgba(0,0,0,.08);background:#fff;box-shadow:0 4px 12px -8px rgba(30,40,80,.35)}
 [bj-light] #bj-url:hover,[bj-light] #bj-tools>button:hover{background:#f1f1f4}

@@ -307,7 +307,7 @@ function turnTo(s) {
   if (old) { old.el.classList.remove("on"); if (s) old.el.classList.add("last"); }
   if (!s) return;
   s.used = performance.now(); s.el.classList.add("on");
-  if (old && !still) s.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: "ease-out" }).onfinish = () => { if (old !== shown) old.el.classList.remove("last"); };
+  if (old && !still) s.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, easing: "ease-out" }).onfinish = () => { if (old !== shown) old.el.classList.remove("last"); };
   else if (old) old.el.classList.remove("last");
   const all = tabs.filter((t) => t.sheet).sort((a, b) => b.sheet.used - a.sheet.used);
   for (const t of all.slice(KEEP)) { t.jump = t.scroll; dropSheet(t); }

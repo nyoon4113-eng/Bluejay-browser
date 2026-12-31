@@ -13,6 +13,7 @@ use crate::api::{Api, Reply};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::io::{BufReader, Error, Read, Result, Write};
+use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -183,10 +184,24 @@ fn ask(to: &Mutex<ChildStdin>, waiting: &Mutex<Waiting>, target: &str, body: &[u
     rx.recv().unwrap_or_else(|_| gone())
 }
 
+/// The folder for files of websites that need not be sent again. It is the
+/// only one that the program with the pages may write to.
+fn shelf() -> Option<PathBuf> {
+    let folder = crate::api::folder().join("cache");
+    if !folder.is_dir() {
+        std::fs::create_dir_all(&folder).ok()?;
+        #[cfg(windows)]
+        windows::let_pages_write(&folder)?;
+    }
+    Some(folder)
+}
+
 impl Running {
     fn start(born: u32, told: &HashMap<&'static str, Vec<u8>>) -> Result<Running> {
         let mut command = Command::new(std::env::current_exe()?);
         command.args(["--pages", &born.to_string()]);
+        // Without the folder pages open as well, but not as soon.
+        command.args(shelf());
         command.stdin(Stdio::piped()).stdout(Stdio::piped());
         // What Jay's keys and Blue Jay's folder are called is not its business.
         for (name, _) in std::env::vars_os() {
@@ -234,11 +249,11 @@ impl Running {
 
 /// The pages' program: answers what the window's side asks, until that is
 /// gone.
-pub fn pages(born: u32) -> Result<()> {
+pub fn pages(born: u32, kept: Option<PathBuf>) -> Result<()> {
     // Nothing of a website was read yet.
     #[cfg(windows)]
     windows::give_up_rights()?;
-    let api = Api::of_pages(born);
+    let api = Api::of_pages(born, kept);
     let mut from = BufReader::new(std::io::stdin());
     let to = Arc::new(Mutex::new(std::io::stdout()));
     // The window may close in the middle of an ask.
@@ -354,6 +369,19 @@ mod windows {
     }
 
     /// Takes from this program, for good, every right a page has no use for.
+    /// Lets programs without rights write to a folder of ours.
+    pub fn let_pages_write(folder: &std::path::Path) -> Option<()> {
+        use std::os::windows::process::CommandExt;
+        const NO_WINDOW: u32 = 0x0800_0000;
+        let system = std::path::PathBuf::from(std::env::var_os("SystemRoot")?);
+        let mut command = std::process::Command::new(system.join("System32\\icacls.exe"));
+        command
+            .arg(folder)
+            .args(["/setintegritylevel", "(OI)(CI)L"]);
+        let done = command.creation_flags(NO_WINDOW).output().ok()?;
+        done.status.success().then_some(())
+    }
+
     pub fn give_up_rights() -> Result<()> {
         // SAFETY: as above; the token is closed once, at the end.
         unsafe {
@@ -472,7 +500,15 @@ mod tests {
     fn without_rights() {
         let place = std::env::temp_dir().join("blue-jay-sandbox-test");
         std::fs::write(&place, "before").unwrap();
+        let shelf = std::env::temp_dir().join("blue-jay-shelf-test");
+        std::fs::create_dir_all(&shelf).unwrap();
+        windows::let_pages_write(&shelf).unwrap();
         windows::give_up_rights().unwrap();
+        // Files of websites are kept in this one folder.
+        std::fs::write(shelf.join("half"), "a").unwrap();
+        std::fs::rename(shelf.join("half"), shelf.join("whole")).unwrap();
+        assert_eq!(std::fs::read(shelf.join("whole")).unwrap(), b"a");
+        std::fs::remove_file(shelf.join("whole")).unwrap();
         assert!(
             std::fs::write(&place, "after").is_err(),
             "it could write a file"

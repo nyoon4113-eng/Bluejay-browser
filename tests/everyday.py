@@ -5,13 +5,16 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXE = sys.argv[1] if len(sys.argv) > 1 else str(max(ROOT.glob("target/*/blue-jay"), key=lambda p: p.stat().st_mtime))
-failed, ASKED = [], []
+failed, ASKED, SHEET = [], [], []
 
 
 class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         ASKED.append((self.path, self.headers.get("user-agent"), self.headers.get("sec-gpc"))); name = self.path.split("?")[0].strip("/") or "home"
-        body = f"<title>Page {name}</title><style>.bar{{position:fixed;top:0;height:40px;width:100%;background:#0000ff}}</style><body style='background:#ffff00;margin:0'><div class=bar></div><h1 style='margin-top:60px'>{name}</h1><div style='height:4000px'></div><div style='height:900px;background:#ff00ff'></div>".encode()
+        if name == "look.css":  # kept, but looked after before each use
+            same = self.headers.get("if-none-match") == '"v1"'; body = b"" if same else b"h1 { color: red }"; SHEET.append(304 if same else 200)
+            self.send_response(SHEET[-1]); self.send_header("content-type", "text/css"); self.send_header("etag", '"v1"'); self.send_header("cache-control", "no-cache"); self.send_header("content-length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+        body = f"<title>Page {name}</title><link rel=stylesheet href=/look.css><style>.bar{{position:fixed;top:0;height:40px;width:100%;background:#0000ff}}</style><body style='background:#ffff00;margin:0'><div class=bar></div><h1 style='margin-top:60px'>{name}</h1><div style='height:4000px'></div><div style='height:900px;background:#ff00ff'></div>".encode()
         self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("content-length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
 
@@ -22,7 +25,7 @@ def check(name, ok, more=""):
 
 def main():
     site = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site); threading.Thread(target=site.serve_forever, daemon=True).start(); home = f"http://127.0.0.1:{site.server_port}/"
-    data = tempfile.mkdtemp(); app = subprocess.Popen([EXE, "--serve", "8442"], env={**os.environ, "BLUE_JAY_DATA": data}); time.sleep(1.5)
+    data = tempfile.mkdtemp(); app = subprocess.Popen([EXE, "--serve", "8442"], env={**os.environ, "BLUE_JAY_DATA": data}); time.sleep(1.5); shelf = pathlib.Path(data, "cache"); files = lambda: [f for f in shelf.glob("*") if f.is_file()]
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome"); pg = b.new_page(viewport={"width": 1440, "height": 900}); errors = []; pg.on("pageerror", lambda e: errors.append(str(e))); pg.goto("http://127.0.0.1:8442/")
@@ -52,11 +55,14 @@ def main():
             pg.click("#menu [data-int=share]"); check("sharing shows the address", until(lambda: home + "two" in pg.inner_text("#shr") or "127.0.0.1" in pg.inner_text("#shr")), pg.inner_text("#shr")[:200]); pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
             pg.click("#bj-tools .m"); pg.click("#menu [data-int=shot]"); check("a screenshot is taken", until(lambda: pg.locator("#ssc img").count() > 0)); pg.click("#ssc [data-sc=save]"); check("and saved", until(lambda: any(pathlib.Path(data).glob("*screenshot.png")))); pg.wait_for_timeout(400)
             js("__bj.go('tab', __bj.tabs().find(t => t.eid === bjHost.tab().id))"); pg.wait_for_timeout(700)
+            check("files of websites are kept", until(lambda: any(b"color: red" in f.read_bytes() for f in files())), str(files()))
+            app.terminate(); app.wait(); time.sleep(11); SHEET.clear(); app = subprocess.Popen([EXE, "--serve", "8442"], env={**os.environ, "BLUE_JAY_DATA": data}); time.sleep(1.5); pg.goto("http://127.0.0.1:8442/"); until(lambda: js("!!(window.__bj && window.bjHost && bjHost.tab())")); pg.wait_for_timeout(3000)
+            js("u => bjHost.newTab(u)", home + "one"); js("u => bjHost.newTab(u)", home + "two"); check("after a new start a file that did not change is not sent again", showing("Page two") and SHEET and set(SHEET) == {304}, str(SHEET)); pg.wait_for_timeout(700)
             pg.click("#bj-tools .m"); pg.click("#menu [data-way=disguise]"); check("the mask goes on", until(lambda: js("bjHost.store().settings.disguise") is True)); pg.wait_for_timeout(500); kept = js("bjHost.store().history.length"); ASKED.clear()
             js("u => bjHost.newTab(u)", home + "masked?utm_source=x&a=1"); check("a page opens masked", showing("Page masked"))
-            asked = [a for a in ASKED if a[0].startswith("/masked")]; check("it says nothing about the browser or where the link was", bool(asked) and asked[0][0] == "/masked?a=1" and "PRISM" not in asked[0][1] and asked[0][2] == "1", str(asked)); check("and is not written down", js("bjHost.store().history.length") == kept)
+            asked = [a for a in ASKED if a[0].startswith("/masked")]; check("it says nothing about the browser or where the link was", bool(asked) and asked[0][0] == "/masked?a=1" and "PRISM" not in asked[0][1] and asked[0][2] == "1", str(asked)); check("and is not written down", js("bjHost.store().history.length") == kept); check("nor kept as a file", not any(b"Page masked" in f.read_bytes() for f in files()))
             js("__bj.openSet('shield')"); pg.click("#set [data-sw=disguise]"); check("off again in Settings", until(lambda: js("bjHost.store().settings.disguise") is False)); check("no setting is only for show", pg.locator("#set button:disabled:visible").count() == 0)
-            pg.click("#set [data-sopen=hist]"); pg.click("#lib [data-hclr]"); pg.click("#lib [data-hclr]"); check("history is cleared", until(lambda: js("bjHost.store().history.length") == 0 and "No pages yet" in pg.inner_text("#lib"))); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+            pg.click("#set [data-sopen=hist]"); pg.click("#lib [data-hclr]"); pg.click("#lib [data-hclr]"); check("history is cleared", until(lambda: js("bjHost.store().history.length") == 0 and "No pages yet" in pg.inner_text("#lib"))); check("and the kept files with it", until(lambda: not files()), str(files())); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
             count = js("bjHost.tabs().length"); pg.keyboard.press("Control+w"); check("a tab closes", until(lambda: js("bjHost.tabs().length") == count - 1))
             pg.wait_for_timeout(500); gone = pg.locator("#closed .gone"); check("and can be brought back", gone.count() == 0 or (gone.first.click() or until(lambda: js("bjHost.tabs().length") == count)))
             pg.locator("#car .ci").nth(1).click(); check("a Space opens", until(lambda: pg.inner_text("#stitle").startswith("School")), pg.inner_text("#stitle")); pg.wait_for_timeout(900)

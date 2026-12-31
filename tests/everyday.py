@@ -1,6 +1,6 @@
 """What a person does in a day: every button that is there does what it says.
 Run: python3 tests/everyday.py [blue-jay built with `serve`]"""
-import http.server, os, pathlib, subprocess, sys, tempfile, threading, time
+import http.server, json, os, pathlib, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -14,7 +14,8 @@ class Site(http.server.BaseHTTPRequestHandler):
         if name == "look.css":  # kept, but looked after before each use
             same = self.headers.get("if-none-match") == '"v1"'; body = b"" if same else b"h1 { color: red }"; SHEET.append(304 if same else 200)
             self.send_response(SHEET[-1]); self.send_header("content-type", "text/css"); self.send_header("etag", '"v1"'); self.send_header("cache-control", "no-cache"); self.send_header("content-length", str(len(body))); self.end_headers(); self.wfile.write(body); return
-        body = f"<title>Page {name}</title><link rel=stylesheet href=/look.css><style>.bar{{position:fixed;top:0;height:40px;width:100%;background:#0000ff}}</style><body style='background:#ffff00;margin:0'><div class=bar></div><h1 style='margin-top:60px'>{name}</h1><div style='height:4000px'></div><div style='height:900px;background:#ff00ff'></div>".encode()
+        if name == "late.png": time.sleep(1.5); self.send_response(404); self.send_header("content-length", "0"); self.end_headers(); return
+        body = f"<title>Page {name}</title><link rel=stylesheet href=/look.css><style>.bar{{position:fixed;top:0;height:40px;width:100%;background:#0000ff}}</style><body style='background:#ffff00;margin:0'><div class=bar></div>{'<img src=/late.png>' if name == 'slow' else ''}<h1 style='margin-top:60px'>{name}</h1><div style='height:4000px'></div><div style='height:900px;background:#ff00ff'></div>".encode()
         self.send_response(200); self.send_header("content-type", "text/html"); self.send_header("content-length", str(len(body))); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
 
@@ -40,12 +41,17 @@ def main():
             js = pg.evaluate; url = lambda: js("bjHost.tab().url"); showing = lambda t: until(lambda: js("bjHost.tab().title") == t and js("!!document.querySelector('.sheet.on .strip')"))
             until(lambda: js("!!(window.__bj && window.bjHost && bjHost.tab())")); pg.wait_for_timeout(3000)
             pg.click("#hbApps"); check("the apps open", until(lambda: pg.locator("#lib .api").count() >= 12)); pg.keyboard.press("Escape"); check("Escape closes them", until(lambda: "hide" in pg.get_attribute("#lib", "class")))
+            look = lambda seen: json.loads(urllib.request.urlopen("http://127.0.0.1:8442/api/peek?" + urllib.parse.urlencode({"of": home + "slow", "w": 1280, "h": 860, "scale": 0.7, "seen": seen})).headers["x-frame"])
+            t0 = time.time(); one = look(0); soon = time.time() - t0; last = one
+            while not last["done"]: last = look(last["seen"])
+            check("search shows a page before its slow pictures are there", not one["done"] and soon < 1.2 and time.time() - t0 > 1.4, f"{soon} {one}"); t0 = time.time(); check("and has it at once the next time", look(0)["done"] and time.time() - t0 < 0.5)
             js("u => bjHost.load(bjHost.tab(), u)", home + "one"); check("a page opens", showing("Page one"))
             pg.mouse.move(800, 500); pg.mouse.wheel(0, 1500); pg.wait_for_timeout(700)
             over = js("(() => { const c = document.querySelector('.sheet.on .pin canvas'); return [c.getBoundingClientRect().top, [...c.getContext('2d').getImageData(5, 5, 1, 1).data]]; })()")
             check("a bar that stays put stays put", abs(over[0] - 30) < 3 and over[1] == [0, 0, 255, 255], str(over))
             pg.click("#bj-url .keep"); check("the star keeps it", until(lambda: js("bjHost.store().bookmarks[0].title") == "Page one"))
             js("u => bjHost.newTab(u)", home + "two"); check("another tab", showing("Page two"))
+            r = pg.locator("#tabs [data-tab]").first.bounding_box(); pg.mouse.move(r["x"] + 30, r["y"] + 30); pg.mouse.down(); check("a tab opens as it is pressed", until(lambda: js("bjHost.tab().title") == "Page one", 2)); pg.mouse.up(); pg.wait_for_timeout(500); check("and stays", js("bjHost.tab().title") == "Page one"); js("__bj.go('tab', __bj.tabs()[1])"); showing("Page two")
             pg.click("#hbBm"); check("bookmarks list it", until(lambda: "Page one" in pg.inner_text("#lib"))); pg.click("#lib .rs [data-bk]"); check("a bookmark opens", until(lambda: url() == home + "one"))
             pg.click("#bj-tools .m"); menu = pg.locator("#menu button:visible"); names = [t.split("\n")[0] for t in menu.all_inner_texts()]; check("the menu", {"Apps", "Bookmarks", "History", "Private network", "Mask", "Share", "Screenshot", "Settings"} <= set(names), str(names))
             pg.click("#menu [data-int=hist]"); check("history lists both", until(lambda: "Page one" in pg.inner_text("#lib") and "Page two" in pg.inner_text("#lib")), pg.inner_text("#lib")[:200])

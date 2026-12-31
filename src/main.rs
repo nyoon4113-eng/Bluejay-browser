@@ -9,6 +9,7 @@ mod api;
 mod draw;
 mod jay;
 mod keys;
+mod peeks;
 mod private;
 mod sandbox;
 mod search;

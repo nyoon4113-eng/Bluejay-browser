@@ -111,16 +111,21 @@ function draw(){
  if(near('lab',1-sm(aS*1.25,aS*1.6,cam.s),.05))view.style.setProperty('--lab',near.lab)}
 /* A flight is worked out once and handed to the compositor, so it stays smooth whatever else is going on. */
 let flight=null;
-const glide=r=>1-Math.pow(1-r,4)*(1+4*r*.55)*(1-r*.0);
+/* Every move is a spring that comes to rest without swinging. Taking over while one is on its way keeps its speed. */
+const spring=(w,v0,T)=>{const x=t=>1-(1+(w-v0)*t)*Math.exp(-w*t),end=x(T);return r=>x(r*T)/end};
+const speed=()=>{if(!flight)return null;const f=flight,r=Math.min(1,(performance.now()-f.t0)/f.dur),d=.02,q=Math.max(0,r-d),a=f.at(q),b=f.at(q+d),t=d*f.dur/1000;
+ return{cx:(b.cx-a.cx)/t,cy:(b.cy-a.cy)/t,l:Math.log(b.s/a.s)/t,s:b.s}};
 function halt(){if(!flight)return;const f=flight;flight=null;anim=0;cam=f.at(Math.min(1,(performance.now()-f.t0)/f.dur));f.a.onfinish=null;f.a.cancel();view.classList.remove('fly');draw()}
 function fly(to,done,dur0){
- halt();const a={...cam},la=Math.log(a.s),lb=Math.log(to.s);
+ const v=speed();halt();const a={...cam},la=Math.log(a.s),lb=Math.log(to.s);
  const u={x:Math.min(a.cx-VW/2/a.s,to.cx-VW/2/to.s),y:Math.min(a.cy-VH/2/a.s,to.cy-VH/2/to.s)};
  u.w=Math.max(a.cx+VW/2/a.s,to.cx+VW/2/to.s)-u.x;u.h=Math.max(a.cy+VH/2/a.s,to.cy+VH/2/to.s)-u.y;
  const lm=Math.log(fit(u,30).s),mid=(la+lb)/2,dip=dur0&&lm<Math.min(la,lb)-.05,p1=dip?2*lm-mid:mid;
  if(RM||Math.abs(la-lb)<1e-4&&Math.hypot(a.cx-to.cx,a.cy-to.cy)<.5){cam={...to};draw();done&&Promise.resolve().then(done);return}
  // The point that stays still while zooming is found from both ends, so it goes there in a straight line.
- const dur=dur0||(380+Math.min(140,Math.abs(la-lb)*60)),k=to.s/a.s,at=r=>{const e=glide(r),q=1-e,s=Math.exp(q*q*la+2*e*q*p1+e*e*lb);
+ const w0=dur0?12.5:19,T=9/w0,dur=T*1000,k=to.s/a.s;let v0=0;
+ if(v&&!dur0){const px=a.s/VW,D=[(to.cx-a.cx)*px,(to.cy-a.cy)*px,(lb-la)],V=[v.cx*px,v.cy*px,v.l],dd=D[0]*D[0]+D[1]*D[1]+D[2]*D[2];v0=Math.max(0,Math.min(w0,(D[0]*V[0]+D[1]*V[1]+D[2]*V[2])/dd))}
+ const e0=spring(w0,v0,T),at=r=>{const e=e0(r),q=1-e,s=Math.exp(q*q*la+2*e*q*p1+e*e*lb);
   const w=dip||Math.abs(k-1)<.01?e:(1/s-1/a.s)/(1/to.s-1/a.s);return{cx:a.cx+(to.cx-a.cx)*w,cy:a.cy+(to.cy-a.cy)*w,s}};
  const N=40,frames=Array.from({length:N+1},(_,i)=>({transform:seat(i==N?to:at(i/N))}));
  cam={...to};view.classList.add('fly');draw();
@@ -160,8 +165,21 @@ function ui(early){Promise.resolve().then(ovSync);
 const tile=(x,j,more)=>`<div class="tp${more?' more':''}" role="button" tabindex="0" data-more="+${more}" data-tab="${x.id}" aria-label="${esc(x.t)}"><span class="pic"><div>${page(x)}</div></span>${x.fi?`<span class="fav chip fi"><img src="${esc(x.fi)}" alt=""></span>`:`<span class="fav chip" style="--fc:${x.f[0]}">${esc(x.f[1])}</span>`}<em>${esc(x.t)}</em><span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></div>`;
 /* Writes a part of the window only when it is different, so pictures are not loaded and laid out again. */
 function put(e,h){if(e._h===h)return false;e._h=h;e.innerHTML=h;return true}
+/* Where the tabs of a Space are, and how they get from there to where they belong now: the one that was picked grows into
+   the big place, the one that was there shrinks into the row, and the rest close up. */
+let seated=-1;
+const seatEls=()=>[$('prev'),...$('tabs').querySelectorAll('[data-tab]')].filter(e=>e.dataset.tab&&e.offsetWidth);
+function seats(si){const same=seated===si;seated=si;if(!same||RM||document.hidden)return null;const m=new Map();prevWas&&m.set(prevWas.id,prevWas.r);
+ for(const e of seatEls())if(e!==$('prev'))m.set(e.dataset.tab,e.getBoundingClientRect());return m}
+let prevWas=null;
+const EASE=CSS.supports('transition-timing-function','linear(0,1)')?'linear('+Array.from({length:25},(_,i)=>+(1-(1+9*i/24)*Math.exp(-9*i/24)).toFixed(4)).join()+',1)':'cubic-bezier(.2,.9,.25,1)';
+function glideTabs(was){const box=$('tabs');if(box.scrollHeight<=box.clientHeight+1){box.classList.add('glide');clearTimeout(glideTabs.t);glideTabs.t=setTimeout(()=>box.classList.remove('glide'),430)}
+ for(const e of seatEls()){const o=was.get(e.dataset.tab);for(const a of e.getAnimations())if(a.id=='seat')a.cancel();const r=e.getBoundingClientRect();let from;
+  if(!o)from=e===$('prev')?null:{transform:'scale(.9)',opacity:0};
+  else{const x=o.left-r.left,y=o.top-r.top,k=o.width/r.width;if(Math.abs(x)+Math.abs(y)<1&&Math.abs(k-1)<.01)continue;from={transform:`translate(${x}px,${y}px) scale(${k})`,transformOrigin:'0 0',zIndex:e===$('prev')?2:1}}
+  if(!from)continue;const a=e.animate([from,{transform:'none',transformOrigin:from.transformOrigin||'50% 50%',opacity:1,zIndex:from.zIndex||0}],{duration:420,easing:EASE});a.id='seat'}}
 let jLast=-1;
-function side(){
+function side(){prevWas=$('prev').dataset.tab&&$('prev').offsetWidth?{id:$('prev').dataset.tab,r:$('prev').getBoundingClientRect()}:null;
  const si=st.sp,s=S[si],t=cur().s===si?cur():firstOf(si);
  $('stage').style.setProperty('--sp',s.c);
  if(jLast!==si){const ps=jLast;jLast=si;if(ps>=0&&!AG.on&&si!==2&&!jSeen.has(si)){if(jt.classList.contains('open'))jClose();jT(()=>jayText(si),1300)}}
@@ -173,10 +191,11 @@ function side(){
   ['pfav','pfav2'].forEach(k=>{const e=$(k);if(!e)return;e.style.setProperty('--fc',t.f[0]);e.classList.toggle('fi',!!t.fi);put(e,t.fi?`<img src="${esc(t.fi)}" alt="">`:esc(t.f[1]))});$('ptitle').textContent=t.t}
  else $('prev').style.display='none';
  const oth=tabs.filter(x=>x.s===si&&x!==t),more=Math.max(0,oth.length-4);
- $('tabs').className=tm?'tabs':'tgrid';
- put($('tabs'),(tm?oth.map(x=>`<button class="trow" data-tab="${x.id}">${fav(x)}${esc(x.t)}<span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></button>`).join('')
+ {const l=$('tabs').classList;l.toggle('tabs',!!tm);l.toggle('tgrid',!tm)}
+ const html=(tm?oth.map(x=>`<button class="trow" data-tab="${x.id}">${fav(x)}${esc(x.t)}<span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></button>`).join('')
   :oth.map((x,j)=>tile(x,j,0)).join(''))
-  +(tm?`<button class="ntb nt-ghost trow"><span class="pl">${PLUS}</span>New tab</button>`:`<button class="ntb nt-ghost tp"><span class="pl">${PLUS}</span><i>New tab</i></button>`));
+  +(tm?`<button class="ntb nt-ghost trow"><span class="pl">${PLUS}</span>New tab</button>`:`<button class="ntb nt-ghost tp"><span class="pl">${PLUS}</span><i>New tab</i></button>`);
+ const was=$('tabs')._h!==html&&seats(si);if(put($('tabs'),html)&&was)glideTabs(was);
  const cl=closed[si]||[];
  $('closed').innerHTML=cl.length?`<div class="clh">Recently closed</div>`+cl.slice(0,3).map((c,i)=>`<button class="trow gone" data-restore="${i}">${fav(c)}${esc(c.t)}</button>`).join(''):'';
  requestAnimationFrame(sideFit)}
@@ -453,7 +472,7 @@ function cRender(){CI.forEach((c,i)=>{const d=cw(i-cp),a=Math.abs(d),t=Math.min(
  c.el.style.transform=`translate3d(${(d*CSP*(1-.1*t)).toFixed(2)}px,0,0)`;c.o.style.transform=`scale(${(.36+.64*e).toFixed(4)})`;
  c.el.style.opacity=Math.max(0,1-Math.max(0,a-1)*3).toFixed(3);c.b.style.opacity=(.45+.55*e).toFixed(3);c.el.style.zIndex=String(100-Math.round(a*10));c.el.classList.toggle('on',a<.5)})}
 function cStep(ts){const dt=cLast?Math.min(.25,(ts-cLast)/1000):.016;cLast=ts;
- if(!cdr){const K=46,C=2*Math.sqrt(K);let rem=dt;while(rem>0){const h=Math.min(rem,1/120);cv+=((ctg-cp)*K-cv*C)*h;cp+=cv*h;rem-=h}
+ if(!cdr){const K=190,C=2*Math.sqrt(K);let rem=dt;while(rem>0){const h=Math.min(rem,1/120);cv+=((ctg-cp)*K-cv*C)*h;cp+=cv*h;rem-=h}
   if(RM||(Math.abs(ctg-cp)<.0006&&Math.abs(cv)<.003)){cp=ctg;cv=0;cRender();craf=0;cLast=0;cSettle();return}}
  cRender();craf=requestAnimationFrame(cStep)}
 const cKick=()=>{if(!craf){cLast=0;craf=requestAnimationFrame(cStep)}};
@@ -474,6 +493,8 @@ car.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();cUser=tr
 cp=ctg=st.sp;cRender();
 
 /* search: tabs from every Space, Sites only, or ask Jay to build a page */
+/* The web is searched while somebody types, so the results are there when they press Enter. */
+const early=(()=>{let t=0;const at=(v,n)=>fetch('/api/search?early='+n+'&q='+encodeURIComponent(v)).catch(()=>{});return v=>{clearTimeout(t);v=v.trim();if(v.length<3||/^\S+[.:\/]\S*$/.test(v))return;t=setTimeout(()=>{at(v,1);t=setTimeout(()=>at(v,2),120)},140)}})();
 const ask=$('ask'),sr=$('sr');let srSel=0,sitesOnly=false;try{sitesOnly=localStorage.getItem('bj2-so')=='1'}catch(e){}
 function srItems(){const q=ask.value.trim().toLowerCase();let r=tabs.filter(t=>(!sitesOnly||t.u)&&(!q||(t.t+' '+t.u).toLowerCase().includes(q))).slice(0,6).map(t=>({k:'tab',t}));
  if(q){r.unshift({k:'web',q:ask.value.trim()});if(!sitesOnly)r.splice(1,0,{k:'jay',q:ask.value.trim()})}
@@ -485,7 +506,7 @@ function srDraw(){const it=srItems();srSel=Math.min(srSel,Math.max(0,it.length-1
   :`<button class="it" data-i="${i}" role="option" aria-selected="${i==srSel}">${fav(x.t)}${esc(x.t.t)}<span class="u">${esc(x.t.u||S[x.t.s].name)}</span></button>`)).join(''):`<div class="none">No sites match. Turn off Sites only to ask Jay.</div>`);sr._it=it}
 function srPick(i){const x=(sr._it||[])[i];if(!x)return;srHide();ask.value='';ask.blur();x.k=='jay'?jAsk(x.q):x.k=='web'?searchWeb(x.q):x.k=='int'?openLib(x.pg):go('tab',x.t)}
 const srShow=()=>{srDraw();sr.classList.remove('hide')},srHide=()=>sr.classList.add('hide');
-ask.addEventListener('focus',()=>{srShow();fetch('/api/warm')});ask.addEventListener('input',()=>{srSel=0;srDraw()});
+ask.addEventListener('focus',()=>{srShow();fetch('/api/warm')});ask.addEventListener('input',()=>{srSel=0;srDraw();early(ask.value)});
 ask.addEventListener('keydown',e=>{const n=(sr._it||[]).length;if(e.key=='ArrowDown'){e.preventDefault();srSel=(srSel+1)%Math.max(1,n);srDraw()}else if(e.key=='ArrowUp'){e.preventDefault();srSel=(srSel-1+n)%Math.max(1,n);srDraw()}
  else if(e.key=='Enter'){e.preventDefault();srPick(srSel)}else if(e.key=='Escape'){srHide();ask.blur()}});
 sr.addEventListener('pointerdown',e=>e.preventDefault());
@@ -512,6 +533,8 @@ $('side').addEventListener('click',e=>{
  const r=e.target.closest('[data-restore]');if(r){restore(st.sp,+r.dataset.restore);return}
  if(e.target.closest('.ntb')){newTab();return}
  const b=e.target.closest('[data-tab]');if(b&&!b.closest('#car')){go('tab',b.dataset.tab)}});
+$('side').addEventListener('pointerdown',e=>{if(e.button||e.pointerType=='touch'||e.target.closest('[data-close],#car'))return;
+ const b=e.target.closest('[data-tab]');if(b&&b.dataset.tab!==st.id)go('tab',b.dataset.tab)});
 $('prev').addEventListener('keydown',e=>{if(e.key=='Enter')go('tab',$('prev').dataset.tab)});
 
 /* crumbs and zoom */

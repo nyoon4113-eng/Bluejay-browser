@@ -4,10 +4,12 @@
 const page = window.cipherPage, get = (call, q) => fetch("/api/" + call + "?" + new URLSearchParams(q));
 const found = {}, web = (q) => (found[q] = found[q] || get("search", { q }).then((r) => r.json()).then((r) => { if (r.error) delete found[q]; return r; }).catch(() => ({ results: [], error: "The search did not come back. Try again." })));
 let sources = () => {}, part = () => {}, pic = () => {}, og = () => {};
-/* Pictures: three pages at a time, and the one under the mouse at once. A page shows while it still loads: first its words
-   and colors, then what its scripts and pictures add. */
-const line = [], asked = new Set(); let busy = 0;
-async function draw(url) { for (let seen = 0, last = false; !last;) { const f = await look(url, seen); if (!f) return; ({ seen, done: last } = f); } }
+/* Pictures: a few pages at a time, and the one under the mouse at once. Every page shows its first look, its words and
+   colors, before any of them goes on to what its scripts and pictures add. */
+const line = [], rest = new Map(), asked = new Set(); let busy = 0;
+async function first(url) { const f = await look(url, 0); if (f && !f.done) rest.set(url, f.seen); }
+async function finish(url, seen) { rest.delete(url); for (let last = false; !last;) { const f = await look(url, seen); if (!f) return; ({ seen, done: last } = f); } }
+async function draw(url) { if (!rest.has(url)) await first(url); if (rest.has(url)) await finish(url, rest.get(url)); }
 async function look(url, seen) {
   const r = await get("peek", { of: url, w: 1280, h: 860, scale: 0.7, seen }); if (!r.ok) return null;
   const f = JSON.parse(r.headers.get("x-frame")), [w, h] = f.size, px = new Uint8ClampedArray(await r.arrayBuffer());
@@ -18,7 +20,8 @@ async function look(url, seen) {
   pic(url, URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })), f.done ? "final" : "early");
   return f;
 }
-function more() { while (busy < 3 && line.length) { busy++; draw(line.shift()).catch(() => {}).finally(() => { busy--; more(); }); } }
+function next() { if (line.length) return first(line.shift()); const [url, seen] = rest.entries().next().value; return finish(url, seen); }
+function more() { while (busy < 4 && (line.length || rest.size)) { busy++; next().catch(() => {}).finally(() => { busy--; more(); }); } }
 const want = (urls) => { for (const u of urls) if (!asked.has(u)) { asked.add(u); line.push(u); } more(); };
 const calls = {
   theme: async () => { const l = (await page.look()) || {}; document.documentElement.dataset.theme = l.light ? "light" : "dark"; return { layout: l.layout, previews: l.previews, live: false, device: { tier: "balanced", snaps: 4, og: true } }; },
@@ -36,7 +39,7 @@ const calls = {
   onSources: (f) => { sources = f; }, onAnswerPart: (f) => { part = f; },
   videos: async (q) => { const r = await web(q + " youtube video"); return { videos: (r.good ? r.results : []).filter((x) => /(youtube\.com\/watch|youtu\.be\/|vimeo\.com\/\d)/.test(x.url)) }; },
   news: async (q) => { const r = await web(q + " latest news"); return { news: r.good ? r.results : [], error: r.error }; },
-  sitePics: async (urls) => { want(urls); return { ok: true }; }, sitePicNow: async (u) => { if (line.includes(u) || !asked.has(u)) { asked.add(u); const at = line.indexOf(u); if (at >= 0) line.splice(at, 1); draw(u).catch(() => {}); } return { ok: true }; }, onSitePic: (f) => { pic = f; },
+  sitePics: async (urls) => { want(urls); return { ok: true }; }, sitePicNow: async (u) => { if (line.includes(u) || rest.has(u) || !asked.has(u)) { asked.add(u); const at = line.indexOf(u); if (at >= 0) line.splice(at, 1); draw(u).catch(() => {}); } return { ok: true }; }, onSitePic: (f) => { pic = f; },
   sitePreviews: async (urls) => { for (const u of urls) { const src = "/api/preview?of=" + encodeURIComponent(u), i = new Image(); i.onload = () => { if (i.naturalWidth >= 200) og(u, src); }; i.src = src; } }, onSiteOg: (f) => { og = f; },
   onSiteSrc: () => {},
 };

@@ -11,6 +11,7 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 ## What works
 
 - Websites, drawn by PRISM: links, pictures, search forms, scrolling, back and forward, zoom
+- Spaces with pictures: ours or your own (any picture is shaded so the words on it can be read), a see-through sidebar, and four search pages to pick from in Settings
 - Tabs in three Spaces, the zoom-out canvas, live previews, bookmarks, history, dark and light, the opening animation
 - **Jay's apps:** Docs, Slides, Drive, Notes, Calendar, Study and Forms, all kept on your computer
 - **YouTube**, in YouTube's own player for other sites

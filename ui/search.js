@@ -26,7 +26,7 @@ const lt = (h, cls = "", name) => {
 const firstSentence = (p) => (String(p).match(/^[^.!?]+[.!?]+/) || [String(p)])[0];
 
 // ---------- engine settings ----------
-let L = 1, PREV = true, LIVE = true, DEV = { tier: "balanced", snaps: 2, og: true, rows: 0 };
+let L = 1, TOUR = true, PREV = true, LIVE = true, DEV = { tier: "balanced", snaps: 2, og: true, rows: 0 };
 const live = () => LIVE && !!window.LB && !!P && !!P.siteSource;
 
 // ---------- page state ----------
@@ -233,6 +233,7 @@ function paintPreview() {
   const pic = pics[s.url];
   if (pic) {
     const img = box.querySelector(":scope > img.pic");
+    tourSoon(s.url);
     if (img && box.dataset.k === "pic" + s.url) { swapImg(img, pic); return; }
     box.dataset.k = "pic" + s.url; clearTimeout(waitT);
     box.innerHTML = `<img class="pic fade" data-p src="${esc(pic)}" alt="">`;
@@ -251,6 +252,26 @@ function paintPreview() {
   askSrc([s.url]);
 }
 
+/* The live preview: a page that stays picked for a moment rolls slowly down and back up. The picture of all of it is made
+   then, and only for that one. */
+const talls = {}; let tourT = 0;
+const untour = (e) => e.querySelectorAll(".tall").forEach((x) => x.remove());
+addEventListener("resize", () => { untour(document); paintPreview(); });   // it is made for the size of the box
+function tourSoon(url) {
+  clearTimeout(tourT); if (!TOUR || RM || picStage[url] !== "final") return;
+  tourT = setTimeout(async () => {
+    const box = $("pvbx"), now = () => box && box.isConnected && S.sites[S.sel] && S.sites[S.sel].url === url && !box.querySelector(".tall");
+    if (!now() || document.hidden || !P.siteTall) return;
+    const src = talls[url] || (talls[url] = await P.siteTall(url)); if (!src || !now()) return;
+    const img = new Image(); img.className = "tall"; img.alt = ""; img.src = src;
+    try { await img.decode(); } catch { return; } if (!now()) return;
+    // exactly over the picture that is there
+    const w = Math.max(box.clientWidth, box.clientHeight * 1280 / 860), far = w * img.naturalHeight / img.naturalWidth - box.clientHeight;
+    if (far < 40) return; img.style.width = w + "px"; box.append(img);
+    img.animate([{ transform: "none" }, { transform: `translateY(${-far}px)` }], { duration: 4000 + far * 9, easing: "cubic-bezier(.35,.02,.4,1)", direction: "alternate", iterations: Infinity });
+  }, 700);
+}
+
 // ---------- layouts ----------
 function leftHtml(one) { // one = layout 1 (the full left column); layouts 2 and 3 show the answer and note only
   if (S.mode === "loading") return `${waitHtml()}${answerEl(one ? "an3" : "an3 an2")}<div id="sk"><div class="ln" style="width:94%"></div><div class="ln" style="width:82%"></div><div class="ln" style="width:58%"></div></div>`;
@@ -259,7 +280,7 @@ function leftHtml(one) { // one = layout 1 (the full left column); layouts 2 and
   return navHtml() + noteHtml() + (one ? webRows() : "");
 }
 // a re-render (the answer arrived, the sites changed) keeps the preview's picture element, so it doesn't blink
-function keepBox(old) {
+function keepBox(old) { if (old) untour(old);
   const nb = $("pvbx"), s = S.sites[S.sel];
   if (old && nb && old !== nb && s && pics[s.url] && old.dataset.k === "pic" + s.url) { nb.replaceWith(old); old.dataset.keep = "1"; }
 }
@@ -270,13 +291,15 @@ function render() {
   const t3 = (s, i) => `<a class="t3b${i === S.sel ? " on" : ""}" href="${esc(s.url)}" data-src="${i}"><span data-th="${esc(s.url)}" style="display:block">${pageHtml(s)}</span><div style="min-width:0"><b><span class="rk">${i + 1}</span>${esc(s.title)}</b><span>${esc(s.url)}</span>${s.snippet ? `<p>${esc(s.snippet.length > 90 ? s.snippet.slice(0, 88) + "…" : s.snippet)}</p>` : ""}</div></a>`;
   if (L === 2) m.innerHTML = `<div class="l2"><div id="lft">${leftHtml(false)}</div><div class="g2c" id="cards">${S.sites.map(card).join("")}</div></div>`;
   else if (L === 3) m.innerHTML = `<div class="g3"><div id="lft">${leftHtml(false)}</div><div id="cards"><div class="top3b">${S.sites.slice(0, 3).map(t3).join("")}</div>${S.sites.length > 3 ? `<div class="gd">GO DEEPER</div><div class="roll" id="roll"><div class="rin">${S.sites.slice(3).map((s, i) => rollRow(s, i + 3)).join("")}</div></div>` : ""}</div></div>`;
+  else if (L === 4) m.innerHTML = `<div class="g4${!S.sites.length && S.mode === "answer" ? " lone" : ""}"><div class="rgt" id="rgt">${rightHtml(na)}</div><div class="lft" id="lft">${leftHtml(true)}</div></div>`;
   else m.innerHTML = `<div class="g1n${na ? " na" : ""}"><div class="lft" id="lft">${leftHtml(true)}</div><div class="rgt" id="rgt">${rightHtml(na)}</div></div>`;
   keepBox(old); afterPaint();
 }
-const rightHtml = (na) => pvwHtml() + (na ? "" : `<div class="roll" id="roll"><div class="rin">${S.sites.map(rollRow).join("")}</div></div>`);
+const tile = (s, i) => `<a class="tl4${i === S.sel ? " on" : ""}" href="${esc(s.url)}" data-src="${i}" title="${esc(s.title)}"><span class="th3" data-th="${esc(s.url)}">${thumbHtml(s)}</span><span>${esc(s.host)}</span></a>`;
+const rightHtml = (na) => L === 4 ? pvwHtml() + `<div class="strip" id="roll">${S.sites.map(tile).join("")}</div>` : pvwHtml() + (na ? "" : `<div class="roll" id="roll"><div class="rin">${S.sites.map(rollRow).join("")}</div></div>`);
 function paintSites() { // the sites changed while the answer is still being written: leave the answer alone
   const na = S.mode !== "loading" && S.mode !== "answer";
-  if (L === 1 && $("rgt")) { const old = $("pvbx"); $("rgt").innerHTML = rightHtml(na); keepBox(old); const w = $("wait"); if (w) w.outerHTML = waitHtml(); afterPaint(); }
+  if ((L === 1 || L === 4) && $("rgt")) { const old = $("pvbx"); $("rgt").innerHTML = rightHtml(na); keepBox(old); const w = $("wait"); if (w) w.outerHTML = waitHtml(); afterPaint(); }
   else if (S.mode === "loading" && $("ans") && $("ans").dataset.n) { const keep = $("ans"); render(); $("ans").replaceWith(keep); }
   else render();
 }
@@ -485,14 +508,20 @@ document.addEventListener("click", (e) => {
   else if (act === "retry") runAll();
 });
 $("lays").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  const n = +b.dataset.l; if (n === L) return;
-  L = n; if (P && P.setLayout) P.setLayout(n).catch(() => {});
+  const b = e.target.closest("button"); if (!b || +b.dataset.l === L) return;
+  layTo(+b.dataset.l); if (P && P.setLayout) P.setLayout(L).catch(() => {});
+});
+function layTo(n) {
+  L = n;
   if (vert === "all" && ["loading", "answer", "paused", "sites", "nav"].includes(S.mode)) {
     const keep = S.mode === "loading" && $("ans") && $("ans").dataset.n ? $("ans") : null;
-    render(); if (keep && $("ans")) { keep.className = (L === 1 ? "an3" : "an3 an2") + " live"; $("ans").replaceWith(keep); }
+    render(); if (keep && $("ans")) { keep.className = (L === 1 || L === 4 ? "an3" : "an3 an2") + " live"; $("ans").replaceWith(keep); }
   } else document.querySelectorAll("#lays button").forEach((x) => x.classList.toggle("on", +x.dataset.l === L));
-});
+}
+const LAYS = [1, 2, 3, 4], INTO = ["fade", "sharp", "rise", "wipe"];
+function looks(i) { TOUR = i.tour !== false; document.documentElement.dataset.into = INTO.includes(i.into) ? i.into : "sharp"; }
+/* changed in Settings while this page is open */
+window.bjLook = (i) => { looks(i); if (!TOUR) { clearTimeout(tourT); untour(document); } if (LAYS.includes(+i.layout) && +i.layout !== L) layTo(+i.layout); };
 const tabOf = vert === "sites" || vert === "web" ? "all" : vert;
 document.querySelectorAll("#tabs button").forEach((b) => {
   b.classList.toggle("on", b.dataset.v === tabOf);
@@ -526,7 +555,7 @@ document.addEventListener("keydown", (e) => {
 (async () => {
   try {
     const info = P ? await P.theme() : {};
-    L = [1, 2, 3].includes(+info.layout) ? +info.layout : 1;
+    L = LAYS.includes(+info.layout) ? +info.layout : 1; looks(info);
     PREV = info.previews !== false; LIVE = info.live !== false;
     DEV = info.device || DEV; document.documentElement.classList.add("perf-" + (DEV.tier || "balanced"));
   } catch {}

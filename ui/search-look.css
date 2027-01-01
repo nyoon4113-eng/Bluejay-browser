@@ -1,10 +1,10 @@
 /* The search page in the same calm surfaces as the rest of Blue Jay (look.css). */
 @font-face{font-family:"Inter Tight";font-weight:100 900;font-display:swap;src:url(fonts/inter-tight.woff2) format("woff2-variations")}
-html{--panel:#1c1c1f;--raised:#2a2a2e;--hair:rgba(255,255,255,.09);--ink:#f5f5f7;--acc:#6cb2ff;--dim:#98989f;--dim2:#98989f}
-html[data-theme=light]{color-scheme:light;--panel:#fbfbfd;--raised:#fff;--hair:rgba(0,0,0,.08);--ink:#1d1d1f;--acc:#0071e3;--dim:#6e6e73;--dim2:#86868b}
+html{--panel:#1c1c1f;--raised:rgba(255,255,255,.1);--hair:rgba(255,255,255,.09);--ink:#f5f5f7;--acc:#6cb2ff;--dim:#98989f;--dim2:#98989f}
+html[data-theme=light]{color-scheme:light;--panel:#fbfbfd;--raised:rgba(255,255,255,.72);--hair:rgba(0,0,0,.08);--ink:#1d1d1f;--acc:#0071e3;--dim:#6e6e73;--dim2:#86868b}
 html *,html *::before,html *::after{backdrop-filter:none!important}
-html body,html .bjp{--ink:inherit;background:var(--panel)!important;color:var(--ink)}
-html .bjp{background:var(--panel)!important}html .bjp::before,html body::before,html body::after{display:none!important}
+html body,html .bjp{--ink:inherit;background:transparent!important;color:var(--ink)}
+html .bjp::before,html body::before,html body::after{display:none!important}
 html .bjp .g1n .lft{margin-left:-14px;padding-left:14px;padding-right:14px;scroll-behavior:auto}
 html .bjp .wr,html .bjp .sr3,html .bjp .vc,html .bjp .sc2,html .bjp .t3b,html .bjp .navr{transition:background-color .12s!important}
 html .bjp :is(.wr,.sr3,.vc,.sc2,.t3b,.navr):hover{transform:none}
@@ -20,3 +20,24 @@ html .bjp .pvw .pf .opn{background:#0a84ff!important;border:0!important;box-shad
 html .bjp .fq3 a{color:var(--ink)!important;border-color:var(--hair)!important}
 html .bjp .stb3 button.on{color:var(--ink);text-shadow:none!important}
 html .bjp .pvbx>img.pic,html .bjp .th3 img.pic{object-position:left top}
+
+/* Big preview: the page takes the room, the sites lie under it in a row, the answer stands beside it. */
+.g4{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(0,1fr);gap:38px;margin-top:18px;min-height:0;flex:1}
+.g4 .rgt{display:flex;flex-direction:column;min-height:0;min-width:0}.g4 .pvw{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
+.g4 .pvbx{height:auto;aspect-ratio:1280/800;max-height:calc(100vh - 400px);min-height:200px}.g4 .pf{flex:none}
+.g4 .lft{min-height:0;overflow:auto;scrollbar-width:none;padding:0 14px 30px;margin:0 -14px}.g4 .lft::-webkit-scrollbar,.strip::-webkit-scrollbar{display:none}
+html .bjp .g4 .an3{font-size:18.5px;line-height:1.5}.g4 .vrow{display:grid;grid-template-columns:1fr;gap:10px}
+.g4 .vc{display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:12px;align-content:center}.g4 .vc .th{height:60px;grid-row:1/3}.g4 .vc b{margin:0;align-self:end}
+.strip{flex:none;display:flex;gap:11px;margin:10px -6px 0;padding:6px 6px 10px;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 90%,transparent);mask:linear-gradient(90deg,#000 90%,transparent)}
+.tl4{flex:none;width:128px;font-size:12px;color:var(--dim);text-align:left}.tl4>span:last-child{display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html .tl4 .th3{width:128px;height:82px;border-radius:10px;opacity:.78;transition:opacity .15s,box-shadow .15s}html .tl4:is(.on,:hover) .th3{opacity:1}
+html .tl4.on .th3{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}.tl4.on{color:var(--ink)}.tl4 .tp{font-size:9px}.tl4 .tp i{font-size:7px}
+@media (max-width:900px){.g4{grid-template-columns:1fr;overflow:auto}.g4 .lft{overflow:visible}}
+.tall{position:absolute;left:0;top:0;height:auto;max-width:none;display:block;will-change:transform}
+/* How a picture comes in, as picked in Settings. */
+html[data-into=sharp] img.pic.fade{animation:inSharp .3s cubic-bezier(.2,.8,.2,1) both}@keyframes inSharp{from{filter:blur(16px);transform:scale(1.05);opacity:.3}}
+html[data-into=rise] img.pic.fade{animation:inRise .3s cubic-bezier(.2,.8,.2,1) both}@keyframes inRise{from{transform:translateY(30px);opacity:0}}
+html[data-into=wipe] img.pic.fade{animation:inWipe .32s cubic-bezier(.2,.8,.2,1) both}@keyframes inWipe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@media (prefers-reduced-motion:reduce){html[data-into] img.pic.fade{animation:none}}
+.g4.lone{grid-template-columns:minmax(0,720px)}.g4.lone .rgt{display:none}
+html,html body,html .bjp,html[data-theme]{background:transparent!important}html .bjp .sx2{background:none!important}

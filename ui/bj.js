@@ -49,7 +49,7 @@ const slot=(si,k)=>({x:homeX(si)+(k%2)*(W+G),y:Math.floor(k/2)*(H+RG)});
 let tabs=[],closed=[[],[],[]];
 const save=()=>posSave();
 load();
-const P={tm:'preview',ntv:'2',bg:'sky',tr:'zoom',ag:false,mode:'dark'};
+const P={sv:'photos',gl:'clear',tm:'list',ntv:'2',bg:'sky',tr:'zoom',ag:false,mode:'dark'};
 prefsLoad(P);
 const savePrefs=()=>prefsSave();
 P.ag=!!SET0.agents;
@@ -163,6 +163,9 @@ function ui(early){Promise.resolve().then(ovSync);
 
 /* sidebar */
 const tile=(x,j,more)=>`<div class="tp${more?' more':''}" role="button" tabindex="0" data-more="+${more}" data-tab="${x.id}" aria-label="${esc(x.t)}"><span class="pic"><div>${page(x)}</div></span>${x.fi?`<span class="fav chip fi"><img src="${esc(x.fi)}" alt=""></span>`:`<span class="fav chip" style="--fc:${x.f[0]}">${esc(x.f[1])}</span>`}<em>${esc(x.t)}</em><span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></div>`;
+/* A tab as a row: its picture, its name and its site. */
+const siteOf=t=>{const u=t.url||'';return/^https?:/.test(u)?new URL(u).hostname.replace(/^www\./,''):/^bluejay:\/\/search/.test(u)?'Search':'Blue Jay'};
+const line=x=>`<div class="tl" role="button" tabindex="0" data-tab="${x.id}" aria-label="${esc(x.t)}"><span class="pic"><div>${page(x)}</div></span><span class="tn"><b>${esc(x.t)}</b><small>${esc(siteOf(x))}</small></span><span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></div>`;
 /* Writes a part of the window only when it is different, so pictures are not loaded and laid out again. */
 function put(e,h){if(e._h===h)return false;e._h=h;e.innerHTML=h;return true}
 /* Where the tabs of a Space are, and how they get from there to where they belong now: the one that was picked grows into
@@ -178,26 +181,27 @@ function glideTabs(was){const box=$('tabs');if(box.scrollHeight<=box.clientHeigh
   if(!o)from=e===$('prev')?null:{transform:'scale(.9)',opacity:0};
   else{const x=o.left-r.left,y=o.top-r.top,k=o.width/r.width;if(Math.abs(x)+Math.abs(y)<1&&Math.abs(k-1)<.01)continue;from={transform:`translate(${x}px,${y}px) scale(${k})`,transformOrigin:'0 0',zIndex:e===$('prev')?2:1}}
   if(!from)continue;const a=e.animate([from,{transform:'none',transformOrigin:from.transformOrigin||'50% 50%',opacity:1,zIndex:from.zIndex||0}],{duration:420,easing:EASE});a.id='seat'}}
-let jLast=-1;
+let jLast=-1,sideOf=-1;
 function side(){prevWas=$('prev').dataset.tab&&$('prev').offsetWidth?{id:$('prev').dataset.tab,r:$('prev').getBoundingClientRect()}:null;
  const si=st.sp,s=S[si],t=cur().s===si?cur():firstOf(si);
  $('stage').style.setProperty('--sp',s.c);
  if(jLast!==si){const ps=jLast;jLast=si;if(ps>=0&&!AG.on&&si!==2&&!jSeen.has(si)){if(jt.classList.contains('open'))jClose();jT(()=>jayText(si),1300)}}
  if(st.lv=='tab'&&cur().pg=='servo'&&!jSeen.has(2)){const id=st.id;setTimeout(()=>{if(st.id===id&&st.lv=='tab'&&!AG.on)jayText(2)},2600)}
  carSync();
- put($('stitle'),`<span>${esc(s.name)}<small>&nbsp;· ${cnt(si)} ${cnt(si)==1?'tab':'tabs'}</small></span><button class="ntb nt-title" aria-label="New tab">${PLUS}New</button>`);
- const tm=P.tm=='title';
+ put($('stitle'),`<span><b>${esc(s.name)}</b><small><u>&nbsp;· </u>${cnt(si)} ${cnt(si)==1?'tab':'tabs'}</small></span><button class="ntb nt-title" aria-label="New tab">${PLUS}New</button>`);
+ const tm=P.tm=='title',ln=P.tm=='list';
  if(t){$('prev').style.display='';put($('ppic'),`<div>${page(t)}</div>`);$('prev').dataset.tab=t.id;$('prev').setAttribute('aria-label',t.t);
-  ['pfav','pfav2'].forEach(k=>{const e=$(k);if(!e)return;e.style.setProperty('--fc',t.f[0]);e.classList.toggle('fi',!!t.fi);put(e,t.fi?`<img src="${esc(t.fi)}" alt="">`:esc(t.f[1]))});$('ptitle').textContent=t.t}
+  ['pfav','pfav2'].forEach(k=>{const e=$(k);if(!e)return;e.style.setProperty('--fc',t.f[0]);e.classList.toggle('fi',!!t.fi);put(e,t.fi?`<img src="${esc(t.fi)}" alt="">`:esc(t.f[1]))});$('ptitle').textContent=t.t;const x=$('pclose');x.dataset.close=t.id;x.setAttribute('aria-label','Close '+t.t)}
  else $('prev').style.display='none';
  const oth=tabs.filter(x=>x.s===si&&x!==t),more=Math.max(0,oth.length-4);
- {const l=$('tabs').classList;l.toggle('tabs',!!tm);l.toggle('tgrid',!tm)}
+ {const l=$('tabs').classList;l.toggle('tabs',!!tm);l.toggle('tgrid',!tm&&!ln);l.toggle('tlist',ln)}
  const html=(tm?oth.map(x=>`<button class="trow" data-tab="${x.id}">${fav(x)}${esc(x.t)}<span class="x" role="button" aria-label="Close ${esc(x.t)}" data-close="${x.id}">${XS}</span></button>`).join('')
-  :oth.map((x,j)=>tile(x,j,0)).join(''))
-  +(tm?`<button class="ntb nt-ghost trow"><span class="pl">${PLUS}</span>New tab</button>`:`<button class="ntb nt-ghost tp"><span class="pl">${PLUS}</span><i>New tab</i></button>`);
+  :oth.map((x,j)=>ln?line(x):tile(x,j,0)).join(''))
+  +(ln?`<button class="ntb nt-ghost tl"><span class="pl">${PLUS}</span>New tab</button>`:tm?`<button class="ntb nt-ghost trow"><span class="pl">${PLUS}</span>New tab</button>`:`<button class="ntb nt-ghost tp"><span class="pl">${PLUS}</span><i>New tab</i></button>`);
  const was=$('tabs')._h!==html&&seats(si);if(put($('tabs'),html)&&was)glideTabs(was);
  const cl=closed[si]||[];
  $('closed').innerHTML=cl.length?`<div class="clh">Recently closed</div>`+cl.slice(0,3).map((c,i)=>`<button class="trow gone" data-restore="${i}">${fav(c)}${esc(c.t)}</button>`).join(''):'';
+ if(sideOf!==si){const first=sideOf<0;sideOf=si;if(!first&&!RM)[$('prev'),$('tabs')].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,delay:i*50,easing:EASE,fill:'backwards'}))}
  requestAnimationFrame(sideFit)}
 function sideFit(){const sd=$('side'),cl=$('closed'),me=sd.querySelector('.me'),over=()=>{const r=sd.getBoundingClientRect(),k=r.height/sd.offsetHeight;return me.getBoundingClientRect().bottom>r.bottom-12*k};
  let rows=[...cl.querySelectorAll('.trow')];while(over()&&rows.length){rows.pop().remove();if(!cl.querySelector('.trow'))cl.innerHTML=''}
@@ -278,7 +282,7 @@ addEventListener('pointerup',()=>{if(!dsp)return;dsp.w.classList.remove('spin');
 $('lib').addEventListener('wheel',e=>{if(!e.target.closest('#dwrap'))return;e.preventDefault();setAng(L.ang+e.deltaY*.25)},{passive:false});
 document.addEventListener('pointerdown',e=>{if(libOpen()&&!e.target.closest('#lib,#hbApps,#hbBm,#mbtn,#menu,#star,#sr,.search,#jt'))closeLib()});
 /* Settings: a glass sheet over the page */
-const SP={pwsave:true,pwauto:false,layout:'1',pics:true,device:'auto',voice:'casual',talk:false,track:true,ads:true,disguise:false,dlshield:true,vpn:false,https:true,startup:'nt',restore:true,sleep:'30',lang:'en',hw:true,bg:true,jaynote:true,scam:true};
+const SP={into:'sharp',tour:true,pwsave:true,pwauto:false,layout:'1',pics:true,device:'auto',voice:'casual',talk:false,track:true,ads:true,disguise:false,dlshield:true,vpn:false,https:true,startup:'nt',restore:true,sleep:'30',lang:'en',hw:true,bg:true,jaynote:true,scam:true};
 
 const saveSP=()=>spSave();
 const SC=[{id:'look',n:'Appearance',k:'#8fb0ff'},{id:'jay',n:'Jay',k:'#2f6bff'},{id:'pw',n:'Passwords',k:'#ffd56a'},{id:'search',n:'Search and AI',k:'#14bf96'},{id:'spaces',n:'Spaces and tabs',k:'#d9468f'},{id:'shield',n:'Privacy and Shield',k:'#2fbf7a'},
@@ -300,7 +304,7 @@ function setBody(c){
   un?`<div class="sg"><h4>SAVED</h4>${PWS.length?PWS.map((p,i)=>`<div class="pw" data-s="${esc((p.s+' '+p.u).toLowerCase())}"><span class="orb ao" style="--c:${p.k}"><b>${esc(mono(p.s))}</b></span><span>${esc(p.s)}</span><span class="u">${esc(p.u)}</span><span style="display:flex;align-items:center;gap:10px"><code>${p.pw!=null?esc(p.pw):'••••••••••'}</code><span class="acts"><button data-pws="${i}" aria-label="${p.pw!=null?'Hide':'Show'} password"><svg width="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button data-pwc="${i}" aria-label="Copy password"><svg width="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/></svg></button></span></span></div>`).join(''):'<div class="none">No saved passwords yet.</div>'}</div>`:'',
   `<div class="sg"><h4>MAKE A STRONG PASSWORD</h4><div class="gen"><code>${genPw||'Tap Make one'}</code><button class="pill2" data-pwg>Make one</button><button class="pill2" data-pwcp>Copy</button></div></div>`,
   grp('OPTIONS',[row('Offer to save passwords','Blue Jay asks after you sign in',sw('pwsave')),row('Sign in by itself','Fill and sign in on sites you saved',sw('pwauto'))])]}
- if(c=='look')return[grp('LOOK',[row('Mode','Auto follows your Windows setting',sg('mode',[['dark','Dark'],['light','Light'],['system','Auto']],P)),row('Sidebar tabs','Live previews of each page, or just titles',sg('tm',[['preview','Live previews'],['title','Titles']],P)),
+ if(c=='look')return[grp('LOOK',[row('Mode','Auto follows your Windows setting',sg('mode',[['dark','Dark'],['light','Light'],['system','Auto']],P)),row('Sidebar tabs','How the open pages are listed',sg('tm',[['list','Pictures and names'],['grid','Tiles'],['title','Names']],P)),
    row('New tab button','Where the + New button sits',sg('ntv',[['2','Space'],['1','Search'],['3','Top'],['5','Tiles'],['4','Profile']],P))]),
   grp('MOTION',[row('Switching Spaces','How the screen moves when you change Space',sg('tr',[['zoom','Zoom out'],['mist','Fade']],P))])];
  if(c=='jay')return[grp('TEXTS',[row('Jay texts you','Small notes in the sidebar, like a reminder before a lab',sw('jaynote')),
@@ -308,11 +312,13 @@ function setBody(c){
    row('Talking mode','Talk to Jay out loud. Hold Ctrl + Space',sw('talk'))]),
   grp('AGENTS',[row('Jay agents','Jay works on pages for you. Beta',`<button class="sw" role="switch" data-sw="ag" aria-checked="${!!P.ag}"></button>`)]),
   CLD.length?grp('CLOUD',[row('AI searches left today','From your Blue Jay plan',pbar(CLD[0].left,CLD[0].cap,'left'))]):''];
- if(c=='search'){const d=devScan();return[grp('SEARCH PAGE',[row('Layout','How answers and sites are laid out',sg('layout',[['1','Scroll list'],['2','Split page'],['3','Breakdown']])),
+ if(c=='search'){const d=devScan();return[grp('SEARCH PAGE',[row('Layout','How answers and sites are laid out',sg('layout',[['1','Answer first'],['4','Big preview'],['2','Cards'],['3','Top three']])),
+   row('How previews come in','The picture of a site as it loads',sg('into',[['fade','Fade'],['sharp','Sharpen'],['rise','Rise'],['wipe','Wipe']])),
+   row('Live preview rolls by itself','The site you point at slowly rolls down and back up',sw('tour')),
    row('Page pictures','Show a live picture of the top sites',sw('pics'))]),
   grp('THIS COMPUTER',[row('Optimize for this device',DEV?`Found ${esc(d.mem)} memory and ${esc(d.cores)} cores: ${d.tierN}`:'Blue Jay picks a setting for this computer',sg('device',[['auto','Auto'],['light','Light'],['balanced','Balanced'],['full','Full']]))]),
   grp('SAFETY',[row('Scam checker','Jay warns you on pages that look like scams',sw('scam'))])]}
- if(c=='spaces')return[grp('SPACES',[row('Spaces',esc(S.map(x=>x.name).join(', ')),`<button class="pill2" data-snew>New Space</button>`),
+ if(c=='spaces')return[grp('PICTURES',[row('Show Spaces as','At the top of the sidebar',sg('sv',[['photos','Pictures'],['marbles','Marbles']],P)),row('Sidebar','See-through takes its color from the picture',sg('gl',[['clear','See-through'],['solid','Solid']],P)),...S.map(picRow)]),grp('SPACES',[row('Spaces',esc(S.map(x=>x.name).join(', ')),`<button class="pill2" data-snew>New Space</button>`),
    row('Sleep tabs you are not using','Saves memory. They wake up when you open them',sg('sleep',[['10','10 min'],['30','30 min'],['60','1 hour'],['0','Never']]))]),
   grp('CANVAS',[row('Page positions','Pages stay where you drag them on the canvas',`<button class="pill2" data-sreset>Reset layout</button>`)])];
  if(c=='shield')return[grp('SHIELD',[row('Block trackers','Stops sites following you around the web',sw('track')),row('Block ads','Blocks almost every ad, including in videos',sw('ads')),
@@ -461,19 +467,74 @@ document.addEventListener('pointerdown',e=>{if(jt.classList.contains('open')&&!e
 /* Jay agents (beta, off by default) */
 const AG={on:false,list:[]};                    // agents the engine is running (agentGo, onAgent)
 
-/* marble carousel: follows the finger, glides on a spring, loops */
-const car=$('car'),CN=S.length,CSP=80;
+/* Pictures for Spaces. They come with Blue Jay (ui/spaces), or are the person's own, kept small in the settings. */
+const PHOTOS=[['mountains','Mountains'],['library','Library'],['workshop','Workshop'],['beach','Beach'],['pier','Pier at sunset'],['aurora','Aurora']];
+const photo=n=>`spaces/${n}.jpg`,picName=i=>{const v=((SETS||SET0).spacePics||{})[S[i].id];return v&&(PHOTOS.some(p=>p[0]==v)||/^data:image\//.test(v))?v:PHOTOS[i%PHOTOS.length][0]};
+const picSrc=i=>{const v=picName(i);return /^data:/.test(v)?v:photo(v)};
+const picSet=(i,v)=>{HOST.saveSettings({spacePics:{...((SETS||SET0).spacePics||{}),[S[i].id]:v}})};
+/* any picture, cut to shape and made small enough to keep */
+async function picOwn(i,src){const im=new Image();im.src=src;try{await im.decode()}catch(e){toast('That picture did not open');return}
+ const c=document.createElement('canvas'),w=c.width=680,h=c.height=440,k=Math.max(w/im.naturalWidth,h/im.naturalHeight);const x=c.getContext('2d');x.fillStyle='#232a38';x.fillRect(0,0,w,h);x.drawImage(im,(w-im.naturalWidth*k)/2,Math.min(0,(h-im.naturalHeight*k)*.3),im.naturalWidth*k,im.naturalHeight*k);
+ picSet(i,c.toDataURL('image/jpeg',.84))}
+function picFile(i){const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const x=f.files[0];if(!x)return;const u=URL.createObjectURL(x);picOwn(i,u).then(()=>URL.revokeObjectURL(u))};f.click()}
+const picBtns=i=>PHOTOS.map(([v,n])=>`<button class="spt" data-pic="${v}" data-of="${i}" aria-label="${n}" title="${n}" aria-pressed="${picName(i)==v}"><img src="${photo(v)}" alt=""></button>`).join('')+(/^data:/.test(picName(i))?`<button class="spt" aria-label="Your picture" aria-pressed="true"><img src="${picName(i)}" alt=""></button>`:'');
+function picRow(s,i){return`<div class="sr2 spr" data-s="${esc((s.name+' picture photo space').toLowerCase())}"><div class="tx"><b>${esc(s.name)}</b><span>Its picture</span></div><div class="spg">${picBtns(i)}<button class="pill2" data-own="${i}">My own</button></div></div>`}
+/* The menu under a Space's name: go to another one, or change its picture. */
+const spm=document.createElement('div');spm.className='spm hide';spm.id='spm';spm.setAttribute('role','dialog');spm.setAttribute('aria-label','Spaces');$('side').append(spm);
+let spmPic=false;
+const spmOpen=()=>!spm.classList.contains('hide'),spmShut=()=>spm.classList.add('hide');
+const TICK='<svg width="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 7.5 3 3 6-7"/></svg>',CHEV=d=>`<svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function spmDraw(){const i=st.sp,held=spm.contains(document.activeElement);
+ spm.innerHTML=spmPic?`<button class="spl" data-back>${CHEV('M7.5 2.5 4 6l3.5 3.5')}<b>Picture for ${esc(S[i].name)}</b></button><div class="spg">${picBtns(i)}</div><div class="sph" hidden>From your open pages</div><div class="spg" id="sppg"></div><button class="spo" data-own="${i}">Use my own picture</button>`
+  :S.map((s,k)=>`<button class="spl" data-goto="${k}" aria-current="${k==i}"><img src="${picSrc(k)}" alt=""><span>${esc(s.name)}</span>${k==i?TICK:''}</button>`).join('')+`<i></i><button class="spl" data-change><span>Change the picture</span>${CHEV('M4.5 2.5 8 6l-3.5 3.5')}</button>`;
+ if(spmPic){const ids=tabs.filter(t=>t.s===i&&/^https?:/.test(t.url||'')).slice(0,3).map(t=>t.eid);if(ids.length)Promise.resolve(HOST.tabPics(ids)).then(m=>{const g=$('sppg'),v=Object.values(m||{}).filter(x=>typeof x=='string');if(!v.length||!g.isConnected)return;g.previousElementSibling.hidden=false;g.innerHTML=v.map(x=>`<button class="spt" data-page="${esc(x)}" aria-label="A picture of an open page"><img src="${esc(x)}" alt=""></button>`).join('')})}
+ if(held){const b=spm.querySelector('[aria-pressed=true],button');b&&b.focus({preventScroll:true})}}
+function spmShow(){spmPic=false;spmDraw();spm.style.top=car.offsetTop+car.offsetHeight-6+'px';spm.classList.remove('hide');const b=spm.querySelector('button');b&&b.focus({preventScroll:true})}
+spm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.goto){spmShut();cGo(+d.goto)}else if('change' in d){spmPic=true;spmDraw()}else if('back' in d){spmPic=false;spmDraw()}else if(d.page)picOwn(st.sp,b.firstChild.src)});
+document.addEventListener('click',e=>{const b=e.target.closest('#set [data-pic],#set [data-own],#spm [data-pic],#spm [data-own]');if(!b)return;b.dataset.pic?picSet(+b.dataset.of,b.dataset.pic):picFile(+b.dataset.own)});
+document.addEventListener('pointerdown',e=>{if(spmOpen()&&!e.target.closest('#spm,#car'))spmShut()},true);
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&spmOpen()){e.stopPropagation();spmShut()}},true);
+
+/* The Spaces, as pictures or as marbles: follows the finger, glides on a spring, loops */
+const car=$('car'),CN=S.length;let CSP=80,pics=null,CI=[];
 const SPGL={Home:'<path d="M3 8.5 10 3l7 5.5V17h-4.5v-4.5h-5V17H3z"/>',School:'<path d="M2 7l8-3.5L18 7l-8 3.5z"/><path d="M5 8.5V13c1.5 1.3 3.2 2 5 2s3.5-.7 5-2V8.5"/>',Projects:'<path d="M12.5 3.5a4 4 0 0 0-4.6 5.3l-5 5a1.5 1.5 0 0 0 2.1 2.1l5-5a4 4 0 0 0 5.3-4.6l-2.4 2.4-2-.5-.5-2z"/>'};const spg=n=>`<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${SPGL[n]||SPGL.Home}</svg>`;
-car.innerHTML=S.map((x,i)=>`<button class="ci" data-sp="${i}" style="--c:${x.c}" tabindex="-1"><span class="orb" style="--c:${x.c}">${BIRD}</span><b>${esc(x.name)}</b></button>`).join('');
-const CI=[...car.querySelectorAll('.ci')].map(el=>({el,o:el.querySelector('.orb'),b:el.querySelector('b')}));
 let cp=0,cv=0,ctg=0,craf=0,cdr=null,cUser=false,cLast=0,cWt=null;
+/* Behind the whole window lies the Space's picture, blurred once and small. The sidebar and the page are the same glass on
+   it, so they belong together; the pictures cross over with the swipe. */
+const glass=document.createElement('div');glass.className='sgl';glass.setAttribute('aria-hidden','true');glass.innerHTML=S.map(()=>'<img alt="">').join('');$('stage').prepend(glass);const GL=[...glass.children];
+/* Any picture works: how bright it is where words lie is measured, and it is shaded there just as much as they need. */
+const FIT=.44,shadeOf=(d,w,y0,y1)=>{const v=[];for(let y=y0;y<y1;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;v.push((.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])/255)}v.sort((a,b)=>a-b);const top=v[Math.floor(v.length*.92)],busy=top-v[Math.floor(v.length*.2)];return Math.min(.78,Math.max(.16,1-FIT/Math.max(top,.01))+Math.max(0,busy-.3)*.45)};
+const meanOf=d=>{let t=1;for(let k=0;k<d.length;k+=4)t+=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2];return t/(d.length/4)/255};
+function glassOf(i,src){const g=GL[i];if(g.dataset.of===src)return;g.dataset.of=src;const im=new Image();im.src=src;im.decode().then(()=>{if(g.dataset.of!==src)return;
+ const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),W=c.width=160,H=c.height=100;x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data,e=CI[i].el.style;
+ const up=shadeOf(d,W,8,26),low=shadeOf(d,W,54,76);e.setProperty('--top',up.toFixed(2));e.setProperty('--mid',(Math.min(up,low)*.6).toFixed(2));e.setProperty('--low',low.toFixed(2));
+ x.filter='blur(16px) saturate(1.4)';x.drawImage(im,-32,-32,224,164);x.filter='none';x.fillStyle=`rgba(12,14,20,${Math.max(0,1-.7/meanOf(d)).toFixed(2)})`;x.fillRect(0,0,W,H);
+ g.src=c.toDataURL('image/jpeg',.9)}).catch(()=>{})}
+/* One small round picture for each Space: one click to go there. */
+const dots=document.createElement('div');dots.className='sdt';dots.setAttribute('role','group');dots.setAttribute('aria-label','Go to a Space');dots.innerHTML=S.slice(0,5).map((s,i)=>`<button data-to="${i}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><img alt=""></button>`).join('');$('side').append(dots);const DT=[...dots.children];
+dots.addEventListener('click',e=>{const b=e.target.closest('button');if(b){spmShut();cGo(+b.dataset.to)}});
+/* A picture dropped on a Space becomes its picture. */
+$('side').addEventListener('dragover',e=>{if(pics&&[...e.dataTransfer.items].some(x=>x.type.startsWith('image/'))){e.preventDefault();car.classList.add('drop')}});
+$('side').addEventListener('dragleave',e=>{if(!$('side').contains(e.relatedTarget))car.classList.remove('drop')});
+$('side').addEventListener('drop',e=>{car.classList.remove('drop');const f=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/'));if(!f||!pics)return;e.preventDefault();const u=URL.createObjectURL(f);picOwn(st.sp,u).then(()=>URL.revokeObjectURL(u))});
+function carMake(){const want=P.sv!='marbles';document.documentElement.classList.toggle('bj-glass',P.gl!='solid');
+ if(pics!==want){pics=want;spmShut();document.documentElement.classList.toggle('bj-pics',pics);
+  car.innerHTML=S.map((x,i)=>pics?`<button class="ci ph" data-sp="${i}" aria-haspopup="dialog" tabindex="-1"><img alt="" draggable="false"><b>${esc(x.name)}${CHEV('M2.5 4.5 6 8l3.5-3.5')}</b></button>`:`<button class="ci" data-sp="${i}" style="--c:${x.c}" tabindex="-1"><span class="orb" style="--c:${x.c}">${BIRD}</span><b>${esc(x.name)}</b></button>`).join('');
+  CI=[...car.querySelectorAll('.ci')].map(el=>({el,o:el.querySelector('.orb')||el.querySelector('img'),b:el.querySelector('b')}));CSP=pics?car.offsetWidth:80}
+ S.forEach((s,i)=>{const v=picSrc(i);glassOf(i,v);for(const g of[pics&&CI[i].o,DT[i]&&DT[i].firstChild])if(g&&g.getAttribute('src')!==v)g.src=v});
+ cRender();if(spmOpen())spmDraw()}
 const cw=d=>((d%CN)+CN+CN/2)%CN-CN/2,cmod=v=>((Math.round(v)%CN)+CN)%CN;
-function cRender(){CI.forEach((c,i)=>{const d=cw(i-cp),a=Math.abs(d),t=Math.min(1,a),e=1-t*t*(3-2*t);
+function cRender(){CI.forEach((c,i)=>{const d=cw(i-cp),a=Math.abs(d),t=Math.min(1,a),e=1-t*t*(3-2*t);GL[i].style.opacity=(1-t).toFixed(3);if(DT[i])DT[i].setAttribute('aria-current',a<.5);
+ if(pics){   // one picture melts into the next, drifting a little with the finger; the names pass each other
+  c.el.style.opacity=e.toFixed(3);c.o.style.transform=`translate3d(${(d*34).toFixed(1)}px,0,0) scale(${(1+.05*t).toFixed(4)})`;c.b.style.transform=`translate3d(${(d*70).toFixed(1)}px,0,0)`;c.b.style.opacity=Math.max(0,1-t*1.7).toFixed(3);
+  c.el.style.visibility=a<1?'visible':'hidden';c.el.tabIndex=a<.5?0:-1;c.el.classList.toggle('on',a<.5);return}
  c.el.style.transform=`translate3d(${(d*CSP*(1-.1*t)).toFixed(2)}px,0,0)`;c.o.style.transform=`scale(${(.36+.64*e).toFixed(4)})`;
  c.el.style.opacity=Math.max(0,1-Math.max(0,a-1)*3).toFixed(3);c.b.style.opacity=(.45+.55*e).toFixed(3);c.el.style.zIndex=String(100-Math.round(a*10));c.el.classList.toggle('on',a<.5)})}
 function cStep(ts){const dt=cLast?Math.min(.25,(ts-cLast)/1000):.016;cLast=ts;
  if(!cdr){const K=190,C=2*Math.sqrt(K);let rem=dt;while(rem>0){const h=Math.min(rem,1/120);cv+=((ctg-cp)*K-cv*C)*h;cp+=cv*h;rem-=h}
   if(RM||(Math.abs(ctg-cp)<.0006&&Math.abs(cv)<.003)){cp=ctg;cv=0;cRender();craf=0;cLast=0;cSettle();return}}
+ if(pics&&cUser&&!cdr&&Math.abs(ctg-cp)<.45&&cmod(ctg)!==st.sp)goSpace(cmod(ctg));   // its tabs come in with its picture
  cRender();craf=requestAnimationFrame(cStep)}
 const cKick=()=>{if(!craf){cLast=0;craf=requestAnimationFrame(cStep)}};
 function cSettle(){const i=cmod(cp);if(cUser&&i!==st.sp){cUser=false;goSpace(i)}else cUser=false}
@@ -484,13 +545,15 @@ car.addEventListener('pointermove',e=>{if(!cdr)return;const k=car.getBoundingCli
  if(cdr.m>3)car.classList.add('drag');cp=cdr.p-dx/CSP;const n=performance.now(),dt=(n-cdr.lt)/1000;
  if(dt>0){const vi=-((e.clientX-cdr.lx)/k/CSP)/dt;cdr.v=cdr.v*.55+vi*.45}cdr.lx=e.clientX;cdr.lt=n});
 const cUp=()=>{if(!cdr)return;const d=cdr;cdr=null;car.classList.remove('drag');
+ if(d.m<=3&&pics){cUser=false;const r=car.getBoundingClientRect(),x=(d.x-r.left)/r.width;x<.15?cGo(cmod(ctg-1)):x>.85?cGo(cmod(ctg+1)):spmOpen()?spmShut():spmShow();return}
  if(d.m<=3){const b=d.t.closest&&d.t.closest('.ci');if(b){cGo(+b.dataset.sp);return}}
  const v=performance.now()-d.lt>90?0:d.v;cv=v;ctg=Math.round(cp+Math.max(-1.2,Math.min(1.2,v*.22)));cKick()};
 car.addEventListener('pointerup',cUp);car.addEventListener('pointercancel',cUp);
 car.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();cUser=true;const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
  if(Math.abs(d)>=50&&Number.isInteger(d)&&!e.deltaX){ctg=Math.round(ctg)+Math.sign(d);cKick();return}
  cp+=d/260;ctg=cp;cv=0;cKick();clearTimeout(cWt);cWt=setTimeout(()=>{ctg=Math.round(cp+Math.sign(d)*.25);cKick()},110)},{passive:false});
-cp=ctg=st.sp;cRender();
+car.addEventListener('click',e=>{if(pics&&e.detail===0)spmOpen()?spmShut():spmShow()});   // from the keyboard
+cp=ctg=st.sp;carMake();
 
 /* search: tabs from every Space, Sites only, or ask Jay to build a page */
 /* The web is searched while somebody types, so the results are there when they press Enter. */
@@ -517,7 +580,7 @@ ask.addEventListener('blur',()=>setTimeout(srHide,120));
 function isLight(){return P.mode=='light'||(P.mode=='system'&&matchMedia('(prefers-color-scheme: light)').matches)}
 function apply(){const h=document.documentElement;h.classList.toggle('lm',isLight());h.dataset.ntv=P.ntv;h.dataset.bg=P.bg;h.dataset.tm=P.tm;
  document.querySelectorAll('#cz .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',P[g.dataset.k]===b.dataset.v)));
- $('agsw').setAttribute('aria-checked',P.ag);side()}
+ $('agsw').setAttribute('aria-checked',P.ag);if(pics!==null)carMake();side()}
 $('cz').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b){P[b.closest('.seg').dataset.k]=b.dataset.v;savePrefs();apply();return}
  if(e.target.closest('#agsw')){P.ag=!P.ag;apply();P.ag?agStart():agStop()}});
 $('gear').onclick=e=>{e.stopPropagation();const h=$('cz').classList.toggle('hide');$('gear').setAttribute('aria-expanded',!h)};
@@ -822,12 +885,14 @@ addEventListener("resize", () => { geoResize(); sendLayout(); ovSoon(); });
 /* ---------- looks and settings ---------- */
 function prefsLoad(p) {
   const lk = (SETS || SET0).look || {};
-  if (lk.tabs) p.tm = lk.tabs == "title" ? "title" : "preview";
+  if (lk.spaces) p.sv = lk.spaces == "marbles" ? "marbles" : "photos";
+  if (lk.sidebar) p.gl = lk.sidebar == "solid" ? "solid" : "clear";
+  if (lk.tabs) p.tm = ["title", "grid"].includes(lk.tabs) ? lk.tabs : "list";
   if (lk.change) p.tr = lk.change == "mist" ? "mist" : "zoom";
   if (lk.bg) p.bg = lk.bg; if (lk.ntv) p.ntv = String(lk.ntv);
   if (["dark", "light", "system"].includes(lk.mode)) p.mode = lk.mode;
 }
-function prefsSave() { const lk = { ...((SETS || SET0).look || {}), tabs: P.tm, change: P.tr, bg: P.bg, ntv: P.ntv, mode: P.mode }; HOST.saveSettings({ look: lk, theme: P.mode }); }
+function prefsSave() { const lk = { ...((SETS || SET0).look || {}), spaces: P.sv, sidebar: P.gl, tabs: P.tm, change: P.tr, bg: P.bg, ntv: P.ntv, mode: P.mode }; HOST.saveSettings({ look: lk, theme: P.mode }); }
 try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (P.mode == "system") apply(); }); } catch (e) {}
 function spSave() {
   const p = { bjSet: { ...SP }, searchLayout: +SP.layout || 1, searchPreviews: !!SP.pics, blocker: !!SP.ads, disguise: !!SP.disguise, vpn: !!SP.vpn, sleepAfter: Math.max(0, +SP.sleep || 0) };
@@ -846,6 +911,7 @@ window.__bjSettings = (s) => {
   const before = JSON.stringify(spacesOf(SETS)); SETS = s;
   if (JSON.stringify(spacesOf(s)) !== before) { location.reload(); return; }   // the carousel is built from the Space list
   prefsLoad(P); spLoad(); apply(); appsData(); sendLayout();
+  if (setOpen() && setCat == "spaces" && !setQ) { const m = $("set").querySelector(".smain"), y = m.scrollTop; setDraw(); $("set").querySelector(".smain").scrollTop = y; }
 };
 function zoomBy(d) {
   const z0 = +((SETS || SET0).pageZoom || 1), v = d == 0 ? 1 : Math.round(Math.max(.5, Math.min(2, z0 + d / 100)) * 100) / 100;

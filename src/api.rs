@@ -22,6 +22,9 @@ const RULES: &str = "default-src 'self'; script-src 'self' 'unsafe-inline'; \
     style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; \
     media-src 'self' blob: data: https://ice1.somafm.com; object-src 'none'; base-uri 'none'; form-action 'none'";
 
+/// How far down a page search may look.
+const DEEPEST: f32 = 2600.0;
+
 /// The size search shows pages in (see `ui/search-bridge.js`).
 const SHOWN: [f32; 2] = [1280.0, 860.0];
 
@@ -357,7 +360,9 @@ impl Web {
                     return Reply::fail(400, "not a website");
                 };
                 let had = number("seen").map(|n| n as u32);
-                let picture = self.peek(url, size, number("scale").unwrap_or(1.0), had);
+                let deep = number("deep").unwrap_or(0.0).min(DEEPEST);
+                let scale = number("scale").unwrap_or(1.0);
+                let picture = self.peek(url, size, deep, scale, had);
                 picture.unwrap_or_else(|e| Reply::fail(502, &e))
             }
             "search" => {
@@ -527,10 +532,12 @@ impl Web {
 
     /// A picture of a page no tab shows. With `had` it is the next one after
     /// that, while the page still loads, or word that there is none.
+    /// A look at a page, as far down as `deep`.
     fn peek(
         &self,
         url: Url,
         size: [f32; 2],
+        deep: f32,
         scale: f32,
         had: Option<u32>,
     ) -> Result<Reply, String> {
@@ -538,7 +545,7 @@ impl Web {
         let Some(look) = self.peeks.look(&self.tabs.net, url, size, had)? else {
             return Ok(Reply::fail(404, "no change"));
         };
-        let pixels = size.map(|n| (n * scale) as u32);
+        let pixels = [size[0], size[1].max(deep)].map(|n| (n * scale) as u32);
         let frame = (self.artist).draw(look.id, look.page, Part::All, pixels, scale, 0.0)?;
         let mut r = picture(frame, "");
         for (_, about) in &mut r.more {

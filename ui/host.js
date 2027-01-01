@@ -487,7 +487,7 @@ document.addEventListener("visibilitychange", wake);
 const pageCalls = {
   info: () => ({ name: settings().name, tabCount: tabs.filter((t) => t.url).length, spaces: settings().spaces.map((s) => ({ ...s, tabs: inSpace(s.id).filter((t) => t.url).length })) }),
   go: (q) => load(tab(), q),
-  look: () => ({ light: light(), layout: +(settings().searchLayout || 1), previews: true }),
+  look: () => { const b = settings().bjSet || {}; return { light: light(), layout: +(settings().searchLayout || 1), previews: true, into: b.into || "sharp", tour: b.tour !== false }; },
   layout: (n) => { store.settings.searchLayout = +n; keep(); },
   answer: (m) => jay.answerFor(m),
   switchSpace: (id) => switchSpace(id),
@@ -515,6 +515,7 @@ function tint() {
   for (const t of tabs) {
     const d = t.frame && t.frame.contentDocument; if (!d) continue;
     if (d.documentElement?.dataset.theme) d.documentElement.dataset.theme = light() ? "light" : "dark";
+    if (d.documentElement) d.documentElement.style.colorScheme = light() ? "light" : "dark"; // the window shows through only if they agree
     for (const s of d.styleSheets) { try { for (const r of s.cssRules) if (r.media && (r.bjTint || /prefers-color-scheme/.test(r.conditionText))) { r.bjTint = true; r.media.mediaText = light() ? "all" : "not all"; } } catch { /* a sheet still loading */ } }
   }
 }
@@ -585,6 +586,7 @@ const calls = {
   getSettings: () => settings(),
   saveSettings: (p) => {
     const z = zoom(); const was = rules(); store.settings = { ...settings(), ...(p || {}) }; keep(); if (rules() !== was) ask("rules", settings()); look(); if (zoom() !== z) sizes();
+    for (const t of tabs) if (t.frame && /^bluejay:\/\/search/.test(t.url)) try { t.frame.contentWindow.bjLook(pageCalls.look()); } catch { /* it still opens */ }
     emit("settings", settings()); return settings();
   },
   layout, dragRects, overlay: () => {}, splashDone: () => {}, pageSnapshot: () => null,

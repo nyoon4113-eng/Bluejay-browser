@@ -12,6 +12,8 @@ const MOST: usize = 10;
 
 /// Results that [`fit`] at least this well are worth showing.
 const GOOD: f32 = 0.5;
+/// How much of it each result must be about when the whole was not good.
+const CLOSE: f32 = 0.6;
 
 struct Found {
     url: String,
@@ -38,9 +40,26 @@ fn words_of(text: &str) -> Vec<String> {
     let words = all.split(|c: char| !c.is_alphanumeric());
     words
         .filter(|w| !w.is_empty() && !SMALL.contains(&format!(" {w} ")))
-        .map(|w| w.strip_suffix('s').filter(|w| w.len() > 2).unwrap_or(w))
+        .map(one_of)
         .map(str::to_owned)
         .collect()
+}
+
+/// A word without its plural: volcanoes, jays.
+fn one_of(word: &str) -> &str {
+    let oes = word.strip_suffix("es").filter(|w| w.ends_with('o'));
+    let one = oes.or_else(|| word.strip_suffix('s'));
+    one.filter(|w| w.len() > 2).unwrap_or(word)
+}
+
+/// How much of what was looked for one result is about, 0 to 1.
+fn about(f: &Found, wanted: &[String]) -> f32 {
+    if wanted.is_empty() {
+        return 1.0;
+    }
+    let text = format!("{} {} {}", f.title, f.snippet, f.url).to_lowercase();
+    let has = wanted.iter().filter(|w| text.contains(w.as_str())).count();
+    has as f32 / wanted.len() as f32
 }
 
 /// How much of what was looked for the first results are about, 0 to 1. A
@@ -51,15 +70,7 @@ fn fit(found: &[Found], wanted: &[String]) -> f32 {
     if first.is_empty() {
         return 0.0;
     }
-    if wanted.is_empty() {
-        return 1.0;
-    }
-    let one = |f: &Found| {
-        let text = format!("{} {} {}", f.title, f.snippet, f.url).to_lowercase();
-        let has = wanted.iter().filter(|w| text.contains(w.as_str())).count();
-        has as f32 / wanted.len() as f32
-    };
-    first.iter().map(one).sum::<f32>() / first.len() as f32
+    first.iter().map(|f| about(f, wanted)).sum::<f32>() / first.len() as f32
 }
 
 /// Searches of the last minutes, so that one made while somebody types is
@@ -140,6 +151,17 @@ fn web(net: &Fetcher, words: &str) -> Value {
             break;
         }
     }
+    // A search engine may answer with pages about one small word of a
+    // question. Those go, and Wikipedia is asked as well.
+    if score < GOOD {
+        best.retain(|f| about(f, &wanted) >= CLOSE);
+        let more = encyclopedia(net, words);
+        let known: Vec<String> = best.iter().map(|f| f.url.clone()).collect();
+        let more = more.into_iter().filter(|f| !known.contains(&f.url));
+        best.extend(more.filter(|f| about(f, &wanted) >= CLOSE));
+        best.truncate(MOST);
+        score = fit(&best, &wanted);
+    }
     if best.is_empty() {
         return json!({"results": [], "error": "The search did not come back. Check your connection and try again."});
     }
@@ -150,6 +172,41 @@ fn web(net: &Fetcher, words: &str) -> Value {
             "host": host.trim_start_matches("www.")})
     });
     json!({"results": each.collect::<Vec<_>>(), "good": score >= GOOD})
+}
+
+/// What Wikipedia has about the words.
+fn encyclopedia(net: &Fetcher, words: &str) -> Vec<Found> {
+    let ask = [
+        ("action", "query"),
+        ("list", "search"),
+        ("format", "json"),
+        ("srlimit", "8"),
+        ("srsearch", words),
+    ];
+    let Ok(url) = Url::parse_with_params("https://en.wikipedia.org/w/api.php", ask) else {
+        return Vec::new();
+    };
+    let page = net.get(&url).ok().filter(|p| p.ok());
+    page.map_or_else(Vec::new, |p| articles(&String::from_utf8_lossy(&p.bytes)))
+}
+
+fn articles(answer: &str) -> Vec<Found> {
+    let answer: Value = serde_json::from_str(answer).unwrap_or_default();
+    let each = answer["query"]["search"].as_array().into_iter().flatten();
+    each.filter_map(|a| {
+        let title = a["title"].as_str()?;
+        let mut url = Url::parse("https://en.wikipedia.org/wiki/").ok()?;
+        url.path_segments_mut()
+            .ok()?
+            .pop()
+            .push(&title.replace(' ', "_"));
+        Some(Found {
+            url: url.into(),
+            title: format!("{title} - Wikipedia"),
+            snippet: plain(a["snippet"].as_str().unwrap_or("")),
+        })
+    })
+    .collect()
 }
 
 fn bing(page: &str) -> Vec<Found> {
@@ -303,7 +360,7 @@ fn base64(text: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Found, GOOD, bing, duck, fit, plain, words_of};
+    use super::{CLOSE, Found, GOOD, about, articles, bing, duck, fit, one_of, plain, words_of};
 
     #[test]
     fn results_are_read_from_bing() {
@@ -351,6 +408,30 @@ mod tests {
         let good = [page("Blue Jay life history", "They store food for winter")];
         assert!(fit(&good, &wanted) >= GOOD);
         assert_eq!(fit(&[], &wanted), 0.0);
+    }
+
+    #[test]
+    fn a_result_about_one_small_word_is_not_about_the_question() {
+        let wanted = words_of("how do blue jays store food");
+        let of = |title: &str| Found {
+            url: "https://example.com/".into(),
+            title: title.into(),
+            snippet: String::new(),
+        };
+        assert!(about(&of("DO Definition & Meaning"), &wanted) < CLOSE);
+        assert!(about(&of("Where a blue jay keeps its food"), &wanted) >= CLOSE);
+        assert_eq!(one_of("volcanoes"), "volcano");
+        assert_eq!(one_of("jays"), "jay");
+    }
+
+    #[test]
+    fn articles_are_read_from_an_encyclopedias_answer() {
+        let all = articles(
+            r#"{"query":{"search":[{"title":"Blue jay","snippet":"It <b>stores</b> food"}]}}"#,
+        );
+        assert_eq!(all[0].url, "https://en.wikipedia.org/wiki/Blue_jay");
+        assert_eq!(all[0].snippet, "It stores food");
+        assert!(articles("not json").is_empty());
     }
 
     #[test]

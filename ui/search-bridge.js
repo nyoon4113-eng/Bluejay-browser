@@ -11,20 +11,24 @@ async function first(url) { const f = await look(url, 0); if (f && !f.done) rest
 async function finish(url, seen) { rest.delete(url); for (let last = false; !last;) { const f = await look(url, seen); if (!f) return; ({ seen, done: last } = f); } }
 async function draw(url) { if (!rest.has(url)) await first(url); if (rest.has(url)) await finish(url, rest.get(url)); }
 async function look(url, seen) {
-  const r = await get("peek", { of: url, w: 1280, h: 860, scale: 0.7, seen }); if (!r.ok) return null;
+  const got = await picture({ of: url, seen }); if (!got) return null;
+  pic(url, got.src, got.f.done ? "final" : "early");
+  return got.f;
+}
+async function picture(q) {
+  const r = await get("peek", { w: 1280, h: 860, scale: 0.7, ...q }); if (!r.ok) return null;
   const f = JSON.parse(r.headers.get("x-frame")), [w, h] = f.size, px = new Uint8ClampedArray(await r.arrayBuffer());
   // One that comes out blank is worth less than the page's title and words.
   let ink = 0, all = 0; for (let i = 4000; i < px.length; i += 404) { all++; if (Math.abs(px[i] - px[0]) + Math.abs(px[i + 1] - px[1]) + Math.abs(px[i + 2] - px[2]) > 24) ink++; }
   if (ink < all * 0.006) return f;
   const c = new OffscreenCanvas(w, h); c.getContext("2d").putImageData(new ImageData(px, w, h), 0, 0);
-  pic(url, URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })), f.done ? "final" : "early");
-  return f;
+  return { f, src: URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })) };
 }
 function next() { if (line.length) return first(line.shift()); const [url, seen] = rest.entries().next().value; return finish(url, seen); }
 function more() { while (busy < 4 && (line.length || rest.size)) { busy++; next().catch(() => {}).finally(() => { busy--; more(); }); } }
 const want = (urls) => { for (const u of urls) if (!asked.has(u)) { asked.add(u); line.push(u); } more(); };
 const calls = {
-  theme: async () => { const l = (await page.look()) || {}; document.documentElement.dataset.theme = l.light ? "light" : "dark"; return { layout: l.layout, previews: l.previews, live: false, device: { tier: "balanced", snaps: 4, og: true } }; },
+  theme: async () => { const l = (await page.look()) || {}; document.documentElement.dataset.theme = l.light ? "light" : "dark"; return { layout: l.layout, into: l.into, tour: l.tour, previews: l.previews, live: false, device: { tier: "balanced", snaps: 4, og: true } }; },
   setLayout: async (n) => page.layout(n),
   web, known: async () => null, warm: async (q) => { await web(q); },
   search: async (q) => {
@@ -41,6 +45,7 @@ const calls = {
   news: async (q) => { const r = await web(q + " latest news"); return { news: r.good ? r.results : [], error: r.error }; },
   sitePics: async (urls) => { want(urls); return { ok: true }; }, sitePicNow: async (u) => { if (line.includes(u) || rest.has(u) || !asked.has(u)) { asked.add(u); const at = line.indexOf(u); if (at >= 0) line.splice(at, 1); draw(u).catch(() => {}); } return { ok: true }; }, onSitePic: (f) => { pic = f; },
   sitePreviews: async (urls) => { for (const u of urls) { const src = "/api/preview?of=" + encodeURIComponent(u), i = new Image(); i.onload = () => { if (i.naturalWidth >= 200) og(u, src); }; i.src = src; } }, onSiteOg: (f) => { og = f; },
+  siteTall: async (u) => { const t = await picture({ of: u, deep: 2600 }).catch(() => null); return t && t.src; },   // the page further down than it shows
   onSiteSrc: () => {},
 };
 window.cipherPage = calls;

@@ -517,7 +517,7 @@ dependencies = [
 
 [[package]]
 name = "blue-jay"
-version = "0.7.3"
+version = "0.8.0"
 dependencies = [
  "arti-client",
  "include_dir",

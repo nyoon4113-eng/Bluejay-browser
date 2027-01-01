@@ -379,6 +379,7 @@ pub fn peek(
         coming = engine.fetch_pictures(net);
     }
     engine.finish();
+    dress(&mut engine);
     // The pictures that come soon show together, and then the rest: a slow
     // one at the bottom does not hold up those at the top.
     let (began, mut shown) = (Instant::now(), false);
@@ -400,6 +401,30 @@ pub fn peek(
     }
     Ok(look(&mut engine))
 }
+
+/// Waits for style sheets that the scripts of a page asked for again, as when
+/// they write its head anew: without them it is bare text.
+fn dress(engine: &mut Engine) {
+    let began = Instant::now();
+    while began.elapsed() < DRESSED && engine.run_script(BARE).is_err() {
+        let until = began.elapsed() + Duration::from_millis(30);
+        while began.elapsed() < until {
+            let now = began.elapsed().as_secs_f64() * 1000.0;
+            if engine.next_tick().is_some_and(|due| due <= now) {
+                engine.tick(now);
+            }
+            std::thread::sleep(Duration::from_millis(3));
+        }
+    }
+}
+
+/// Fails while the page has a style sheet with nothing in it.
+const BARE: &str = "for (const l of document.querySelectorAll('link[rel=stylesheet i][href]')) {
+    let n = 1;
+    try { n = l.sheet ? l.sheet.cssRules.length : 0; } catch {}
+    if (!n) throw 0;
+}";
+const DRESSED: Duration = Duration::from_secs(4);
 
 /// How long pictures may take to be in the second look at a page, and how
 /// long the last look waits for all of them.

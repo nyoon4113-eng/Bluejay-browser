@@ -16,7 +16,7 @@
     const timer = once ? 0 : setInterval(ask, 400); ask();
   });
   const send = (method, args) => post({ type: "call", id: 0, method, args });
-  const api = { info: () => call("info", []), weather: () => call("weather", []), setArea: (t) => call("setArea", [t]), icons: (h) => call("icons", [h]), go: (q) => send("go", [q]), openRewards: () => send("openRewards", []), openIdentity: () => send("openIdentity", []), switchSpace: (id) => send("switchSpace", [id]), siteWarm: (u) => send("siteWarm", [u]), note: (t) => send("note", [t]), look: () => call("look", []), layout: (n) => send("layout", [n]), answer: (m) => call("answer", [m], true), allowRisky: (u, insecure) => call("allowRisky", [u, !!insecure]) };
+  const api = { info: () => call("info", []), weather: () => call("weather", []), setArea: (t) => call("setArea", [t]), icons: (h) => call("icons", [h]), go: (q) => send("go", [q]), open: (u) => send("open", [u]), home: () => call("home", []), homeOff: (l) => send("homeOff", [l]), panel: (p) => send("panel", [p]), openRewards: () => send("openRewards", []), openIdentity: () => send("openIdentity", []), switchSpace: (id) => send("switchSpace", [id]), siteWarm: (u) => send("siteWarm", [u]), note: (t) => send("note", [t]), look: () => call("look", []), layout: (n) => send("layout", [n]), answer: (m) => call("answer", [m], true), allowRisky: (u, insecure) => call("allowRisky", [u, !!insecure]) };
   const stub = (name) => new Proxy(function () {}, { apply: () => Promise.resolve(/list$/i.test(name) ? [] : {}), get: (_t, p) => (typeof p !== "string" || p === "then" ? undefined : stub(p)) });
   window.cipherPage = new Proxy(api, { get: (t, n) => (n in t ? t[n] : typeof n !== "string" || n === "then" ? undefined : stub(n)) });
 })();

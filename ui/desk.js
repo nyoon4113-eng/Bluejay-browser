@@ -7,7 +7,7 @@ const MOST = 100 * 1024 * 1024, PAPERS = ["#ffe27a", "#ffc9a3", "#ffc2d4", "#cfc
 const X = '<svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7M9.5 2.5l-7 7"/></svg>';
 const GRIP = '<svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v6H4M10 10 3 3"/></svg>';
 const at = (id) => "/api/file?id=" + id;
-const keep = () => fetch(at("desk"), { method: "POST", body: JSON.stringify(THINGS.map(({ id, s, k, at, w, r, t, url, mime, size, paper }) => ({ id, space: S[s].id, k, at, w, r, t, url, mime, size, paper }))) }).catch(() => {});
+const keep = () => fetch(at("desk"), { method: "POST", body: JSON.stringify(THINGS.map(({ id, s, k, at, w, r, t, url, mime, size, paper, wires, a }) => ({ id, space: S[s].id, k, at, w, r, t, url, mime, size, paper, wires, a }))) }).catch(() => {});
 let keepT = 0; const keepSoon = () => { clearTimeout(keepT); keepT = setTimeout(keep, 250); };
 const big = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 const site = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
@@ -23,15 +23,16 @@ async function blobOf(t) {
 
 // ---------- on the canvas ----------
 function mount(t) {
-  const el = t.el = document.createElement("div"); el.className = "thing " + (t.k === "note" ? "memo" : t.k); el.tabIndex = 0; el.dataset.thing = t.id; el.setAttribute("role", "group"); el.setAttribute("aria-label", { note: "Note", image: "Picture", pdf: "PDF", file: "File", link: "Link" }[t.k] + (t.t ? ": " + t.t : ""));
-  t.place = () => { const [W] = B.size(); Object.assign(el.style, { left: t.x + "px", top: t.y + "px", width: t.w * W + "px", height: t.w * W * t.r + "px" }); };
+  const el = t.el = document.createElement("div"); el.className = "thing " + (t.k === "note" ? "memo" : t.k); el.tabIndex = 0; el.dataset.thing = t.id; el.setAttribute("role", "group"); el.setAttribute("aria-label", { note: "Note", image: "Picture", pdf: "PDF", file: "File", link: "Link", ask: "Ask Jay" }[t.k] + (t.t ? ": " + t.t : ""));
+  t.place = () => { const [W] = B.size(); Object.assign(el.style, { left: t.x + "px", top: t.y + "px", width: t.w * W + "px", height: t.w * W * t.r + "px" }); if (t.k === "ask") el.style.setProperty("--k", t.w / ASK.w); wiresSoon(); };
   const foot = (b, s) => `<div class="ft"><b>${esc(b)}</b><small>${esc(s)}</small></div>`;
   if (t.k === "note") { el.style.setProperty("--paper", t.paper || PAPERS[0]); el.innerHTML = '<div class="in"><div class="tx" role="textbox" aria-label="Note"></div></div><button class="tc" aria-label="Another color"><svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.200"/><path d="M6 1.800v8.400" /><path d="M6 1.800a4.200 4.200 0 0 1 0 8.400" fill="currentColor"/></svg></button>'; el.querySelector(".tx").textContent = t.t || ""; }
+  else if (t.k === "ask") el.innerHTML = `<div class="in"><div class="ah">${$("logo").innerHTML}Ask Jay</div><div class="al"></div><textarea aria-label="What to ask" placeholder="What do you want to know?">${esc(t.t || "")}</textarea><div class="ab"><button data-a="ask">Ask</button><button data-a="report">Make a report</button></div><div class="said" aria-live="polite">${esc(t.a || "")}</div></div>`;
   else if (t.k === "image") { el.innerHTML = '<div class="in"></div>'; blobOf(t).then((u) => { if (u) el.firstChild.innerHTML = `<img src="${u}" alt="${esc(t.t || "")}">`; }); }
   else if (t.k === "link") { el.innerHTML = `<div class="in"><div class="bd"><span class="ext" style="--ink:#4a5f8f">${esc(site(t.url)[0].toUpperCase())}</span></div>${foot(t.t || site(t.url), site(t.url))}</div>`; face(t); }
   else el.innerHTML = `<div class="in"><div class="bd"><span class="ext" style="--ink:${INKS[ext(t.t)] || "#5b6b8c"}">${esc(ext(t.t).toUpperCase().slice(0, 4))}</span></div>${foot(t.t, big(t.size || 0))}</div>`;
   el.insertAdjacentHTML("beforeend", `<button class="tx0" aria-label="Take away">${X}</button><button class="tz" aria-label="Change the size">${GRIP}</button>`);
-  world.append(el); hands(t);
+  world.append(el); hands(t); if (t.k === "ask") asker(t);
 }
 /* A link shows the site's own picture, or else how the page looks. */
 async function face(t) {
@@ -62,7 +63,7 @@ function hands(t) {
   const el = t.el; let d = null;
   el.addEventListener("pointerdown", (e) => {
     if (B.st().lv === "tab") return; if (el.classList.contains("edit")) { e.stopPropagation(); return; }
-    e.stopPropagation(); if (e.button) return; const b = e.target.closest("button"); if (b && !b.matches(".tz")) return;
+    e.stopPropagation(); if (e.button || e.target.closest("textarea,.said")) return; const b = e.target.closest("button"); if (b && !b.matches(".tz")) return;
     d = { x: e.clientX, y: e.clientY, ox: t.x, oy: t.y, w: t.w, size: !!b, far: 0 }; el.setPointerCapture(e.pointerId); el.style.zIndex = ++top;
   });
   el.addEventListener("pointermove", (e) => {
@@ -83,7 +84,7 @@ function hands(t) {
     if (e.target.closest(".tx0")) remove(t);
     else if (e.target.closest(".tc")) { t.paper = PAPERS[(PAPERS.indexOf(t.paper || PAPERS[0]) + 1) % PAPERS.length]; el.style.setProperty("--paper", t.paper); keepSoon(); }
   });
-  el.addEventListener("wheel", (e) => { if (el.classList.contains("edit")) e.stopPropagation(); }, { passive: true });
+  el.addEventListener("wheel", (e) => { const a = e.target.closest(".said,textarea"); if (el.classList.contains("edit") || a && a.scrollHeight > a.clientHeight + 2 && !e.ctrlKey) e.stopPropagation(); }, { passive: true });
   el.addEventListener("keydown", (e) => {
     if (el.classList.contains("edit")) { e.stopPropagation(); if (e.key === "Escape") { el.querySelector(".tx").blur(); el.focus({ preventScroll: true }); } return; }
     if (e.target !== el) return; if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(t); } else if (e.key === "Enter") { e.preventDefault(); press(t); }
@@ -91,7 +92,7 @@ function hands(t) {
   if (t.k === "note") { const x = el.querySelector(".tx"); x.addEventListener("input", () => { t.t = x.innerText.replace(/\n$/, ""); keepSoon(); }); x.addEventListener("blur", () => { el.classList.remove("edit"); x.contentEditable = "false"; if (!t.t.trim()) { THINGS.splice(THINGS.indexOf(t), 1); el.remove(); B.labels(); } keep(); }); }
 }
 async function press(t) {
-  if (t.k === "note") return edit(t);
+  if (t.k === "note") return edit(t); if (t.k === "ask") return t.el.querySelector("textarea").focus({ preventScroll: true });
   if (t.k === "link") return B.open(t.url);
   const u = await blobOf(t); if (!u) return toast("That file is not there any more");
   if (t.k === "image") return look(`<img src="${u}" alt="${esc(t.t || "")}">`);
@@ -103,6 +104,73 @@ function look(h) {
   const o = document.createElement("div"); o.className = "dlook"; o.innerHTML = `<div>${h}</div><button aria-label="Close">${X}</button>`; $("stage").append(o); o.lastChild.focus();
   const shut = () => { o.remove(); removeEventListener("keydown", esc2, true); }, esc2 = (e) => { if (e.key === "Escape") { e.stopPropagation(); shut(); } };
   addEventListener("keydown", esc2, true); o.addEventListener("click", (e) => { if (e.target === o || e.target.closest(".dlook>button")) shut(); });
+}
+
+// ---------- connecting ----------
+/* A wire says what belongs to a question: Jay reads what is connected to his card and nothing else. A page is known by its
+   address (tabs get new numbers every time), a thing by its id. */
+const ASK = { k: "ask", w: 0.82, r: 0.66 };
+/* Made as big as it can be read at the zoom it is made in. */
+const askNew = () => ({ ...ASK, w: Math.min(2.2, Math.max(ASK.w, 330 / B.cam().s / B.size()[0])) });
+const wires = document.createElementNS("http://www.w3.org/2000/svg", "svg"); wires.id = "wires"; wires.setAttribute("aria-hidden", "true"); world.prepend(wires);
+const nodes = () => { const si = B.st().sp, [W, H] = B.size(), seen = new Set(); return [...B.tabs().filter((t) => t.s === si && /^https?:/.test(t.url || "") && !seen.has(t.url) && seen.add(t.url)).map((t) => ({ ref: "p:" + t.url, name: t.t, x: t.x, y: t.y, w: W, h: H, el: t.el })), ...THINGS.filter((t) => t.s === si && t.k !== "ask").map((t) => ({ ref: "t:" + t.id, name: t.k === "note" ? (t.t || "Note").split("\n")[0].slice(0, 40) : t.t || site(t.url || "") || "Picture", thing: t, x: t.x, y: t.y, w: t.w * W, h: t.w * W * t.r, el: t.el }))]; };
+const asks = () => THINGS.filter((t) => t.k === "ask" && t.s === B.st().sp), rope = (a, b, c, d) => { const k = Math.max(60, Math.abs(c - a) * 0.45); return `M${a} ${b}C${a + k} ${b} ${c - k} ${d} ${c} ${d}`; };
+let loose = null, wireQ = 0; const pts = new Map();
+function wiresSoon() { if (!wireQ) wireQ = requestAnimationFrame(() => { wireQ = 0; wiresDraw(); }); }
+window.bjWires = wiresSoon;
+function wiresDraw() {
+  const N = nodes(), A = asks(), [W] = B.size(), by = new Map(N.map((n) => [n.ref, n])); let h = "";
+  for (const a of A) for (const r of a.wires || []) { const n = by.get(r); if (!n) continue; const p = rope(n.x + n.w, n.y + n.h / 2, a.x, a.y + Math.min(a.w * W * a.r / 2, 260)); h += `<path d="${p}"/>` + (a.busy ? `<path class="busy" d="${p}"/>` : ""); }
+  if (loose) h += `<path class="new" d="${rope(...loose)}"/>`; if (wires._h !== h) wires.innerHTML = wires._h = h;
+  for (const [ref, e] of pts) if (!by.has(ref)) { e.remove(); pts.delete(ref); }
+  for (const n of N) {
+    let e = pts.get(n.ref); if (!e) { pts.set(n.ref, e = document.createElement("button")); e.className = "pt"; port(e, n.ref); world.append(e); }
+    const to = A.some((a) => (a.wires || []).includes(n.ref)); e.style.left = n.x + n.w + "px"; e.style.top = n.y + n.h / 2 + "px"; e.classList.toggle("to", to); e.classList.toggle("all", !!A.length || !!loose);
+    const say = to ? `Disconnect ${n.name}` : `Connect ${n.name} to Jay`; if (e.title !== say) { e.title = say; e.setAttribute("aria-label", say); }
+  }
+  for (const a of A) chips(a, by);
+}
+function chips(a, by) {
+  const l = (a.wires || []).filter((r) => by.has(r)), h = l.map((r) => `<button data-off="${esc(r)}" aria-label="Disconnect ${esc(by.get(r).name)}"><span>${esc(by.get(r).name)}</span>${X}</button>`).join("") || "Drag the dot on a page, a note or a file to here. I read only what you connect.", e = a.el.querySelector(".al");
+  if (e._h !== h) { e.innerHTML = e._h = h; for (const b of a.el.querySelectorAll(".ab button")) b.disabled = !l.length || a.busy; grow(a); }
+}
+/* His card is as tall as what is in it. */
+function grow(a) { const [W] = B.size(), i = a.el.firstChild; a.el.classList.add("sizing"); const h = i.scrollHeight + 46; a.el.classList.remove("sizing"); a.r = Math.min(1.7, Math.max(0.4, h / (ASK.w * W))); a.place(); }
+const link = (a, ref, on) => { a.wires = (a.wires || []).filter((r) => r !== ref); if (on) a.wires.push(ref); if (a.wires.length > 12) { a.wires.pop(); toast("Jay reads up to 12 things at once"); } wiresSoon(); keepSoon(); };
+function port(e, ref) {
+  let d = null; const spotAt = (ev) => { const c = B.cam(), [VW, VH] = B.view0(), [x, y] = B.rel(ev); return [c.cx + (x - VW / 2) / c.s, c.cy + (y - VH / 2) / c.s]; };
+  const under = (x, y) => { const [W] = B.size(), m = 24 / B.cam().s; return asks().find((a) => x > a.x - m && x < a.x + a.w * W + m && y > a.y - m && y < a.y + a.w * W * a.r + m); };
+  e.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); if (ev.button || B.st().lv === "tab") return; d = { x: ev.clientX, y: ev.clientY, far: 0 }; e.setPointerCapture(ev.pointerId); });
+  e.addEventListener("pointermove", (ev) => { if (!d) return; d.far = Math.max(d.far, Math.hypot(ev.clientX - d.x, ev.clientY - d.y)); if (d.far < 5) return; const n = nodes().find((q) => q.ref === ref), [x, y] = spotAt(ev), a = under(x, y); if (!n) return; loose = [n.x + n.w, n.y + n.h / 2, x, y]; asks().forEach((q) => q.el.classList.toggle("aim", q === a)); wiresSoon(); });
+  const end = async (ev) => {
+    if (!d) return; const was = d; d = null; loose = null; asks().forEach((q) => q.el.classList.remove("aim")); wiresSoon(); if (ev.type !== "pointerup") return;
+    const [x, y] = spotAt(ev), a = under(x, y), on = asks().filter((q) => (q.wires || []).includes(ref));
+    if (was.far >= 5) { if (a) link(a, ref, true); else if (was.far > 40 && !on.length) { const [W, H] = B.size(); await add(B.st().sp, { ...askNew(), wires: [ref] }, null, null, [x / W, y / H - 0.15]); } else on.forEach((q) => link(q, ref, false)); }
+    else if (on.length) on.forEach((q) => link(q, ref, false));
+    else if (asks().length) link(asks().at(-1), ref, true); else await add(B.st().sp, { ...askNew(), wires: [ref] }, null);
+  };
+  e.addEventListener("pointerup", end); e.addEventListener("pointercancel", end); e.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); const on = asks().filter((q) => (q.wires || []).includes(ref)); if (on.length) on.forEach((q) => link(q, ref, false)); else if (asks().length) link(asks().at(-1), ref, true); } });
+}
+world.addEventListener("pointerover", (e) => { const c = e.target.closest(".card,.thing"); if (!c) return; const n = nodes().find((q) => q.el === c); for (const [r, p] of pts) p.classList.toggle("near", !!n && r === n.ref); });
+const PLAIN = { image: "pictures", pdf: "PDFs", file: "that kind of file" };
+async function words(n) {
+  if (!n.thing) return window.bjHost.readPage(n.ref.slice(2)); const t = n.thing;
+  if (t.k === "note") return t.t; if (t.k === "link") return window.bjHost.readPage(t.url); if (t.k === "file" && isText(t)) { const u = await blobOf(t); return u ? (await fetch(u)).text() : ""; } return "";
+}
+function asker(t) {
+  const q = t.el.querySelector("textarea"), out = t.el.querySelector(".said"), say = (s) => { t.a = s; out.textContent = s; grow(t); };
+  const go = async (report) => {
+    if (t.busy) return; const N = nodes().filter((n) => (t.wires || []).includes(n.ref)); if (!N.length) return toast("Connect something to Jay first");
+    t.busy = true; t.el.querySelectorAll(".ab button").forEach((b) => { b.disabled = true; }); wiresSoon(); say(`Reading ${N.length} ${N.length === 1 ? "thing" : "things"}…`);
+    try {
+      const got = await Promise.all(N.map((n) => words(n).catch(() => ""))), items = N.map((n, i) => ({ name: n.name, url: n.thing ? n.thing.url : n.ref.slice(2), text: got[i] })).filter((x) => x.text && x.text.trim()), none = N.filter((_, i) => !got[i] || !got[i].trim());
+      const miss = none.length ? "\n\nI could not read " + none.map((n) => n.name + (n.thing && PLAIN[n.thing.k] ? ` (I can't read ${PLAIN[n.thing.k]} yet)` : "")).join(", ") + "." : "";
+      if (!items.length) say(miss.trim()); else { say("Thinking…"); const r = await window.bjHost.fromItems({ question: q.value.trim(), items, report }); say((r.answer || r.error).replace(/\*\*/g, "") + (r.error ? "" : miss)); }
+    } catch (e) { console.error("ask:", e); say("That did not work, sir. Ask me again."); }
+    t.busy = false; t.el.querySelectorAll(".ab button").forEach((b) => { b.disabled = false; }); wiresSoon(); keep();
+  };
+  q.addEventListener("input", () => { t.t = q.value; keepSoon(); }); q.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(false); } if (e.key === "Escape") q.blur(); });
+  t.el.addEventListener("click", (e) => { const o = e.target.closest("[data-off]"), a = e.target.closest("[data-a]"); if (o) link(t, o.dataset.off, false); else if (a) go(a.dataset.a === "report"); });
 }
 
 // ---------- putting things there ----------
@@ -118,9 +186,9 @@ function spot(si, w, r, xy) {
   }
   return best;
 }
-async function add(si, v, xy, body) {
+async function add(si, v, xy, body, put) {
   B.pin(si);   // what is there stays there
-  const t = { id: crypto.randomUUID(), s: si, w: 0.5, r: 0.75, t: "", ...v }; t.at = spot(si, t.w, t.r, xy); const [W, H] = B.size(); t.x = t.at[0] * W; t.y = t.at[1] * H;
+  const t = { id: crypto.randomUUID(), s: si, w: 0.5, r: 0.75, t: "", ...v }; t.at = put || spot(si, t.w, t.r, xy); const [W, H] = B.size(); t.x = t.at[0] * W; t.y = t.at[1] * H;
   if (body) { const r = await fetch(at("desk-" + t.id), { method: "POST", body }).catch(() => null); if (!r || !r.ok) { toast("That could not be kept"); return null; } blobs[t.id] = URL.createObjectURL(new Blob([body], { type: t.mime })); }
   mount(t); THINGS.push(t); t.el.style.zIndex = ++top; B.tidy(); B.labels(); B.ui(); t.place(); t.el.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }); keep();
   if (!xy) B.show(t);
@@ -170,11 +238,11 @@ addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey
 // ---------- the bar ----------
 const bar = document.createElement("div"); bar.className = "dbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Put on the canvas");
 const ic = (p) => `<svg width="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-bar.innerHTML = `<button data-d="note">${ic('<path d="M2.500 2.500h11v7l-4 4h-7zM9.500 13.500v-4h4"/>')}Note</button><button data-d="file">${ic('<path d="M8 3v10M3 8h10"/>')}Add files</button><button data-d="tidy">${ic('<rect x="2.500" y="2.500" width="4.500" height="4.500" rx="1"/><rect x="9" y="2.500" width="4.500" height="4.500" rx="1"/><rect x="2.500" y="9" width="4.500" height="4.500" rx="1"/><rect x="9" y="9" width="4.500" height="4.500" rx="1"/>')}Tidy pages</button>`; $("stage").append(bar);
+bar.innerHTML = `<button data-d="note">${ic('<path d="M2.500 2.500h11v7l-4 4h-7zM9.500 13.500v-4h4"/>')}Note</button><button data-d="ask">${ic('<circle cx="3.500" cy="4" r="1.800"/><circle cx="3.500" cy="12" r="1.800"/><circle cx="12" cy="8" r="2.300"/><path d="M5.200 4.600 9.900 7M5.200 11.400 9.900 9"/>')}Ask Jay</button><button data-d="file">${ic('<path d="M8 3v10M3 8h10"/>')}Add files</button><button data-d="tidy">${ic('<rect x="2.500" y="2.500" width="4.500" height="4.500" rx="1"/><rect x="9" y="2.500" width="4.500" height="4.500" rx="1"/><rect x="2.500" y="9" width="4.500" height="4.500" rx="1"/><rect x="9" y="9" width="4.500" height="4.500" rx="1"/>')}Tidy pages</button>`; $("stage").append(bar);
 const note = async (xy) => { const t = await add(B.st().sp, { k: "note", paper: PAPERS[0], w: 0.6, r: 0.8 }, xy); if (t) edit(t); };
 bar.addEventListener("click", (e) => {
   const d = e.target.closest("button")?.dataset.d;
-  if (d === "note") note(); else if (d === "tidy") { B.loose(); B.tidy(); B.labels(); B.go("space", B.st().sp); }
+  if (d === "note") note(); else if (d === "ask") add(B.st().sp, { ...askNew(), wires: [] }, null).then((t) => t && press(t)); else if (d === "tidy") { B.loose(); B.tidy(); B.labels(); B.go("space", B.st().sp); }
   else if (d === "file") { const f = document.createElement("input"); f.type = "file"; f.multiple = true; f.onchange = async () => { const si = B.st().sp; for (const x of f.files) await file(si, x, null); }; f.click(); }
 });
 view.addEventListener("dblclick", (e) => { if (B.st().lv !== "tab" && !e.target.closest(".card,.thing")) note(B.rel(e)); });
@@ -182,7 +250,7 @@ view.addEventListener("dblclick", (e) => { if (B.st().lv !== "tab" && !e.target.
 // ---------- what was there last time ----------
 fetch(at("desk")).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) => {
   for (const v of l) { const s = S.findIndex((x) => x.id === v.space); if (s < 0 || !Array.isArray(v.at)) continue; const t = { ...v, s, x: 0, y: 0 }; mount(t); THINGS.push(t); }
-  B.tidy(true); THINGS.forEach((t) => t.place()); B.labels(); B.ui(true);
+  B.tidy(true); THINGS.forEach((t) => t.place()); B.labels(); B.ui(true); wiresSoon();
 });
 window.bjDesk = { hover, drop };
 }

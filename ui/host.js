@@ -190,7 +190,30 @@ function iconOf(t) {
 }
 function remember(t) {
   if (settings().disguise) return;                              // masked: nothing is written down
-  store.history = [{ url: t.url, title: t.title, host: hostOf(t.url), at: Date.now() }, ...(store.history || []).filter((x) => x.url !== t.url)].slice(0, 400); keep();
+  store.history = [{ url: t.url, title: t.title, host: hostOf(t.url), at: Date.now() }, ...(store.history || []).filter((x) => x.url !== t.url)].slice(0, 400);
+  // And every visit by itself, for the visual history.
+  const l = visits(), one = { u: t.url, t: t.title, s: t.space, at: Date.now() }; if (l[0] && l[0].u === t.url && one.at - l[0].at < 300000) l.shift();
+  l.unshift(one); const gone = new Set(l.splice(500).map((v) => v.u)); for (const v of l) gone.delete(v.u); gone.forEach(dropShot); keep();
+}
+const visits = () => store.visits || (store.visits = (store.history || []).map((h) => ({ u: h.url, t: h.title, s: settings().spaces[0].id, at: h.at })));
+/* The picture of a page in the history is a small file on this computer. Pages with a password box get none. */
+function shotId(u) { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b) + i | 0; } return "shot-" + (a >>> 0).toString(16) + (b >>> 0).toString(16); }
+const dropShot = (u) => fetch("/api/file?id=" + shotId(u) + "&gone=1").catch(() => {});
+function shotSoon(t, image) {
+  clearTimeout(t.shotAt); const u = t.url, had = (t.fields || []).some((f) => f.kind === "password"); if (had || settings().disguise) return;
+  t.shotAt = setTimeout(async () => {
+    if (!visits().some((v) => v.u === u)) return; const c = new OffscreenCanvas(image.width, image.height), s = new OffscreenCanvas(560, Math.round(560 * image.height / image.width)); c.getContext("2d").putImageData(image, 0, 0);
+    const g = s.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, s.width, s.height); const b = await s.convertToBlob({ type: "image/jpeg", quality: 0.8 });
+    if (visits().some((v) => v.u === u) && !settings().disguise) fetch("/api/file?id=" + shotId(u), { method: "POST", body: b }).catch(() => {});
+  }, 900);
+}
+/* The words of a page that may not be open: a tab that is there is read as it is, any other page is opened out of sight. */
+let unseen = 1e6;
+async function readPage(u) {
+  const t = tabs.find((x) => x.url === u && x.page > 0 && !x.error); if (t) { const v = await ask("look", { tab: t.id }); if (v && v.text) return v.text; }
+  const id = ++unseen; await ask("open", { tab: id, url: u }); let was = "";
+  for (let i = 0; i < 24; i++) { await new Promise((r) => setTimeout(r, 500)); const v = await ask("look", { tab: id }); if (v && v.text && v.text.length > 200 && v.text.length === was.length) break; was = (v && v.text) || was; }
+  ask("close", { tab: id }); return was;
 }
 
 /* ---------- the page box ---------- */
@@ -415,7 +438,7 @@ async function snap(t) {
     if (f.same || t.page !== at) return;
     // A page PRISM draws blank keeps the site's own picture instead.
     const p = blank(f.image) ? "" : await asBlob(f.image); if (t.page !== at) return;
-    newPicture(t); t.pic = p; t.print = f.print; emit("pics", 1);
+    if (p) shotSoon(t, f.image); newPicture(t); t.pic = p; t.print = f.print; emit("pics", 1);
   } catch { /* closed meanwhile */ }
 }
 async function asBlob(image) { const c = new OffscreenCanvas(image.width, image.height); c.getContext("2d").putImageData(image, 0, 0); return URL.createObjectURL(await c.convertToBlob({ type: "image/jpeg", quality: 0.9 })); }
@@ -492,6 +515,16 @@ document.addEventListener("visibilitychange", wake);
 const pageCalls = {
   info: () => ({ name: settings().name, tabCount: tabs.filter((t) => t.url).length, spaces: settings().spaces.map((s) => ({ ...s, tabs: inSpace(s.id).filter((t) => t.url).length })) }),
   go: (q) => load(tab(), q),
+  open: (u) => { if (/^(https?|bluejay):\/\//.test(u)) load(tab(), u); },
+  home: async () => {
+    const read = (id) => fetch("/api/file?id=" + id).then((r) => (r.ok ? r.json() : [])).catch(() => []), [docs, due] = await Promise.all([read("apps-list"), read("reminders")]), end = new Date().setHours(23, 59, 59, 999);
+    const l = visits(), here = l.filter((v) => v.s === space), from = here.length ? here : l, recent = [...new Map(from.map((v) => [v.u, v])).values()].slice(0, 4).map((v) => ({ ...v, pic: "/api/file?id=" + shotId(v.u), host: hostOf(v.u) }));
+    return { name: settings().name, off: settings().homeOff || [], space: (settings().spaces.find((s) => s.id === space) || {}).name, open: inSpace().filter((t) => t.url).length, recent,
+      docs: docs.filter((d) => d.kind === "doc" && !d.trashed).sort((a, b) => b.updated - a.updated).slice(0, 4).map((d) => ({ id: d.id, name: d.name, at: d.updated, report: (d.tags || []).includes("Report") })),
+      due: due.filter((x) => !x.fired && x.at <= end).sort((a, b) => a.at - b.at).slice(0, 3).map((x) => ({ title: x.title, at: x.at })) };
+  },
+  homeOff: (list) => { calls.saveSettings({ homeOff: list.filter((x) => /^[a-z]{1,12}$/.test(x)) }); },
+  panel: (p) => { const b = window.__bj; if (p === "canvas") b.go("space", b.st.sp); else if (p === "hist") b.openLib("hist"); },
   look: () => { const b = settings().bjSet || {}; return { light: light(), layout: +(settings().searchLayout || 1), previews: true, into: b.into || "sharp", tour: b.tour !== false }; },
   layout: (n) => { store.settings.searchLayout = +n; keep(); },
   answer: (m) => jay.answerFor(m),
@@ -609,7 +642,7 @@ const calls = {
   bmList: () => ({ items: bookmarks(), current: null }),
   bmHas: (u) => ({ can: /^https?:/.test(u || ""), on: bookmarks().some((b) => b.url === u) }),
   bmAdd: () => { const t = tab(); if (!t || !t.url || isOwn(t.url)) return { error: "Open a website first" }; bookmarks().unshift({ url: t.url, title: t.title, host: hostOf(t.url) }); keep(); return { ok: true }; },
-  clearHistory: () => { store.history = []; store.memory = []; keep(); ask("forget", {}); return { ok: true }; },
+  clearHistory: () => { new Set(visits().map((v) => v.u)).forEach(dropShot); store.visits = []; store.history = []; store.memory = []; keep(); ask("forget", {}); return { ok: true }; },
   bmRemove: (u) => { store.bookmarks = bookmarks().filter((b) => b.url !== u); keep(); return { ok: true }; },
   barData: () => ({ top: [], recent: (store.history || []).slice(0, 40), archived: [], shot: null }),
   deviceInfo: () => ({ memGB: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, mode: "auto", detected: "balanced", tier: "balanced" }),
@@ -670,5 +703,6 @@ window.bjReady = ask("store").then((s) => {
   for (const t of tabs) if (t.url) { iconOf(t); if (t.asleep) { t.asked = t.url; sitePicture(t); } }
   listen();
 });
-window.bjHost = { tab, tabs: () => tabs, load, newTab, state, store: () => store, private: () => shield.private !== "off" || !!settings().vpn, go: (u) => load(tab(), u), lookUp: (q) => jay.lookUp(q), openTab: (u) => { const t = tabs.find((x) => x.url === u); if (t) choose(t); else newTab(u); } };
+window.bjHost = { tab, tabs: () => tabs, load, newTab, state, store: () => store, private: () => shield.private !== "off" || !!settings().vpn, go: (u) => load(tab(), u), lookUp: (q) => jay.lookUp(q), visits, shotOf: (u) => "/api/file?id=" + shotId(u), readPage, fromItems: (o) => jay.fromItems(o),
+  reopen: (l, on, s) => { if (settings().spaces.some((x) => x.id === s)) switchSpace(s); for (const u of l) if (!inSpace().some((t) => t.url === u)) newTab(u); const t = inSpace().find((x) => x.url === on); if (t) choose(t); }, openTab: (u) => { const t = tabs.find((x) => x.url === u); if (t) choose(t); else newTab(u); } };
 })();

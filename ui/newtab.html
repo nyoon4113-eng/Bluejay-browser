@@ -56,15 +56,30 @@ form button{background:#0a84ff}
  .pills button:hover{background:#fff!important}
  .toast{background:rgba(255,255,255,.9);border-color:rgba(0,0,0,.08);color:#1d1d1f}
 }
+
+/* Home is made of cards that can be taken away and put back. One measure: 8, 12, 16, 24, 32. */
+body{overflow:auto;scrollbar-width:none}.nt{height:auto;min-height:100%;padding:max(56px,6vh) 24px 32px}h1{font-size:clamp(56px,10vh,92px);line-height:1}
+.ed{font-size:13px;color:#b9bdc7}form{margin:24px 0 0;width:min(560px,100%);max-width:none;height:48px;border-radius:24px}form input{font-size:15px;padding-right:110px}form input::placeholder,form svg.s{color:#b9bdc7}form svg.s{top:17px}form button{height:40px;border-radius:20px;font-size:13px;font-weight:600}
+.home{width:min(880px,100%);margin-top:32px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;text-align:left}
+.wd{position:relative;grid-column:span 6;padding:20px 24px;border-radius:18px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);animation:wd .32s cubic-bezier(.2,.9,.25,1) backwards}@keyframes wd{from{opacity:0;translate:0 10px}}.wd.half{grid-column:span 3}
+.wd h2{margin:0 0 12px;font:600 13px/20px var(--f-u);color:#c6cad4}.wd .off{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;opacity:0;transition:opacity .12s,background .12s}.wd:is(:hover,:focus-within) .off{opacity:.85}.wd .off:hover{background:rgba(255,255,255,.14);opacity:1}.wd .off svg{width:11px}
+.jy{display:flex;gap:16px;align-items:center}.jy>svg{width:44px;height:44px;flex:none}.jy b{display:block;font:400 24px/1.25 var(--f-d)}.jy p{margin:4px 0 0;font-size:14px;color:#c6cad4}.jy>div{flex:1;min-width:0;padding-right:24px}
+.rv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.rv button,.rowb{text-align:left;min-width:0}.rv .th{position:relative;display:grid;place-items:center;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.1);font:400 28px var(--f-d);transition:scale .25s cubic-bezier(.2,.9,.25,1)}.rv button:hover .th{scale:1.03}.rv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.rv b,.rowb b{display:block;margin-top:8px;font-size:14px;line-height:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv small,.rowb small{display:block;font-size:13px;line-height:18px;color:#c6cad4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowb{display:flex;align-items:center;gap:12px;width:calc(100% + 16px);margin:0 -8px;padding:8px;border-radius:10px;transition:background .12s}button.rowb:hover{background:rgba(255,255,255,.1)}.rowb b{margin:0}.rowb span{min-width:0;flex:1}.rowb svg{width:18px;flex:none;color:#9cc3ff}
+.wd .say{margin:0;font-size:14px;line-height:20px;color:#c6cad4}.wd .do{margin-top:12px;height:36px;padding:0 16px;border-radius:18px;background:rgba(255,255,255,.14);font-size:13px;font-weight:600}.wd .do:hover{background:rgba(255,255,255,.22)}
+.back{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}.back button{height:36px;padding:0 16px 0 12px;border-radius:18px;font-size:13px;color:#c6cad4;background:rgba(255,255,255,.05)}.back button:hover{background:rgba(255,255,255,.14);color:#fff}.pills{max-width:none;justify-content:flex-start;margin:0}.pills button{font-size:13px}
+@media(max-width:620px){.wd.half{grid-column:span 6}.rv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-color-scheme: light){.ed,.wd h2,.jy p,.rv small,.rowb small,.wd .say,.back button{color:#55585f}form input::placeholder,form svg.s{color:#63666d}.wd{background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 12px 24px -20px rgba(30,40,80,.35)}.wd .do,.rv .th{background:rgba(0,0,0,.07)}.wd .do:hover,.wd .off:hover,button.rowb:hover,.back button:hover{background:rgba(0,0,0,.1);color:#1d1d1f}.back button{background:rgba(255,255,255,.5)}.rowb svg{color:#0060c9}}
 </style>
 </head>
 <body>
 <main class="nt">
  <div class="ed" id="ed"></div>
  <h1 id="day"></h1>
- <div class="let"><small id="from"></small><b id="msg">Good to see you.</b><p id="sub"></p></div>
  <form id="f"><svg class="s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="Ask Jay, or go anywhere" aria-label="Ask Jay, or go anywhere" autocomplete="off" autofocus><button>Ask Jay</button></form>
- <div class="pills" id="pills"></div>
+ <div class="home" id="home"></div>
+ <div class="back" id="back"></div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script src="page-bridge.js"></script>
@@ -73,24 +88,42 @@ const SOON='Coming in the next engine update';function toast(m){const t=document
 const P = window.cipherPage, $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const now = new Date(), DAY = now.toLocaleDateString("en-US", { weekday: "long" }), DATE = now.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-$("ed").textContent = DAY + " edition · " + DATE; $("day").textContent = DAY;
-$("from").textContent = "From Jay · " + now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+$("ed").textContent = DATE; $("day").textContent = DAY;
 /* Searched while somebody types, so the results are there when they press Enter. */
 const early=(()=>{let t=0;const at=(v,n)=>fetch('/api/search?early='+n+'&q='+encodeURIComponent(v)).catch(()=>{});return v=>{clearTimeout(t);v=v.trim();if(v.length<3||/^\S+[.:\/]\S*$/.test(v))return;t=setTimeout(()=>{at(v,1);t=setTimeout(()=>at(v,2),120)},140)}})();
 $("q").addEventListener("input", (e) => early(e.target.value));
 $("f").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q) P.go(q); });
-function draw(info) {
-  const sp = (info && info.spaces) || [], n = (info && info.tabCount) || 0, name = info && info.name;
-  $("msg").textContent = n > 1 ? `${n} tabs are open across your Spaces.` : `Good to see you${name ? ", " + name : ""}.`;
-  $("sub").textContent = sp.filter((s) => s.tabs).map((s) => `${s.name} · ${s.tabs}`).join(", ");
-  $("pills").innerHTML = sp.map((s) => `<button data-sp="${esc(s.id)}">${esc(s.name)} · ${s.tabs || 0} ${s.tabs === 1 ? "tab" : "tabs"}</button>`).join("") + '<button data-soon>Apps</button><button data-soon>Bookmarks</button>';
+/* The cards. Each is made from what is on this computer, and shows only when it has something to say or to start. */
+const X = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m2 2 8 8M10 2l-8 8"/></svg>', PLUS = '<svg width="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" style="margin-right:8px"><path d="M6 1.500v9M1.500 6h9"/></svg>';
+const BIRD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4b8dff" d="M21 7.200c-1.300-.3-2.300-.5-3.100-.9C17.100 4 15 2.300 11.500 1.500c1.100 1.900 1.400 3.700.8 5.200C9.900 7.900 8.200 9.800 7 12.300 5.700 15.100 4 17.200 1.800 18.800c4.600.5 7.900-.7 10.200-2.300 4-.1 7-2.200 7.400-6.400z"/><circle cx="16.200" cy="6.900" r=".9" fill="#0b1020"/></svg>';
+const DOC = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.500h6.500L15 6v11.500H5zM8 10h4M8 13h4"/></svg>', CLOCK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 1.500"/></svg>';
+const hour = (at) => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), ago = (at) => { const m = Math.round((Date.now() - at) / 6e4); return m < 2 ? "Just now" : m < 60 ? m + " minutes ago" : m < 1440 ? Math.round(m / 60) + (m < 90 ? " hour ago" : " hours ago") : new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+const short = (t) => String(t).replace(/\s+[-–|·]\s+[^-–|·]{2,30}$/, "").slice(0, 70);
+const CARDS = {
+  jay: ["Jay’s message", "", (h) => {
+    const r = h.recent[0], hi = now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening", next = h.due[0];
+    const big = next ? `${next.title}, at ${hour(next.at)}.` : r ? `You were on “${short(r.t)}”.` : `${hi}${h.name ? ", " + h.name : ""}.`;
+    const low = next ? (r ? `Before that, you were on “${short(r.t)}”.` : "Nothing else is planned for today.") : r ? `${h.open ? `${h.open} ${h.open === 1 ? "page is" : "pages are"} open in ${h.space}.` : "All of it is closed now."}` : "Open a page and I’ll keep your place for next time.";
+    return `<div class="jy">${BIRD}<div><b>${esc(big)}</b><p>${esc(low)}</p></div>${r ? `<button class="do" style="margin:0 24px 0 0" data-open="${esc(r.u)}">Keep going</button>` : ""}</div>`; }],
+  recent: ["Visited before", "", (h) => h.recent.length ? `<div class="rv">${h.recent.map((v) => `<button data-open="${esc(v.u)}"><span class="th">${esc((v.t || v.host || "?")[0].toUpperCase())}<img src="${esc(v.pic)}" alt="" data-of="${esc(v.u)}"></span><b>${esc(short(v.t || v.host))}</b><small>${ago(v.at)}</small></button>`).join("")}</div>` : '<p class="say">Pages you visit show up here as pictures.</p>'],
+  reports: ["Reports and docs", "half", (h) => (h.docs.length ? h.docs.slice(0, 3).map((d) => `<button class="rowb" data-open="bluejay://docs?id=${esc(d.id)}">${DOC}<span><b>${esc(d.name)}</b><small>${d.report ? "Report by Jay, " : ""}${ago(d.at)[0].toLowerCase() + ago(d.at).slice(1)}</small></span></button>`).join("") : '<p class="say">Connect pages to Jay on the canvas and he writes a report from them.</p>') + '<button class="do" data-panel="canvas">Make a report</button>'],
+  today: ["Today", "half", (h) => (h.due.length ? h.due.map((x) => `<div class="rowb">${CLOCK}<span><b>${esc(x.title)}</b><small>${hour(x.at)}</small></span></div>`).join("") : '<p class="say">No reminders for today.</p>') + '<button class="do" data-open="bluejay://calendar">Open Calendar</button>'],
+};
+let H = null, was = "";
+function draw() {
+  if (!H) return; const on = Object.keys(CARDS).filter((k) => !H.off.includes(k)), half = on.filter((k) => CARDS[k][1]).length === 1;
+  const html = on.map((k, i) => `<section class="wd ${half ? "" : CARDS[k][1]}" data-w="${k}" style="animation-delay:${i * 40}ms">${k === "jay" ? "" : `<h2>${CARDS[k][0]}</h2>`}${CARDS[k][2](H)}<button class="off" data-off="${k}" aria-label="Remove ${CARDS[k][0]}" title="Remove">${X}</button></section>`).join("");
+  if (html !== was) { $("home").innerHTML = was = html; if (draw.again) for (const e of document.querySelectorAll(".wd")) e.style.animation = "none"; draw.again = 1; }
+  $("back").innerHTML = H.off.filter((k) => CARDS[k]).map((k) => `<button data-on="${k}">${PLUS}${CARDS[k][0]}</button>`).join("");
 }
-$("pills").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.sp) P.switchSpace(b.dataset.sp); else toast(SOON);
+document.addEventListener("error", (e) => { const i = e.target; if (i.tagName !== "IMG") return; if (!i.dataset.two) { i.dataset.two = 1; i.src = "/api/preview?of=" + encodeURIComponent(i.dataset.of); } else i.remove(); }, true);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b || !H) return; const d = b.dataset;
+  if (d.open) P.open(d.open); else if (d.panel) P.panel(d.panel);
+  else if (d.off || d.on) { H.off = d.off ? [...H.off, d.off] : H.off.filter((k) => k !== d.on); P.homeOff(H.off); draw(); }
 });
-draw(null);
-if (P && P.info) P.info().then((i) => { if (i && !i.error) draw(i); });
+const fresh = () => P.home().then((h) => { if (h && h.recent) { H = h; draw(); } });
+fresh(); addEventListener("focus", fresh);
 </script>
 </body>
 </html>

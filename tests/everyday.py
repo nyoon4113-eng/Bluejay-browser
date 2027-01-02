@@ -29,7 +29,7 @@ def main():
     data = tempfile.mkdtemp(); app = subprocess.Popen([EXE, "--serve", "8442"], env={**os.environ, "BLUE_JAY_DATA": data}); time.sleep(1.5); shelf = pathlib.Path(data, "cache"); files = lambda: [f for f in shelf.glob("*") if f.is_file()]
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch(channel="chrome"); pg = b.new_page(viewport={"width": 1440, "height": 900}); errors = []; pg.on("pageerror", lambda e: errors.append(str(e))); pg.goto("http://127.0.0.1:8442/")
+            b = p.chromium.launch(channel="chrome"); pg = b.new_page(viewport={"width": 1440, "height": 900}); errors = []; pg.on("pageerror", lambda e: errors.append(str(e) + " " + str(e.stack or "")[:400])); pg.goto("http://127.0.0.1:8442/")
             def until(f, secs=8):
                 end = time.time() + secs
                 while time.time() < end:
@@ -55,7 +55,7 @@ def main():
             pg.click("#hbBm"); check("bookmarks list it", until(lambda: "Page one" in pg.inner_text("#lib"))); pg.click("#lib .rs [data-bk]"); check("a bookmark opens", until(lambda: url() == home + "one"))
             pg.click("#bj-tools .m"); menu = pg.locator("#menu button:visible"); names = [t.split("\n")[0] for t in menu.all_inner_texts()]; check("the menu", {"Apps", "Bookmarks", "History", "Private network", "Mask", "Share", "Screenshot", "Settings"} <= set(names), str(names))
             pg.click("#menu [data-int=hist]"); check("history lists both", until(lambda: "Page one" in pg.inner_text("#lib") and "Page two" in pg.inner_text("#lib")), pg.inner_text("#lib")[:200])
-            pg.locator("#lib .hrow", has_text="Page two").click(); check("a page in it opens", until(lambda: url() == home + "two"))
+            big = lambda: pg.inner_text("#lib .tnow h4"); pg.locator("#lib .tvs", has_text="Page one").last.click(); check("the line of time goes back to a page", until(lambda: big() == "Page one")); pg.wait_for_timeout(500); pg.locator("#lib .tvs", has_text="Page two").last.click(); check("and on again", until(lambda: big() == "Page two")); pg.wait_for_timeout(500); pg.click("#lib .tgo[data-open]"); check("a page in it opens", until(lambda: url() == home + "two"))
             pg.click("#bj-tools .m"); pg.click("#menu [data-zm='10']"); check("bigger words", until(lambda: js("bjHost.store().settings.pageZoom") > 1), str(js("bjHost.store().settings.pageZoom"))); pg.click("#menu [data-zm='0']"); check("and back", until(lambda: js("bjHost.store().settings.pageZoom") == 1))
             if "hide" in pg.get_attribute("#menu", "class"): pg.click("#bj-tools .m")
             pg.click("#menu [data-int=share]"); check("sharing shows the address", until(lambda: home + "two" in pg.inner_text("#shr") or "127.0.0.1" in pg.inner_text("#shr")), pg.inner_text("#shr")[:200]); pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
@@ -88,6 +88,18 @@ def main():
             t = pg.locator(".thing:not(.off)"); t.hover(); t.locator(".tx0").click(); check("a thing is taken away", until(lambda: len(desk()) == 3)); pg.keyboard.press("Control+z"); check("and comes back", until(lambda: len(desk()) == 4))
             check("they are kept", until(lambda: len(js("fetch('/api/file?id=desk').then(r => r.json())")) == 4)); pg.click('#crumbs [data-goto="1"]'); pg.wait_for_timeout(700); pg.click("#crumbs [data-go=fit]"); pg.wait_for_timeout(700); pg.locator("#world .card.cur").click(position={"x": 40, "y": 20}); check("a page on the canvas opens", until(lambda: not canvas())); pg.wait_for_timeout(900)
             pg.click("#bj-tools .c"); pg.wait_for_timeout(900); check("the canvas is out", js("document.documentElement.classList.contains('cv')")); pg.locator("#world .card.cur").click(); check("a page on it opens", until(lambda: not js("document.documentElement.classList.contains('cv')")))
+            # Home's cards, connecting to Jay, the visual history, and a canvas that is gone while a page is open.
+            check("the canvas and its dots are gone behind a page", until(lambda: js("['#world', '#grid'].every(q => getComputedStyle(document.querySelector(q)).visibility === 'hidden')")))
+            js("u => bjHost.newTab(u)", home + "one"); check("a page to connect", showing("Page one"), url()); js("bjHost.newTab('')"); pg.wait_for_timeout(900); fresh = pg.frame_locator("#bj-page iframe.on")
+            check("home shows what was visited", until(lambda: "Page one" in fresh.locator("[data-w=recent]").inner_text())); fresh.locator("[data-w=today]").hover(); fresh.locator("[data-off=today]").click()
+            check("a card is taken away", until(lambda: js("bjHost.store().settings.homeOff") == ["today"]) and fresh.locator("[data-w=today]").count() == 0); fresh.locator("[data-on=today]").click(); check("and put back", until(lambda: fresh.locator("[data-w=today]").count() == 1))
+            fresh.locator("[data-panel=canvas]").click(); pg.wait_for_timeout(1000); pg.click(".dbar [data-d=ask]"); pg.wait_for_timeout(900); dot, card = pg.locator('.pt[title*="Page one"]').first.bounding_box(), pg.locator(".thing.ask").bounding_box()
+            pg.mouse.move(dot["x"] + 9, dot["y"] + 9); pg.mouse.down(); pg.mouse.move(card["x"] + 60, card["y"] + 30, steps=8); pg.mouse.up(); wires = lambda: js("__bjDesk.THINGS.find(t => t.k === 'ask').wires"); check("a page is connected by dragging its dot", until(lambda: len(wires()) == 1 and wires()[0].endswith("/one")), wires())
+            js("window.__was = bjHost.fromItems; bjHost.fromItems = async (o) => { window.__got = o; return { answer: 'Seen [1]' } }; 0"); pg.locator(".thing.ask textarea").fill("What is it?"); pg.click(".thing.ask [data-a=ask]")
+            check("Jay gets only what is connected", until(lambda: js("window.__got && __got.items.length === 1 && __got.question === 'What is it?' && __got.items[0].text.length > 0"))); check("and answers on his card", until(lambda: "Seen [1]" in pg.inner_text(".thing.ask .said"))); js("bjHost.fromItems = window.__was; 0")
+            pg.click(".thing.ask [data-off]"); check("a wire comes off", until(lambda: not wires())); pg.locator("#world .card.cur").click(position={"x": 30, "y": 20}); pg.wait_for_timeout(900)
+            shots = lambda: list(pathlib.Path(data, "apps").glob("shot-*")); check("a visited page keeps a picture", until(shots)); js("__bj.openLib('hist')"); pg.wait_for_timeout(500); check("history is a line of time", pg.locator("#lib .tvs").count() >= 1 and "Page one" in pg.inner_text("#lib .tnow"), pg.inner_text("#lib")[:160])
+            pg.click("#lib [data-hclr]"); pg.click("#lib [data-hclr]"); check("clearing it takes the pictures too", until(lambda: not shots()), shots()); pg.keyboard.press("Escape"); pg.wait_for_timeout(400)
             js("bjHost.store().settings.vpn = true"); js("fetch('/api/rules', {method: 'POST', body: JSON.stringify(bjHost.store().settings)})"); pg.wait_for_timeout(300); ASKED.clear(); js("u => bjHost.newTab(u)", home + "leak"); pg.wait_for_timeout(1500)
             check("while the private network connects, nothing goes out", not ASKED and "error.html" in js("bjHost.tab().frame.src"), str(ASKED)); check("nothing went wrong in the window", not errors, str(errors[:4])); b.close()
     finally: app.terminate()

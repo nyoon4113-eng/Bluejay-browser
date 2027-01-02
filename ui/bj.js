@@ -40,15 +40,28 @@ const now=new Date(),DAY=now.toLocaleDateString('en-US',{weekday:'long'}),DATE=n
 const T=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 
 /* Spaces come from settings.spaces, tabs from the engine's state (load, further down) */
-const S=spacesOf(SET0);
+const S=spacesOf(SET0);let st=null,flight=null;
 
 /* layout of the world */
-let W=geoW(),H=geoH();const G=140,RG=230,GAP=1100;let CW=2*W+G;
-const homeX=si=>si*(CW+GAP);
-const slot=(si,k)=>({x:homeX(si)+(k%2)*(W+G),y:Math.floor(k/2)*(H+RG)});
+let W=geoW(),H=geoH();const G=130,RG=300;
+/* Every Space has a canvas of its own, without an end. On it are its pages and the things put there (desk.js). What was
+   placed by hand stays where it is (at: in window sizes from the middle of the canvas); other pages take the free places. */
+const THINGS=[],BAR=64,DOCK=50;                            // the bars lie over the top and the foot of the canvas, a view is between them
+const NEED=S.map(()=>({x:0,y:0,w:1,h:1})),CAMS=[];          // what is on each canvas, and where each was looked at last
+const colsOf=n=>{let best=2,top=0;for(let c=2;c<=6;c++){const q=Math.min(W/(c*(W+G)),(H-BAR-DOCK)/(Math.ceil(n/c)*(H+RG)));if(q>top*1.02){top=q;best=c}}return best};   // as many as make the pages biggest
+function tidy(still){const on=!still&&document.documentElement.classList.contains('cv'),spots=new Map();
+ S.forEach((_,si)=>{const own=tabs.filter(t=>t.s===si),hard=THINGS.filter(t=>t.s===si).map(t=>({x:t.at[0]*W,y:t.at[1]*H,w:t.w*W,h:t.w*W*t.r})),free=own.filter(t=>!t.at),cols=colsOf(Math.max(1,own.length));
+  for(const t of own)if(t.at){const q={x:t.at[0]*W,y:t.at[1]*H,w:W,h:H};hard.push(q);spots.set(t,q)}
+  let k=0;for(const t of free){let q;do{q={x:(k%cols)*(W+G),y:Math.floor(k/cols)*(H+RG),w:W,h:H};k++}while(k<400&&hard.some(o=>o.x<q.x+W+40&&o.x+o.w>q.x-40&&o.y<q.y+H+120&&o.y+o.h>q.y-40));spots.set(t,q)}
+  const all=[...hard,...own.map(t=>spots.get(t))];if(!all.length)all.push({x:0,y:0,w:2*W+G,h:H});const x=Math.min(...all.map(q=>q.x)),y=Math.min(...all.map(q=>q.y));
+  NEED[si]={x,y,w:Math.max(...all.map(q=>q.x+q.w))-x,h:Math.max(...all.map(q=>q.y+q.h))-y}});
+ const move=(t,x,y)=>{const ox=t.x,oy=t.y;t.x=x;t.y=y;if(!t.el||ox===x&&oy===y)return;t.cap?place(t):t.place();
+  if(on&&!RM&&isFinite(ox))for(const e of[t.el,t.cap])e&&e.animate([{translate:`${ox-x}px ${oy-y}px`},{translate:'0 0'}],{duration:420,easing:EASE})};
+ for(const[t,q]of spots)move(t,q.x,q.y);for(const t of THINGS)move(t,t.at[0]*W,t.at[1]*H);
+ if(st&&st.lv=='tab'&&!flight&&cur()){cam=cardCam(cur());draw()}}
 let tabs=[],closed=[[],[],[]];
 const save=()=>posSave();
-load();
+load();tidy();
 const P={pc:'auto',sv:'photos',gl:'clear',tm:'list',ntv:'2',bg:'sky',tr:'zoom',ag:false,mode:'dark'};
 prefsLoad(P);
 const savePrefs=()=>prefsSave();
@@ -71,28 +84,24 @@ const fav=t=>t.fi?`<span class="fav fi"><img src="${esc(t.fi)}" alt=""></span>`:
 
 /* world */
 const world=$('world'),view=$('view');
-S.forEach((s,si)=>world.insertAdjacentHTML('beforeend',`<div class="glow" data-g="${si}" style="background:radial-gradient(closest-side,${s.c}66,transparent)"></div><div class="slab" data-s="${si}" style="--c:${s.c}">${esc(s.name)}<small></small></div>`));
+view.insertAdjacentHTML('beforeend','<div class="cvh"><b></b><span>Drop a picture, a PDF, a link or a file here, or double-click to write a note</span></div>');
 function mount(t){const el=document.createElement('div');el.className='card';el.dataset.id=t.id;el.setAttribute('role','button');el.setAttribute('aria-label','Open '+t.t);
  const cap=document.createElement('div');cap.className='cap2';world.append(el,cap);t.el=el;t.cap=cap;paint(t);place(t)}
-function paint(t){put(t.el,page(t));t.el.style.setProperty('--c',S[t.s].c);put(t.cap,fav(t)+esc(t.t))}
-function place(t){t.el.style.width=W+'px';t.el.style.height=H+'px';t.el.style.left=t.x+'px';t.el.style.top=t.y+'px';t.cap.style.left=t.x+4+'px';t.cap.style.top=t.y+H+'px'}
+function paint(t){put(t.el,page(t));t.el.style.setProperty('--c',S[t.s].c);put(t.cap,fav(t)+`<span>${esc(t.t)}</span>`)}
+function place(t){t.el.style.width=W+'px';t.el.style.height=H+'px';t.el.style.left=t.x+'px';t.el.style.top=t.y+'px';t.cap.style.left=t.x+4+'px';t.cap.style.top=t.y+H+'px';t.cap.style.setProperty('--w',W)}
 tabs.forEach(t=>mount(t));
 const byId=id=>tabs.find(t=>t.id===id);
-function boxOf(si,ex){const cs=tabs.filter(c=>c.s===si&&c!==ex);if(!cs.length)return{x:homeX(si),y:0,w:W,h:H,empty:1};
- const x1=Math.min(...cs.map(c=>c.x)),y1=Math.min(...cs.map(c=>c.y)),x2=Math.max(...cs.map(c=>c.x+W)),y2=Math.max(...cs.map(c=>c.y+H));return{x:x1,y:y1,w:x2-x1,h:y2-y1}}
-function labels(ex){S.forEach((s,si)=>{const b=boxOf(si,ex),l=world.querySelector(`.slab[data-s="${si}"]`),g=world.querySelector(`.glow[data-g="${si}"]`);
- l.style.left=b.x+'px';l.style.top=b.y-330+'px';l.querySelector('small').textContent=`${cnt(si)} tabs`;
- Object.assign(g.style,{left:b.x-500+'px',top:b.y-700+'px',width:b.w+1000+'px',height:b.h+1300+'px'})})}
+function labels(){const e=view.querySelector('.cvh'),si=st?st.sp:0;e.classList.toggle('on',!cnt(si)&&!THINGS.some(t=>t.s===si));e.firstChild.textContent=S[si].name}
 labels();
 
 /* camera */
 const RX=CX0,RY=CY0;let VW=W,VH=H;
 const fit=(r,p)=>{const s=Math.min((VW-2*p)/r.w,(VH-2*p)/r.h);return{cx:r.x+r.w/2,cy:r.y+r.h/2,s}};
 const cardCam=t=>({cx:t.x+W/2,cy:t.y+H/2,s:1});
-const spaceCam=si=>{const b=boxOf(si);return fit({x:b.x,y:b.y-150,w:b.w,h:b.h+260},50)};
-function allCam(){const x1=Math.min(...tabs.map(c=>c.x))-120,y1=Math.min(...tabs.map(c=>c.y))-480,x2=Math.max(...tabs.map(c=>c.x+W),...S.map((_,i)=>boxOf(i).x+1400))+120,y2=Math.max(...tabs.map(c=>c.y+H))+200;return fit({x:x1,y:y1,w:x2-x1,h:y2-y1},40)}
-const smin=()=>allCam().s*.7;
-const T0=tabs.find(t=>t.eid===ST0.activeId)||tabs[0];let st={lv:'tab',sp:T0.s,id:T0.id},cam=cardCam(T0),anim=0;
+const under=(r,p)=>{const s=Math.min((VW-2*p)/r.w,(VH-BAR-DOCK-2*p)/r.h);return{cx:r.x+r.w/2,cy:r.y+r.h/2-(BAR-DOCK)/2/s,s}};
+const spaceCam=si=>{const n=NEED[si],c=under({x:n.x,y:n.y,w:n.w,h:n.h+150},36);if(c.s>.5){c.cy+=(BAR-DOCK)/2*(1/c.s-1/.5);c.s=.5}return c};
+const smin=()=>Math.min(.05,spaceCam(st.sp).s*.5);
+const T0=tabs.find(t=>t.eid===ST0.activeId)||tabs[0];st={lv:'tab',sp:T0.s,id:T0.id};let cam=cardCam(T0),anim=0;
 const lastOf=[];S.forEach((_,i)=>lastOf[i]=(tabs.find(t=>t.s===i)||{}).id);
 const cur=()=>byId(st.id)||tabs[0];
 const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -104,13 +113,11 @@ function draw(){
  const tx=RX+VW/2-cam.cx*cam.s,ty=RY+VH/2-cam.cy*cam.s;world.style.transform=seat(cam);
  let a=90*cam.s;while(a<34)a*=2;const gr=$('grid');if(near('grid',a,.05))gr.style.backgroundSize=`${a}px ${a}px,${2*a}px ${2*a}px`;
  const g2=2*a;gr.style.transform=`translate(${((tx-a/2)%g2+g2)%g2-g2}px,${((ty-a/2)%g2+g2)%g2-g2}px)`;
- const out=1-sm(.9,1,cam.s),aS=allCam().s;
+ const out=1-sm(.9,1,cam.s);
  if(near('out',out,.04)){$('stage').style.setProperty('--out',out);view.style.setProperty('--out',out)}
  if(near('s',cam.s,cam.s*.03))view.style.setProperty('--s',cam.s);
- if(near('cap',sm(.12,.18,cam.s)*(1-sm(.55,.75,cam.s)),.05))view.style.setProperty('--cap',near.cap);
- if(near('lab',1-sm(aS*1.25,aS*1.6,cam.s),.05))view.style.setProperty('--lab',near.lab)}
+ if(near('cap',sm(.07,.1,cam.s)*(1-sm(.85,.97,cam.s)),.05))view.style.setProperty('--cap',near.cap);}
 /* A flight is worked out once and handed to the compositor, so it stays smooth whatever else is going on. */
-let flight=null;
 /* Every move is a spring that comes to rest without swinging. Taking over while one is on its way keeps its speed. */
 const spring=(w,v0,T)=>{const x=t=>1-(1+(w-v0)*t)*Math.exp(-w*t),end=x(T);return r=>x(r*T)/end};
 const speed=()=>{if(!flight)return null;const f=flight,r=Math.min(1,(performance.now()-f.t0)/f.dur),d=.02,q=Math.max(0,r-d),a=f.at(q),b=f.at(q+d),t=d*f.dur/1000;
@@ -139,26 +146,26 @@ function mistTo(t){halt();view.querySelectorAll('.slideold,.mist').forEach(o=>o.
  old.animate([{opacity:1},{opacity:0}],{duration:RM?1:240,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=()=>{old.remove();ovSoon()};
  t.el.animate([{opacity:0,transform:'scale(1.012)'},{opacity:1,transform:'scale(1)'}],{duration:RM?1:320,delay:0,easing:'cubic-bezier(.16,.84,.24,1)',fill:'backwards'}).onfinish=()=>ui()}
 function sweep(){const s=$('stage');if(!s)return;s.classList.remove('sweep');void s.offsetWidth;s.classList.add('sweep');clearTimeout(sweep.t);sweep.t=setTimeout(()=>s.classList.remove('sweep'),900)}
+/* Another Space: its canvas comes in where it was left. */
+function canvasOf(si){halt();CAMS[st.sp]={...cam};const way=si>st.sp?1:-1;st={lv:CAMS[si]?'free':'space',sp:si,id:st.id};cam=CAMS[si]?{...CAMS[si]}:spaceCam(si);draw();
+ if(!RM)world.animate([{opacity:0,translate:`${way*70}px 0`},{opacity:1,translate:'0 0'}],{duration:360,easing:EASE})}
 function go(lv,arg,quick){if(lv=='tab'&&!QUIET){const t0=typeof arg=='string'?byId(arg):arg;if(t0)hostGo(t0)}
  if(lv=='tab'){const t=typeof arg=='string'?byId(arg):arg;if(!t)return;const wasTab=st.lv=='tab',ps=st.sp;lastOf[t.s]=t.id;
   if(wasTab&&t.s!==ps)sweep();
-  if(wasTab&&t.s!==ps&&P.tr=='mist'){mistTo(t);ui(true);return}
+  if(wasTab&&t.s!==ps){mistTo(t);ui(true);return}
   st={lv:'tab',sp:t.s,id:t.id};
-  if(wasTab&&t.s!==ps){st.lv='free';ui(true);st.lv='tab';fly(cardCam(t),ui,760);return}
   if(wasTab){halt();cam=cardCam(t);draw();ui();return}                         // another tab: its page is ready, so it just comes to the front
-  fly(cardCam(t),ui)}
- else if(lv=='space'){if(st.sp!==arg)sweep();st={lv,sp:arg,id:st.id};fly(spaceCam(arg),ui)}
- else{st={lv:'all',sp:st.sp,id:st.id};fly(allCam(),ui)}
+  fly(cardCam(t),()=>{cam=cardCam(t);draw();ui()})}
+ else{const si=lv=='space'?arg:st.sp;if(st.lv=='tab'||st.sp===si){st={lv:'space',sp:si,id:st.id};fly(spaceCam(si),ui)}else canvasOf(si)}
  ui(true)}
 function firstOf(si){return byId(lastOf[si])&&byId(lastOf[si]).s===si?byId(lastOf[si]):tabs.find(t=>t.s===si)}
 function goSpace(si){if(st.lv=='tab'){const t=firstOf(si);t?go('tab',t):newTab(si)}else go('space',si)}
 function ui(early){Promise.resolve().then(ovSync);
  const tab=st.lv=='tab',t=cur(),s=S[st.sp];
  tabs.forEach(c=>{c.el.classList.toggle('on',c===t&&!tab);c.el.classList.toggle('cur',c===t)});
- view.classList.toggle('free',!tab);$('zbtn').classList.toggle('hide',!tab);$('crumbs').classList.toggle('hide',tab);
+ view.classList.toggle('free',!tab);for(const c of[...tabs,...THINGS]){const o=c.s!==st.sp;c.el.classList.toggle('off',o);c.cap&&c.cap.classList.toggle('off',o)}labels();$('zbtn').classList.toggle('hide',!tab);$('crumbs').classList.toggle('hide',tab);
  $('oval').classList.toggle('hide',!(tab&&early!==true&&t.u));$('ourl').textContent=t.u;starDraw();if(!tab){$('si2').classList.add('hide');if(!$('find').classList.contains('hide'))closeFind()}if(!tab)$('menu').classList.add('hide');
- const ct=t.s===st.sp?t:firstOf(st.sp);
- put($('crumbs'),`<button class="z" data-z="out" aria-label="Zoom out">−</button><span class="sep"></span><button data-go="all" aria-current="${st.lv=='all'}">All Spaces</button><button data-go="space" aria-current="${st.lv=='space'}"><span class="orb" style="--c:${s.c}"></span>${esc(s.name)}</button>${ct?`<button data-go="tab">${esc(ct.t)}</button>`:''}<span class="sep"></span><button class="z" data-z="in" aria-label="Zoom in">+</button>`);
+ put($('crumbs'),`<button class="z" data-z="out" aria-label="Zoom out">−</button><span class="sep"></span>${S.map((x,i)=>`<button data-goto="${i}" aria-current="${i===st.sp}"><img src="${esc(picSrc(i))}" alt="">${esc(x.name)}</button>`).join('')}<span class="sep"></span><button class="z" data-z="in" aria-label="Zoom in">+</button><button data-go="fit">Overview</button>`);
  side()}
 
 /* sidebar */
@@ -208,8 +215,6 @@ function sideFit(){const sd=$('side'),cl=$('closed'),me=sd.querySelector('.me'),
 }
 
 /* tabs: new, close, restore, live page */
-function freeSpot(si){const k=cnt(si),b=boxOf(si);if(b.empty)return{x:b.x,y:0};let p=slot(si,k);
- const hit=p=>tabs.some(t=>Math.abs(t.x-p.x)<W*.6&&Math.abs(t.y-p.y)<H*.6);let n=k;while(hit(p)&&n<k+40)p=slot(si,++n);return p}
 /* Library panel: Apps and Bookmarks, never a page of their own */
 const L={v:'apps',cat:'All',fold:0,ang:0,hov:-1,newU:''};
 const ao=(k,n,cls='')=>`<span class="orb ao ${cls}" style="--c:${k}"><b>${esc(mono(n))}</b></span>`;
@@ -525,9 +530,9 @@ function glassOf(i,src){const g=GL[i];if(g.dataset.of===src)return;g.dataset.of=
 const dots=document.createElement('div');dots.className='sdt';dots.setAttribute('role','group');dots.setAttribute('aria-label','Go to a Space');dots.innerHTML=S.slice(0,5).map((s,i)=>`<button data-to="${i}" aria-label="${esc(s.name)}" title="${esc(s.name)}"><img alt=""></button>`).join('');$('side').append(dots);const DT=[...dots.children];
 dots.addEventListener('click',e=>{const b=e.target.closest('button');if(b){spmShut();cGo(+b.dataset.to)}});
 /* A picture dropped on a Space becomes its picture. */
-$('side').addEventListener('dragover',e=>{if(pics&&[...e.dataTransfer.items].some(x=>x.type.startsWith('image/'))){e.preventDefault();car.classList.add('drop')}});
+$('side').addEventListener('dragover',e=>{if(pics&&e.target.closest('#car')&&[...e.dataTransfer.items].some(x=>x.type.startsWith('image/'))){e.preventDefault();car.classList.add('drop')}});
 $('side').addEventListener('dragleave',e=>{if(!$('side').contains(e.relatedTarget))car.classList.remove('drop')});
-$('side').addEventListener('drop',e=>{car.classList.remove('drop');const f=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/'));if(!f||!pics)return;e.preventDefault();const u=URL.createObjectURL(f);picOwn(st.sp,u).then(()=>URL.revokeObjectURL(u))});
+$('side').addEventListener('drop',e=>{car.classList.remove('drop');const f=[...e.dataTransfer.files].find(x=>x.type.startsWith('image/'));if(!f||!pics||!e.target.closest('#car'))return;e.preventDefault();const u=URL.createObjectURL(f);picOwn(st.sp,u).then(()=>URL.revokeObjectURL(u))});
 function carMake(){const want=P.sv!='marbles';document.documentElement.classList.toggle('bj-glass',P.gl!='solid');
  if(pics!==want){pics=want;spmShut();document.documentElement.classList.toggle('bj-pics',pics);
   car.innerHTML=S.map((x,i)=>pics?`<button class="ci ph" data-sp="${i}" aria-haspopup="dialog" tabindex="-1"><img alt="" draggable="false"><b>${esc(x.name)}${CHEV('M2.5 4.5 6 8l3.5-3.5')}</b></button>`:`<button class="ci" data-sp="${i}" style="--c:${x.c}" tabindex="-1"><span class="orb" style="--c:${x.c}">${BIRD}</span><b>${esc(x.name)}</b></button>`).join('');
@@ -611,30 +616,30 @@ $('side').addEventListener('pointerdown',e=>{if(e.button||e.pointerType=='touch'
 $('prev').addEventListener('keydown',e=>{if(e.key=='Enter')go('tab',$('prev').dataset.tab)});
 
 /* crumbs and zoom */
-const out=()=>st.lv=='tab'||st.lv=='free'&&cam.s>.5?go('space',st.sp):st.lv=='space'||st.lv=='free'?go('all'):0;
-const into=()=>st.lv=='all'?go('space',st.sp):go('tab',cur().s===st.sp?cur():firstOf(st.sp));
+const zoom=f=>{const s=Math.min(1,Math.max(smin(),cam.s*f));st.lv='free';fly({...cam,cy:cam.cy+(BAR-DOCK)/2*(1/cam.s-1/s),s},ui)};
+const out=()=>st.lv=='tab'?go('space',st.sp):zoom(1/1.5),into=()=>zoom(1.5);
 $('zbtn').onclick=out;
 $('crumbs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.z)return b.dataset.z=='out'?out():into();
- const g=b.dataset.go;g=='all'?go('all'):g=='space'?go('space',st.sp):into()};
+ if(b.dataset.goto)return go('space',+b.dataset.goto);
+ go('space',st.sp)};
 
 /* canvas input: zoom, pan, drag a page, drop it on a Space */
 let wt=0;
 function zoomAt(f,mx,my){halt();
  const px=cam.cx+(mx-VW/2)/cam.s,py=cam.cy+(my-VH/2)/cam.s,s=Math.min(1,Math.max(smin(),cam.s*f));
- cam={cx:px-(mx-VW/2)/s,cy:py-(my-VH/2)/s,s};if(st.lv=='tab'&&s<.995){st.lv='free';ui(true)}draw()}
-function snap(){
- if(cam.s>.55){let b=tabs[0],d=1e18;for(const c of tabs){const q=(c.x+W/2-cam.cx)**2+(c.y+H/2-cam.cy)**2;if(q<d){d=q;b=c}}go('tab',b)}
- else if(cam.s>Math.sqrt(spaceCam(st.sp).s*allCam().s)){let b=0,d=1e18;S.forEach((s,i)=>{const bx=boxOf(i),q=(bx.x+bx.w/2-cam.cx)**2+(bx.y+bx.h/2-cam.cy)**2;if(q<d){d=q;b=i}});go('space',b)}
- else go('all')}
+ cam={cx:px-(mx-VW/2)/s,cy:py-(my-VH/2)/s,s};if(s<.995&&st.lv!='free'){st.lv='free';ui(true)}draw()}
+/* Zoomed all the way into a page, it opens; anywhere else the canvas stays as it was left. */
+function snap(){const b=cam.s>.88&&tabs.find(c=>c.s===st.sp&&cam.cx>c.x&&cam.cx<c.x+W&&cam.cy>c.y&&cam.cy<c.y+H);if(b)go('tab',b);else ui(true)}
 const scaleK=()=>view.getBoundingClientRect().width/(innerWidth||1366);
 const rel=e=>{const r=view.getBoundingClientRect(),k=r.width/(innerWidth||1366);return[(e.clientX-r.left)/k-RX,(e.clientY-r.top)/k-RY]};
 let swAcc=0,swLock=0;
 view.addEventListener('wheel',e=>{if(st.lv=='tab'&&!e.ctrlKey){
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.2){e.preventDefault();swAcc+=e.deltaX;if(!swLock&&Math.abs(swAcc)>70){swLock=1;goSpace((st.sp+(swAcc>0?1:-1)+CN)%CN);swAcc=0;setTimeout(()=>{swLock=0;swAcc=0},900)}}return}
- e.preventDefault();const [mx,my]=rel(e);zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)),mx,my);clearTimeout(wt);wt=setTimeout(snap,280)},{passive:false});
+ e.preventDefault();if(!e.ctrlKey&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))){halt();st.lv='free';cam={...cam,cx:cam.cx+(e.deltaX||e.deltaY)/cam.s};draw();return}const [mx,my]=rel(e);zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)),mx,my);clearTimeout(wt);wt=setTimeout(snap,280)},{passive:false});
 let ZT=10;const PT=new Map();let downT=null,pan=null,dc=null,moved=0,pinch0=null;
-function nearSpace(t){const cx=t.x+W/2,cy=t.y+H/2;let best=t.s,bd=1e18;S.forEach((_,si)=>{const b=boxOf(si,t),pad=b.empty?600:0;
- const dx=Math.max(b.x-pad-cx,0,cx-(b.x+b.w+pad)),dy=Math.max(b.y-pad-cy,0,cy-(b.y+b.h+pad)),d=dx*dx+dy*dy;if(d<bd){bd=d;best=si}});return best}
+/* A page or a thing let go over a Space's name or picture goes to that Space. */
+function overSpace(e){const b=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest('#crumbs [data-goto],.sdt [data-to]')).find(Boolean),si=b?+(b.dataset.goto||b.dataset.to):-1;
+ document.querySelectorAll('#crumbs [data-goto],.sdt [data-to]').forEach(x=>x.classList.toggle('tgt',x===b&&e.type=='pointermove'&&si!==st.sp));return si<0||si===st.sp?-1:si}
 view.addEventListener('pointerdown',e=>{
  if(st.lv=='tab'&&e.target.closest('input,button,form,[data-act]'))return;
  if(st.lv!='tab')e.preventDefault();downT=e.target;PT.set(e.pointerId,rel(e));view.setPointerCapture(e.pointerId);moved=0;
@@ -646,20 +651,22 @@ view.addEventListener('pointermove',e=>{if(!PT.has(e.pointerId))return;PT.set(e.
  const k=scaleK();
  if(dc){const dx=(e.clientX-dc.x)/k,dy=(e.clientY-dc.y)/k;moved=Math.max(moved,Math.hypot(dx,dy));
   if(moved>4){halt();const t=dc.t;if(!t.el.classList.contains('lift')){t.el.classList.add('lift');t.el.style.zIndex=t.cap.style.zIndex=++ZT}
-   t.x=dc.ox+dx/cam.s;t.y=dc.oy+dy/cam.s;place(t);const ns=nearSpace(t);
-   world.querySelectorAll('.slab').forEach(l=>l.classList.toggle('tgt',+l.dataset.s===ns&&ns!==dc.s0));t.el.style.setProperty('--c',S[ns].c);labels(t)}return}
+   t.x=dc.ox+dx/cam.s;t.y=dc.oy+dy/cam.s;place(t);overSpace(e)}return}
  if(!pan||st.lv=='tab')return;const dx=(e.clientX-pan.x)/k,dy=(e.clientY-pan.y)/k;moved=Math.max(moved,Math.hypot(dx,dy));
- if(moved>4){view.classList.add('drag');halt();cam={...cam,cx:pan.cx-dx/cam.s,cy:pan.cy-dy/cam.s};draw()}});
+ if(moved>4){st.lv='free';view.classList.add('drag');halt();cam={...cam,cx:pan.cx-dx/cam.s,cy:pan.cy-dy/cam.s};draw()}});
 const up=e=>{if(!PT.has(e.pointerId))return;const was=PT.size;PT.delete(e.pointerId);view.classList.remove('drag');
  if(was==2){pinch0=null;pan=null;dc=null;snap();return}
- if(dc){const t=dc.t,s0=dc.s0;dc=null;t.el.classList.remove('lift');world.querySelectorAll('.slab').forEach(l=>l.classList.remove('tgt'));
+ if(dc){const t=dc.t,s0=dc.s0;dc=null;t.el.classList.remove('lift');const to=overSpace(e);
   if(moved<=4){go('tab',t);return}
-  const ns=nearSpace(t);if(ns!==s0){t.s=ns;HOST.moveTab(t.eid,S[ns].id);lastOf[ns]=t.id;if(lastOf[s0]===t.id)lastOf[s0]=(firstOf(s0)||{}).id;if(cur()===t)st.sp=ns;paint(t)}
+  window.__bjDesk.pin(s0);
+  if(to>=0){t.at=null;t.s=to;HOST.moveTab(t.eid,S[to].id);lastOf[to]=t.id;if(lastOf[s0]===t.id)lastOf[s0]=(firstOf(s0)||{}).id;paint(t);toast(`Moved to ${S[to].name}`)}
+  else t.at=[t.x/W,t.y/H];
+  tidy();
   labels();save();ui();return}
  if(!pan)return;
  if(st.lv=='tab'){const k=scaleK(),dx=(e.clientX-pan.x)/k,dy=(e.clientY-pan.y)/k;pan=null;if(Math.abs(dx)>80&&Math.abs(dx)>Math.abs(dy)*1.5)goSpace((st.sp+(dx<0?1:-1)+CN)%CN);return}
  pan=null;
- if(moved<=4){const c=downT&&downT.closest('.card'),l=downT&&downT.closest('.slab');if(c)go('tab',c.dataset.id);else if(l)go('space',+l.dataset.s)}
+ if(moved<=4){const c=downT&&downT.closest('.card');if(c)go('tab',c.dataset.id)}
  else if(st.lv=='free')snap()};
 view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
 
@@ -745,7 +752,7 @@ $('ssc').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;$('ssc')
 
 new MutationObserver(()=>{document.querySelectorAll('button[aria-label]:not([title])').forEach(b=>b.title=b.getAttribute('aria-label'))}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('scroll',e=>{const t=e.target;if(t===document||t===document.documentElement){if(scrollX||scrollY)scrollTo(0,0)}else if(t&&t.id==='stage'||t&&t.contains&&t.contains($('stage'))){t.scrollTop=0;t.scrollLeft=0}},true);
-window.__bj={obOpen,openFind,privOn,openSet,openLib,closeLib,openInt,searchWeb,go,goSpace,out,into,agStart,agStop,get st(){return st},get cam(){return cam},tabs:()=>tabs,setCam:v=>{cam=v;draw()},noJay:()=>{[0,1,2].forEach(i=>jSeen.add(i));jClr();jt.classList.remove('open');jt.innerHTML=''},labels,boxOf,P,apply};
+window.__bj={obOpen,openFind,privOn,openSet,openLib,closeLib,openInt,searchWeb,go,goSpace,out,into,agStart,agStop,get st(){return st},get cam(){return cam},tabs:()=>tabs,setCam:v=>{cam=v;draw()},noJay:()=>{[0,1,2].forEach(i=>jSeen.add(i));jClr();jt.classList.remove('open');jt.innerHTML=''},labels,P,apply};
 
 /* ===== engine wiring ===== */
 /* Everything below replaces the mockup's sample data and pretend actions with the engine (window.cipher = H).
@@ -770,13 +777,13 @@ function tabOf(e, si, old) {
 }
 /* canvas positions, keyed by Space and URL (tab ids start again every session) */
 function posKey(t) { return /^https?:/.test(t.url || "") ? S[t.s].id + " " + t.url : ""; }
-function posAll() { try { localStorage.removeItem("bj-pos"); return JSON.parse(localStorage.getItem("bj-pos2")) || {}; } catch (e) { return {}; } }
-function posSave() { try { const o = {}; tabs.forEach((t) => { const k = posKey(t); if (k && !o[k]) o[k] = [t.x / W, t.y / H]; }); localStorage.setItem("bj-pos2", JSON.stringify(o)); } catch (e) {} }
+function posAll() { try { localStorage.removeItem("bj-pos2"); return JSON.parse(localStorage.getItem("bj-pos3")) || {}; } catch (e) { return {}; } }
+function posSave() { try { const o = {}; tabs.forEach((t) => { const k = posKey(t); if (k && !o[k] && t.at) o[k] = t.at; }); localStorage.setItem("bj-pos3", JSON.stringify(o)); } catch (e) {} }
 function load() {
-  const P0 = posAll(), k = S.map(() => 0);
+  const P0 = posAll();
   tabs = ST0.tabs.map((e) => {
     const si = spIdx(e.space), t = tabOf(e, si), key = posKey(t), p = key && P0[key];
-    if (Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])) { delete P0[key]; t.x = p[0] * W; t.y = p[1] * H; k[si]++; } else Object.assign(t, slot(si, k[si]++));
+    if (Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])) { delete P0[key]; t.at = p; }
     return t;
   });
   closed = S.map(() => []);
@@ -817,14 +824,14 @@ window.__bjState = (s2) => {
   ENG = s2; const seen = new Set(); let changed = false, born = null;
   for (const e of s2.tabs) {
     const si = spIdx(e.space); let t = tabs.find((x) => x.eid === e.id); seen.add(e.id);
-    if (!t) { t = tabOf(e, si); Object.assign(t, freeSpot(si)); tabs.push(t); mount(t); changed = true; born = t; continue; }
+    if (!t) { t = tabOf(e, si); Object.assign(t, { x: NaN, y: NaN }); tabs.push(t); tidy(); mount(t); changed = true; born = t; continue; }
     const key = (x) => JSON.stringify([x.s, x.t, x.u, x.fi, x.loading, x.asleep]), before = key(t), os = t.s;
     tabOf(e, si, t);
-    if (os !== si) { Object.assign(t, freeSpot(si)); place(t); }
+    if (os !== si) { t.at = null; tidy(); }
     if (key(t) !== before) { paint(t); changed = true; }
   }
   for (const t of tabs.slice()) if (!seen.has(t.eid)) { t.el.remove(); t.cap.remove(); tabs.splice(tabs.indexOf(t), 1); changed = true; }
-  if (changed) { labels(); posSave(); }
+  if (changed) { tidy(); labels(); posSave(); if (!flight && st.lv == "space") fly(spaceCam(st.sp)); }
   const a = tabs.find((x) => x.eid === s2.activeId);
   const flying = performance.now() < GO_UNTIL && GO_WANT != null;
   if (flying && s2.activeId === GO_WANT) GO_UNTIL = 0;
@@ -855,11 +862,9 @@ function picsGet() {
 /* ---------- the page box, overlay and drag strips ---------- */
 function geoResize() {
   const w = geoW(), h = geoH(); if (w === W && h === H) return;
-  const kx = (w + G) / (W + G), ky = (h + RG) / (H + RG);
-  tabs.forEach((t) => { t.x *= kx; t.y *= ky; });
-  W = w; H = h; CW = 2 * W + G; VW = W; VH = H;
-  tabs.forEach((t) => place(t)); labels();
-  cam = st.lv == "tab" ? cardCam(cur()) : st.lv == "space" ? spaceCam(st.sp) : st.lv == "all" ? allCam() : cam;
+  W = w; H = h; VW = W; VH = H;
+  tidy(); tabs.forEach((t) => place(t)); THINGS.forEach((t) => t.place()); labels();
+  cam = st.lv == "tab" ? cardCam(cur()) : st.lv == "space" ? spaceCam(st.sp) : cam;
   draw();
 }
 function sendLayout() {
@@ -1092,7 +1097,7 @@ $("shr").onclick = (e) => {
 }; }
 $("set").addEventListener("click", (e) => {
   if (e.target.closest("[data-snew]")) { e.stopImmediatePropagation(); toast("Adding a Space from here isn’t wired yet"); }
-  else if (e.target.closest("[data-sreset]")) { e.stopImmediatePropagation(); try { localStorage.removeItem("bj-pos2"); } catch (x) {} toast("Canvas layout reset. Pages go back to their spots next time."); }
+  else if (e.target.closest("[data-sreset]")) { e.stopImmediatePropagation(); tabs.forEach((t) => { t.at = null; }); tidy(); labels(); posSave(); toast("The canvas is tidy again"); }
 }, true);
 /* the password save prompt from the vault */
 const pIc=p=>`<svg width="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
@@ -1148,6 +1153,11 @@ var TB_LAST = "";
 function topBtns() { try { const sheet = ["lib", "set", "ob", "pfm", "sso", "ssc", "rdm", "prt"].some((i) => { const e = $(i); return e && !e.classList.contains("hide") && e.offsetParent !== null; }), t = st.lv == "tab" && !sheet, o = { tools: t, pill: t, star: !!($("star") && $("star").classList.contains("on")) }, k = JSON.stringify(o); if (k !== TB_LAST) { TB_LAST = k; HOST.topButtons(o); } } catch (e) {} }
 setInterval(topBtns, 300);
 try { HOST.onHostBtn((k) => { if (k == "menu") $("mbtn").click(); else if (k == "canvas") $("zbtn").click(); else if (k == "star") $("star").click(); }); } catch (e) {}
+window.__bjDesk={show:t=>{const s=cam.s,w=t.w*W,h=w*t.r,x=(t.x+w/2-cam.cx)*s,y=(t.y+h/2-cam.cy)*s;   // moves over if it cannot be seen
+  if(st.lv!='tab'&&(Math.abs(x)+w*s/2>VW/2-8||y-h*s/2<BAR-VH/2||y+h*s/2>VH/2-DOCK)){st.lv='free';fly({cx:t.x+w/2,cy:t.y+h/2-(BAR-DOCK)/2/s,s},ui)}},THINGS,S,world,view,tidy,labels,ui,draw,go,rel,scaleK,halt,overSpace,toast,esc,cam:()=>cam,st:()=>st,size:()=>[W,H],view0:()=>[VW,VH],open:u=>HOST.newTab(u),
+ pin:si=>{tabs.forEach(t=>{if(t.s===si&&!t.at)t.at=[t.x/W,t.y/H]});save()},pages:si=>tabs.filter(t=>t.s===si).map(t=>[t.x/W,t.y/H,1,1]),loose:()=>{tabs.forEach(t=>{if(t.s===st.sp)t.at=null});save()}};
+{const d=document.createElement('script');d.src='desk.js';document.body.append(d)}
+
 }
 
 }

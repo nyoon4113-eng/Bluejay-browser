@@ -1,0 +1,188 @@
+/* The workstation (desk.js): anything can be dropped or pasted on the canvas of a Space, next to its pages: pictures, PDFs,
+   links, text, files and notes. Each thing is kept on this computer, the list of them in "desk" and what is in them in
+   "desk-<id>" (the same store Blue Jay's own apps use). */
+{
+const B = window.__bjDesk, { THINGS, S, world, view, esc, toast } = B, $ = (id) => document.getElementById(id);
+const MOST = 100 * 1024 * 1024, PAPERS = ["#ffe27a", "#ffc9a3", "#ffc2d4", "#cfc6ff", "#b5dcff", "#bfeac4", "#ffffff"];
+const X = '<svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m2.5 2.5 7 7M9.5 2.5l-7 7"/></svg>';
+const GRIP = '<svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M10 4v6H4M10 10 3 3"/></svg>';
+const at = (id) => "/api/file?id=" + id;
+const keep = () => fetch(at("desk"), { method: "POST", body: JSON.stringify(THINGS.map(({ id, s, k, at, w, r, t, url, mime, size, paper }) => ({ id, space: S[s].id, k, at, w, r, t, url, mime, size, paper }))) }).catch(() => {});
+let keepT = 0; const keepSoon = () => { clearTimeout(keepT); keepT = setTimeout(keep, 250); };
+const big = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const site = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+const INKS = { pdf: "#d9473f", doc: "#2f6bd8", docx: "#2f6bd8", xls: "#1f9254", xlsx: "#1f9254", csv: "#1f9254", ppt: "#d6652b", pptx: "#d6652b", zip: "#80632f", mp3: "#a24bd1", mp4: "#a24bd1" };
+const ext = (n) => (/\.(\w{1,5})$/.exec(n || "") || [, "file"])[1].toLowerCase();
+const isText = (t) => /^text\/|json|xml|javascript/.test(t.mime || "") || /^(txt|md|csv|json|js|py|rs|css|html|log|yml|yaml|toml)$/.test(ext(t.t));
+const blobs = {};
+async function blobOf(t) {
+  if (blobs[t.id]) return blobs[t.id];
+  const r = await fetch(at("desk-" + t.id)); if (!r.ok) return null;
+  return blobs[t.id] = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: t.mime || "application/octet-stream" }));
+}
+
+// ---------- on the canvas ----------
+function mount(t) {
+  const el = t.el = document.createElement("div"); el.className = "thing " + (t.k === "note" ? "memo" : t.k); el.tabIndex = 0; el.dataset.thing = t.id; el.setAttribute("role", "group"); el.setAttribute("aria-label", { note: "Note", image: "Picture", pdf: "PDF", file: "File", link: "Link" }[t.k] + (t.t ? ": " + t.t : ""));
+  t.place = () => { const [W] = B.size(); Object.assign(el.style, { left: t.x + "px", top: t.y + "px", width: t.w * W + "px", height: t.w * W * t.r + "px" }); };
+  const foot = (b, s) => `<div class="ft"><b>${esc(b)}</b><small>${esc(s)}</small></div>`;
+  if (t.k === "note") { el.style.setProperty("--paper", t.paper || PAPERS[0]); el.innerHTML = '<div class="in"><div class="tx" role="textbox" aria-label="Note"></div></div><button class="tc" aria-label="Another color"><svg width="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6" cy="6" r="4.200"/><path d="M6 1.800v8.400" /><path d="M6 1.800a4.200 4.200 0 0 1 0 8.400" fill="currentColor"/></svg></button>'; el.querySelector(".tx").textContent = t.t || ""; }
+  else if (t.k === "image") { el.innerHTML = '<div class="in"></div>'; blobOf(t).then((u) => { if (u) el.firstChild.innerHTML = `<img src="${u}" alt="${esc(t.t || "")}">`; }); }
+  else if (t.k === "link") { el.innerHTML = `<div class="in"><div class="bd"><span class="ext" style="--ink:#4a5f8f">${esc(site(t.url)[0].toUpperCase())}</span></div>${foot(t.t || site(t.url), site(t.url))}</div>`; face(t); }
+  else el.innerHTML = `<div class="in"><div class="bd"><span class="ext" style="--ink:${INKS[ext(t.t)] || "#5b6b8c"}">${esc(ext(t.t).toUpperCase().slice(0, 4))}</span></div>${foot(t.t, big(t.size || 0))}</div>`;
+  el.insertAdjacentHTML("beforeend", `<button class="tx0" aria-label="Take away">${X}</button><button class="tz" aria-label="Change the size">${GRIP}</button>`);
+  world.append(el); hands(t);
+}
+/* A link shows the site's own picture, or else how the page looks. */
+async function face(t) {
+  let u = await fetch("/api/file?id=desk-" + t.id).then((r) => (r.ok ? r.blob() : null)).then((b) => b && URL.createObjectURL(b)).catch(() => null);
+  if (!u) {
+    t.el.classList.add("wait");
+    try {
+      const r = await fetch("/api/peek?" + new URLSearchParams({ of: t.url, w: 1280, h: 800, scale: 0.6 })); if (!r.ok) throw 0;
+      const f = JSON.parse(r.headers.get("x-frame")), [w, h] = f.size, c = new OffscreenCanvas(w, h); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(await r.arrayBuffer()), w, h), 0, 0);
+      const p = await c.convertToBlob({ type: "image/jpeg", quality: 0.86 }); u = URL.createObjectURL(p); fetch(at("desk-" + t.id), { method: "POST", body: p });
+      if (f.title && !t.named) { t.t = f.title; t.el.querySelector(".ft b").textContent = f.title; keepSoon(); }
+    } catch { /* its letter stays */ }
+    t.el.classList.remove("wait");
+  }
+  if (u) t.el.querySelector(".bd").innerHTML = `<img src="${u}" alt="">`;
+}
+let top = 20, gone = null;
+function remove(t) {
+  THINGS.splice(THINGS.indexOf(t), 1); t.el.remove(); B.labels(); keep();
+  if (gone) wipe(gone); gone = t; toast("Taken off the canvas. Ctrl+Z brings it back");
+}
+const wipe = (t) => fetch(at("desk-" + t.id) + "&gone=1").catch(() => {});
+function back() { if (!gone) return; const t = gone; gone = null; THINGS.push(t); world.append(t.el); B.labels(); keep(); }
+addEventListener("pagehide", () => { if (gone) wipe(gone); });
+
+function edit(t) { const x = t.el.querySelector(".tx"); t.el.classList.add("edit"); x.contentEditable = "plaintext-only"; x.focus({ preventScroll: true }); const r = document.createRange(); r.selectNodeContents(x); r.collapse(false); getSelection().removeAllRanges(); getSelection().addRange(r); }
+function hands(t) {
+  const el = t.el; let d = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (B.st().lv === "tab") return; if (el.classList.contains("edit")) { e.stopPropagation(); return; }
+    e.stopPropagation(); if (e.button) return; const b = e.target.closest("button"); if (b && !b.matches(".tz")) return;
+    d = { x: e.clientX, y: e.clientY, ox: t.x, oy: t.y, w: t.w, size: !!b, far: 0 }; el.setPointerCapture(e.pointerId); el.style.zIndex = ++top;
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!d) return; const k = B.scaleK() * B.cam().s, dx = (e.clientX - d.x) / k, dy = (e.clientY - d.y) / k, [W] = B.size(); d.far = Math.max(d.far, Math.hypot(e.clientX - d.x, e.clientY - d.y)); if (d.far < 5) return;
+    if (d.size) t.w = Math.min(4, Math.max(0.2, d.w + Math.max(dx, dy / t.r) / W));
+    else { el.classList.add("lift"); t.x = d.ox + dx; t.y = d.oy + dy; B.overSpace(e); }
+    t.place();
+  });
+  const end = (e) => {
+    if (!d) return; const was = d; d = null; el.classList.remove("lift"); const to = was.size ? -1 : B.overSpace(e);
+    if (was.far < 5) { if (e.type === "pointerup" && !was.size) press(t); return; }
+    B.pin(t.s); const [W, H] = B.size();
+    if (to >= 0) { t.s = to; t.at = spot(to, t.w, t.r); toast(`Moved to ${S[to].name}`); } else if (!was.size) t.at = [t.x / W, t.y / H];
+    B.tidy(); B.labels(); B.ui(); keep();
+  };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("click", (e) => {
+    if (e.target.closest(".tx0")) remove(t);
+    else if (e.target.closest(".tc")) { t.paper = PAPERS[(PAPERS.indexOf(t.paper || PAPERS[0]) + 1) % PAPERS.length]; el.style.setProperty("--paper", t.paper); keepSoon(); }
+  });
+  el.addEventListener("wheel", (e) => { if (el.classList.contains("edit")) e.stopPropagation(); }, { passive: true });
+  el.addEventListener("keydown", (e) => {
+    if (el.classList.contains("edit")) { e.stopPropagation(); if (e.key === "Escape") { el.querySelector(".tx").blur(); el.focus({ preventScroll: true }); } return; }
+    if (e.target !== el) return; if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); remove(t); } else if (e.key === "Enter") { e.preventDefault(); press(t); }
+  });
+  if (t.k === "note") { const x = el.querySelector(".tx"); x.addEventListener("input", () => { t.t = x.innerText.replace(/\n$/, ""); keepSoon(); }); x.addEventListener("blur", () => { el.classList.remove("edit"); x.contentEditable = "false"; if (!t.t.trim()) { THINGS.splice(THINGS.indexOf(t), 1); el.remove(); B.labels(); } keep(); }); }
+}
+async function press(t) {
+  if (t.k === "note") return edit(t);
+  if (t.k === "link") return B.open(t.url);
+  const u = await blobOf(t); if (!u) return toast("That file is not there any more");
+  if (t.k === "image") return look(`<img src="${u}" alt="${esc(t.t || "")}">`);
+  if (t.k === "pdf") return look(`<iframe src="${u}" title="${esc(t.t)}"></iframe>`);
+  if (isText(t)) return look(`<pre>${esc(await (await fetch(u)).text())}</pre>`);
+  const a = document.createElement("a"); a.href = u; a.download = t.t; a.click(); toast("Saving a copy to open");
+}
+function look(h) {
+  const o = document.createElement("div"); o.className = "dlook"; o.innerHTML = `<div>${h}</div><button aria-label="Close">${X}</button>`; $("stage").append(o); o.lastChild.focus();
+  const shut = () => { o.remove(); removeEventListener("keydown", esc2, true); }, esc2 = (e) => { if (e.key === "Escape") { e.stopPropagation(); shut(); } };
+  addEventListener("keydown", esc2, true); o.addEventListener("click", (e) => { if (e.target === o || e.target.closest(".dlook>button")) shut(); });
+}
+
+// ---------- putting things there ----------
+/* Where something goes: under the pointer, or else the free place nearest to the middle of what is looked at. */
+function spot(si, w, r, xy) {
+  const [W, H] = B.size(), c = B.cam(), [VW, VH] = B.view0(), h = w * r * W / H, seen = B.st().lv !== "tab" && B.st().sp === si;
+  if (xy) return [(c.cx + (xy[0] - VW / 2) / c.s) / W - w / 2, (c.cy + (xy[1] - VH / 2) / c.s) / H - h / 2];
+  const all = [...THINGS.filter((t) => t.s === si).map((t) => [t.at[0], t.at[1], t.w, t.w * t.r * W / H]), ...B.pages(si)], far = Math.max(0, ...all.map((o) => o[0] + o[2]));
+  const mid = seen ? [c.cx / W - w / 2, c.cy / H - h / 2] : [far + 0.11, 0]; let best = mid, d = 1e9;
+  for (let i = -24; i <= 24; i++) for (let j = -24; j <= 24; j++) {
+    const x = mid[0] + i * 0.12, y = mid[1] + j * 0.12, q = i * i + j * j;
+    if (q < d && !all.some((o) => o[0] < x + w + 0.06 && o[0] + o[2] > x - 0.06 && o[1] < y + h + 0.06 && o[1] + o[3] > y - 0.14)) { d = q; best = [x, y]; }
+  }
+  return best;
+}
+async function add(si, v, xy, body) {
+  B.pin(si);   // what is there stays there
+  const t = { id: crypto.randomUUID(), s: si, w: 0.5, r: 0.75, t: "", ...v }; t.at = spot(si, t.w, t.r, xy); const [W, H] = B.size(); t.x = t.at[0] * W; t.y = t.at[1] * H;
+  if (body) { const r = await fetch(at("desk-" + t.id), { method: "POST", body }).catch(() => null); if (!r || !r.ok) { toast("That could not be kept"); return null; } blobs[t.id] = URL.createObjectURL(new Blob([body], { type: t.mime })); }
+  mount(t); THINGS.push(t); t.el.style.zIndex = ++top; B.tidy(); B.labels(); B.ui(); t.place(); t.el.animate([{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" }); keep();
+  if (!xy) B.show(t);
+  return t;
+}
+async function file(si, f, xy) {
+  if (f.size > MOST) { toast(`${f.name} is too big. The most is 100 MB`); return null; } if (!f.size) { toast(`${f.name || "That"} is empty or a folder`); return null; }
+  const name = f.name || "Picture", mime = f.type || "";
+  if (/^image\//.test(mime)) { const u = URL.createObjectURL(f), i = new Image(); i.src = u; const ok = await i.decode().then(() => true, () => false), r = ok && i.naturalWidth ? i.naturalHeight / i.naturalWidth : 0; URL.revokeObjectURL(u); if (r) return add(si, { k: "image", t: name, mime, size: f.size, r: Math.min(3, Math.max(0.25, r)), w: r > 1.2 ? 0.55 : 0.85 }, xy, f); }
+  return add(si, { k: mime === "application/pdf" || ext(name) === "pdf" ? "pdf" : "file", t: name, mime: mime || (ext(name) === "pdf" ? "application/pdf" : ""), size: f.size, w: 0.56, r: 1.1 }, xy, f);
+}
+const asLink = (s) => { s = s.trim(); return /^https?:\/\/\S+$/i.test(s) ? s : /^www\.\S+\.\S+$/i.test(s) ? "https://" + s : ""; };
+/* Anything that can be dropped or pasted. */
+async function take(si, d, xy) {
+  const files = [...d.files], uri = (d.getData("text/uri-list") || "").split(/\r?\n/).filter((l) => l && l[0] !== "#"), text = d.getData("text/plain"), html = d.getData("text/html"); let n = 0;
+  const step = () => xy && [xy[0] + n * 26, xy[1] + n * 26];
+  if (files.length) for (const f of files) n += !!(await file(si, f, step()));
+  else {
+    const links = uri.map(asLink).filter(Boolean), one = links.length ? "" : asLink(text || ""); if (one) links.push(one);
+    const named = links.length === 1 && html ? (new DOMParser().parseFromString(html, "text/html").querySelector("a")?.textContent || "").trim() : "";
+    for (const url of links) n += !!(await add(si, { k: "link", url, t: named, named: !!named, w: 0.8, r: 0.8 }, step()));
+    if (!links.length && text && text.trim()) { const t = text.trim().slice(0, 20000); n += !!(await add(si, { k: "note", t, paper: PAPERS[6], w: t.length > 400 ? 1 : 0.7, r: t.length > 180 ? 1 : 0.7 }, xy)); }
+  }
+  return n;
+}
+const here = (e) => [B.st().sp, B.st().lv === "tab" ? null : B.rel(e)];
+
+// ---------- dropping ----------
+const over = document.createElement("div"); over.className = "dover"; over.innerHTML = "<div><b></b><span>Pictures, PDFs, links, text and files</span></div>"; $("stage").append(over);
+const some = (d) => d && [...d.types].some((t) => /^(Files|text\/uri-list|text\/plain)$/.test(t));
+const typing = (e) => e.target.closest && e.target.closest("input,textarea,[contenteditable=plaintext-only],[contenteditable=true]");
+let overT = 0; const overOff = () => over.classList.remove("on");
+function hover(e) {
+  if (!some(e.dataTransfer) || typing(e) || document.documentElement.classList.contains("bj-open") || e.target.closest && e.target.closest("#car") && [...e.dataTransfer.items].some((x) => x.type.startsWith("image/"))) { overOff(); return; }
+  e.preventDefault(); e.dataTransfer.dropEffect = "copy"; if (B.st().lv === "tab") { over.querySelector("b").textContent = `Drop it on ${S[B.st().sp].name}`; over.classList.add("on"); }
+  clearTimeout(overT); overT = setTimeout(overOff, 300);
+}
+async function drop(e) {
+  overOff(); if (e.defaultPrevented || !some(e.dataTransfer) || typing(e)) return; e.preventDefault();
+  const [si, xy] = e.view && e.view !== window ? [B.st().sp, null] : here(e), tab = B.st().lv === "tab", n = await take(si, e.dataTransfer, xy);
+  if (n && tab) B.go("space", si);
+}
+addEventListener("dragover", hover); addEventListener("drop", drop);
+addEventListener("paste", async (e) => { if (!document.documentElement.classList.contains("cv") || typing(e)) return; e.preventDefault(); await take(B.st().sp, e.clipboardData, null); });
+addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && gone && !typing(e) && document.documentElement.classList.contains("cv")) { e.preventDefault(); back(); } });
+
+// ---------- the bar ----------
+const bar = document.createElement("div"); bar.className = "dbar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Put on the canvas");
+const ic = (p) => `<svg width="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+bar.innerHTML = `<button data-d="note">${ic('<path d="M2.500 2.500h11v7l-4 4h-7zM9.500 13.500v-4h4"/>')}Note</button><button data-d="file">${ic('<path d="M8 3v10M3 8h10"/>')}Add files</button><button data-d="tidy">${ic('<rect x="2.500" y="2.500" width="4.500" height="4.500" rx="1"/><rect x="9" y="2.500" width="4.500" height="4.500" rx="1"/><rect x="2.500" y="9" width="4.500" height="4.500" rx="1"/><rect x="9" y="9" width="4.500" height="4.500" rx="1"/>')}Tidy pages</button>`; $("stage").append(bar);
+const note = async (xy) => { const t = await add(B.st().sp, { k: "note", paper: PAPERS[0], w: 0.6, r: 0.8 }, xy); if (t) edit(t); };
+bar.addEventListener("click", (e) => {
+  const d = e.target.closest("button")?.dataset.d;
+  if (d === "note") note(); else if (d === "tidy") { B.loose(); B.tidy(); B.labels(); B.go("space", B.st().sp); }
+  else if (d === "file") { const f = document.createElement("input"); f.type = "file"; f.multiple = true; f.onchange = async () => { const si = B.st().sp; for (const x of f.files) await file(si, x, null); }; f.click(); }
+});
+view.addEventListener("dblclick", (e) => { if (B.st().lv !== "tab" && !e.target.closest(".card,.thing")) note(B.rel(e)); });
+
+// ---------- what was there last time ----------
+fetch(at("desk")).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) => {
+  for (const v of l) { const s = S.findIndex((x) => x.id === v.space); if (s < 0 || !Array.isArray(v.at)) continue; const t = { ...v, s, x: 0, y: 0 }; mount(t); THINGS.push(t); }
+  B.tidy(true); THINGS.forEach((t) => t.place()); B.labels(); B.ui(true);
+});
+window.bjDesk = { hover, drop };
+}

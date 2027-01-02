@@ -12,7 +12,9 @@ Download **Blue-Jay.exe** from the [download branch](https://github.com/nyoon411
 
 - Websites, drawn by PRISM: links, pictures, search forms, scrolling, back and forward, zoom
 - Spaces with pictures: ours or your own (any picture is shaded so the words on it can be read), a see-through sidebar, and four search pages to pick from in Settings
-- Tabs in three Spaces, the zoom-out canvas, live previews, bookmarks, history, dark and light, the opening animation
+- A canvas without an end for every Space: drop or paste pictures, PDFs, links, text and files next to the open pages, write notes, and put it all where you like. It is kept on your computer
+- The pages, the sidebar and the canvas take their color from the Space's picture, or one you pick
+- Tabs in three Spaces, live previews, bookmarks, history, dark and light, the opening animation
 - **Jay's apps:** Docs, Slides, Drive, Notes, Calendar, Study and Forms, all kept on your computer
 - **YouTube**, in YouTube's own player for other sites
 - **Private network:** one switch sends every website through Tor. While it connects, or if it fails, no page opens the open way. Jay's answers, the radio and videos do not go through it

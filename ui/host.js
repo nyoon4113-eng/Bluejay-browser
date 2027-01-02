@@ -505,6 +505,7 @@ function ready(t, own) {
     const f = Object.hasOwn(pageCalls, m.method) ? pageCalls[m.method] : null, v = f ? await f(...(m.args || [])) : null;
     if (m.id) down({ type: "reply", id: m.id, value: v ?? null }, w);
   });
+  if (/newtab|search/.test(w.location.pathname)) { d.addEventListener("dragover", (e) => window.bjDesk?.hover(e)); d.addEventListener("drop", (e) => window.bjDesk?.drop(e)); }
   d.addEventListener("keydown", keys, true);
   d.addEventListener("pointerdown", () => page.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })), true);
   if (/newtab/.test(w.location.pathname)) d.addEventListener("click", (e) => {

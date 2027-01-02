@@ -192,7 +192,7 @@ function remember(t) {
   if (settings().disguise) return;                              // masked: nothing is written down
   store.history = [{ url: t.url, title: t.title, host: hostOf(t.url), at: Date.now() }, ...(store.history || []).filter((x) => x.url !== t.url)].slice(0, 400);
   // And every visit by itself, for the visual history.
-  const l = visits(), one = { u: t.url, t: t.title, s: t.space, at: Date.now() }; if (l[0] && l[0].u === t.url && one.at - l[0].at < 300000) l.shift();
+  const l = visits(), one = { u: t.url, t: t.title, s: t.space, at: Date.now(), k: t.id }; if (l[0] && (l[0].u === t.url && one.at - l[0].at < 300000 || l[0].k === t.id && one.at - l[0].at < 2500)) l.shift();   // the same page again, or one that only led here
   l.unshift(one); const gone = new Set(l.splice(500).map((v) => v.u)); for (const v of l) gone.delete(v.u); gone.forEach(dropShot); keep();
 }
 const visits = () => store.visits || (store.visits = (store.history || []).map((h) => ({ u: h.url, t: h.title, s: settings().spaces[0].id, at: h.at })));

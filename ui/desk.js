@@ -114,18 +114,30 @@ const ASK = { k: "ask", w: 0.82, r: 0.66 };
 const askNew = () => ({ ...ASK, w: Math.min(2.2, Math.max(ASK.w, 330 / B.cam().s / B.size()[0])) });
 const wires = document.createElementNS("http://www.w3.org/2000/svg", "svg"); wires.id = "wires"; wires.setAttribute("aria-hidden", "true"); world.prepend(wires);
 const nodes = () => { const si = B.st().sp, [W, H] = B.size(), seen = new Set(); return [...B.tabs().filter((t) => t.s === si && /^https?:/.test(t.url || "") && !seen.has(t.url) && seen.add(t.url)).map((t) => ({ ref: "p:" + t.url, name: t.t, x: t.x, y: t.y, w: W, h: H, el: t.el })), ...THINGS.filter((t) => t.s === si && t.k !== "ask").map((t) => ({ ref: "t:" + t.id, name: t.k === "note" ? (t.t || "Note").split("\n")[0].slice(0, 40) : t.t || site(t.url || "") || "Picture", thing: t, x: t.x, y: t.y, w: t.w * W, h: t.w * W * t.r, el: t.el }))]; };
-const asks = () => THINGS.filter((t) => t.k === "ask" && t.s === B.st().sp), rope = (a, b, c, d) => { const k = Math.max(60, Math.abs(c - a) * 0.45); return `M${a} ${b}C${a + k} ${b} ${c - k} ${d} ${c} ${d}`; };
+const asks = () => THINGS.filter((t) => t.k === "ask" && t.s === B.st().sp);
+/* A wire leaves from the side that faces the card and arrives at the side that faces back, each at a place of its own. */
+const WAY = { r: [1, 0], l: [-1, 0], b: [0, 1], t: [0, -1] }, BACK = { r: "l", l: "r", b: "t", t: "b" };
+const facing = (n, a, w, h) => { const gx = Math.max(a.x - n.x - n.w, n.x - a.x - w), gy = Math.max(a.y - n.y - n.h, n.y - a.y - h); return gx >= gy ? (a.x + w / 2 > n.x + n.w / 2 ? "r" : "l") : a.y + h / 2 > n.y + n.h / 2 ? "b" : "t"; };
+const edge = (x, y, w, h, side, f = 0.5) => ({ r: [x + w, y + h * f], l: [x, y + h * f], b: [x + w * f, y + h], t: [x + w * f, y] })[side];
+const rope = ([a, b], s, [c, d], e) => { const k = Math.min(Math.hypot(c - a, d - b) * 0.5, Math.max(70 / B.cam().s, Math.abs(WAY[s][0] ? c - a : d - b) * 0.5)); return `M${a} ${b}C${a + WAY[s][0] * k} ${b + WAY[s][1] * k} ${c + WAY[e][0] * k} ${d + WAY[e][1] * k} ${c} ${d}`; };
 let loose = null, wireQ = 0; const pts = new Map();
 function wiresSoon() { if (!wireQ) wireQ = requestAnimationFrame(() => { wireQ = 0; wiresDraw(); }); }
 window.bjWires = wiresSoon;
 function wiresDraw() {
   const N = nodes(), A = asks(), [W] = B.size(), by = new Map(N.map((n) => [n.ref, n])); let h = "";
-  for (const a of A) for (const r of a.wires || []) { const n = by.get(r); if (!n) continue; const p = rope(n.x + n.w, n.y + n.h / 2, a.x, a.y + Math.min(a.w * W * a.r / 2, 260)); h += `<path d="${p}"/>` + (a.busy ? `<path class="busy" d="${p}"/>` : ""); }
-  if (loose) h += `<path class="new" d="${rope(...loose)}"/>`; if (wires._h !== h) wires.innerHTML = wires._h = h;
+  const at = new Map();
+  for (const a of A) {
+    const w = a.w * W, t = w * a.r, l = (a.wires || []).map((r) => by.get(r)).filter(Boolean).map((n) => ({ n, s: facing(n, a, w, t) }));
+    for (const s of "rlbt") {
+      const same = l.filter((q) => q.s === s).sort((p, q) => (WAY[s][0] ? p.n.y - q.n.y : p.n.x - q.n.x)), step = Math.min(0.14, 0.7 / same.length);
+      same.forEach(({ n }, i) => { const from = edge(n.x, n.y, n.w, n.h, s), to = edge(a.x, a.y, w, t, BACK[s], 0.5 + (i - (same.length - 1) / 2) * step), p = rope(from, s, to, BACK[s]); if (!at.has(n.ref)) at.set(n.ref, from); h += `<path class="bed" d="${p}"/><path class="ln" d="${p}"/>` + (a.busy ? `<path class="busy" d="${p}"/>` : "") + `<circle cx="${to[0]}" cy="${to[1]}"/>`; });
+    }
+  }
+  if (loose) { const [x, y, c, d, n] = loose, s = facing(n, { x: c, y: d }, 0, 0); h += `<path class="bed" d="${rope(edge(n.x, n.y, n.w, n.h, s), s, [c, d], BACK[s])}"/><path class="new" d="${rope(edge(n.x, n.y, n.w, n.h, s), s, [c, d], BACK[s])}"/><circle cx="${c}" cy="${d}"/>`; } if (wires._h !== h) wires.innerHTML = wires._h = h;
   for (const [ref, e] of pts) if (!by.has(ref)) { e.remove(); pts.delete(ref); }
   for (const n of N) {
     let e = pts.get(n.ref); if (!e) { pts.set(n.ref, e = document.createElement("button")); e.className = "pt"; port(e, n.ref); world.append(e); }
-    const to = A.some((a) => (a.wires || []).includes(n.ref)); e.style.left = n.x + n.w + "px"; e.style.top = n.y + n.h / 2 + "px"; e.classList.toggle("to", to); e.classList.toggle("all", !!A.length || !!loose);
+    const to = A.some((a) => (a.wires || []).includes(n.ref)); const [px, py] = at.get(n.ref) || [n.x + n.w, n.y + n.h / 2]; e.style.left = px + "px"; e.style.top = py + "px"; e.classList.toggle("to", to); e.classList.toggle("all", !!A.length || !!loose);
     const say = to ? `Disconnect ${n.name}` : `Connect ${n.name} to Jay`; if (e.title !== say) { e.title = say; e.setAttribute("aria-label", say); }
   }
   for (const a of A) chips(a, by);
@@ -141,7 +153,7 @@ function port(e, ref) {
   let d = null; const spotAt = (ev) => { const c = B.cam(), [VW, VH] = B.view0(), [x, y] = B.rel(ev); return [c.cx + (x - VW / 2) / c.s, c.cy + (y - VH / 2) / c.s]; };
   const under = (x, y) => { const [W] = B.size(), m = 24 / B.cam().s; return asks().find((a) => x > a.x - m && x < a.x + a.w * W + m && y > a.y - m && y < a.y + a.w * W * a.r + m); };
   e.addEventListener("pointerdown", (ev) => { ev.stopPropagation(); if (ev.button || B.st().lv === "tab") return; d = { x: ev.clientX, y: ev.clientY, far: 0 }; e.setPointerCapture(ev.pointerId); });
-  e.addEventListener("pointermove", (ev) => { if (!d) return; d.far = Math.max(d.far, Math.hypot(ev.clientX - d.x, ev.clientY - d.y)); if (d.far < 5) return; const n = nodes().find((q) => q.ref === ref), [x, y] = spotAt(ev), a = under(x, y); if (!n) return; loose = [n.x + n.w, n.y + n.h / 2, x, y]; asks().forEach((q) => q.el.classList.toggle("aim", q === a)); wiresSoon(); });
+  e.addEventListener("pointermove", (ev) => { if (!d) return; d.far = Math.max(d.far, Math.hypot(ev.clientX - d.x, ev.clientY - d.y)); if (d.far < 5) return; const n = nodes().find((q) => q.ref === ref), [x, y] = spotAt(ev), a = under(x, y); if (!n) return; loose = [0, 0, x, y, n]; asks().forEach((q) => q.el.classList.toggle("aim", q === a)); wiresSoon(); });
   const end = async (ev) => {
     if (!d) return; const was = d; d = null; loose = null; asks().forEach((q) => q.el.classList.remove("aim")); wiresSoon(); if (ev.type !== "pointerup") return;
     const [x, y] = spotAt(ev), a = under(x, y), on = asks().filter((q) => (q.wires || []).includes(ref));
@@ -169,6 +181,7 @@ function asker(t) {
     } catch (e) { console.error("ask:", e); say("That did not work, sir. Ask me again."); }
     t.busy = false; t.el.querySelectorAll(".ab button").forEach((b) => { b.disabled = false; }); wiresSoon(); keep();
   };
+  t.go = (text, report) => { q.value = t.t = text; return go(report); };
   q.addEventListener("input", () => { t.t = q.value; keepSoon(); }); q.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(false); } if (e.key === "Escape") q.blur(); });
   t.el.addEventListener("click", (e) => { const o = e.target.closest("[data-off]"), a = e.target.closest("[data-a]"); if (o) link(t, o.dataset.off, false); else if (a) go(a.dataset.a === "report"); });
 }
@@ -252,5 +265,19 @@ fetch(at("desk")).then((r) => (r.ok ? r.json() : [])).catch(() => []).then((l) =
   for (const v of l) { const s = S.findIndex((x) => x.id === v.space); if (s < 0 || !Array.isArray(v.at)) continue; const t = { ...v, s, x: 0, y: 0 }; mount(t); THINGS.push(t); }
   B.tidy(true); THINGS.forEach((t) => t.place()); B.labels(); B.ui(true); wiresSoon();
 });
-window.bjDesk = { hover, drop };
+/* What Jay can do on the canvas (jay.js). He names things by their number in the last list. */
+let listed = [];
+const list = () => { listed = nodes(); return listed.map((n, i) => `[${i + 1}] ${n.thing ? { note: "note", image: "picture", pdf: "PDF", file: "file", link: "link" }[n.thing.k] : "page"} "${n.name}"${n.thing ? "" : " " + n.ref.slice(2)}`).join("\n") || "The canvas is empty."; };
+const byJay = {
+  list,
+  note: async (text) => { const t = await add(B.st().sp, { k: "note", t: String(text).slice(0, 4000), paper: PAPERS[0], w: 0.7, r: text.length > 160 ? 1.1 : 0.75 }, null); return t ? "The note is on the canvas." : "That did not work."; },
+  connect: async (numbers, question, report) => {
+    const refs = [...new Set(numbers || [])].map((i) => (listed[i - 1] || {}).ref).filter((r) => r && nodes().some((n) => n.ref === r)).slice(0, 12); if (!refs.length) return "None of those numbers are on the canvas now. List it again.";
+    // Beside everything else, with room to grow under his answer.
+    const N = nodes(), [W, H] = B.size(), v = askNew(), y = Math.min(...N.map((n) => n.y)), low = Math.max(...N.map((n) => n.y + n.h)), t = await add(B.st().sp, { ...v, wires: refs }, null, null, [(Math.max(...N.map((n) => n.x + n.w)) + 0.28 * W) / W, ((y + low) / 2 - v.w * W * 0.5) / H]); if (!t) return "That did not work."; B.go("space", B.st().sp); if (!question && !report) return "Connected.";
+    await t.go(String(question || ""), !!report); if (B.st().lv !== "tab") B.go("space", B.st().sp); return `<page>\n${t.a}\n</page>`;
+  },
+  tidy: () => { B.loose(); B.tidy(); B.labels(); B.go("space", B.st().sp); return "Tidied."; },
+};
+window.bjDesk = { hover, drop, byJay };
 }

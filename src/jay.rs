@@ -75,7 +75,9 @@ pub fn ask(key: &str, messages: &Value, tools: &Value) -> Value {
         let tired = tired();
         ways.sort_by_key(|w| tired.iter().any(|t| t.0 == name(w)));
     }
-    for (model, key) in ways {
+    let (mut next, mut again) = (0, false);
+    while let Some(&(model, key)) = ways.get(next) {
+        next += 1;
         let mut body = json!({
             "model": model, "messages": messages, "max_completion_tokens": 1500,
             "reasoning_effort": "low", "include_reasoning": false,
@@ -113,6 +115,12 @@ pub fn ask(key: &str, messages: &Value, tools: &Value) -> Value {
                 let wait = Duration::from_secs_f32(wait.unwrap_or(20.0).clamp(1.0, 3600.0));
                 tired().push((name(&(model, key)), Instant::now() + wait));
                 error("I am out of free messages for now, sir. Try again in a minute.")
+            }
+            // Now and then a model garbles its own answer: one more try.
+            400 if !again => {
+                again = true;
+                ways.push((model, key));
+                error("I lost my words there, sir. Ask me again.")
             }
             n => error(&format!(
                 "Groq had a problem, sir (error {n}). Try again soon."

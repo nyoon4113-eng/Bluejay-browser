@@ -435,17 +435,22 @@ function sitePicture(t) {
   given[u].then((p) => { if (p && t.url && t.asked === u) { t.site = p; emit("pics", 1); } });
 }
 const light = () => document.documentElement.classList.contains("lm");
+/* The color Blue Jay's own pages have now (see tone() in bj.js), for their small pictures. */
+function pageColor() {
+  const s = document.documentElement.style, h = s.getPropertyValue("--th") || 265, c = +s.getPropertyValue("--tc") || 0.01;
+  return light() ? `oklch(0.94 ${(c * 0.62).toFixed(3)} ${h})` : `oklch(0.27 ${c} ${h})`;
+}
 function newTabPicture() {
-  const day = new Date().toLocaleDateString("en-US", { weekday: "long" }), [bg, ink, card, line] = light() ? ["#f7f7fa", "#1d1d1f", "#fff", "#dcdce2"] : ["#17171a", "#f2f2f4", "#242428", "#3a3a40"];
+  const day = new Date().toLocaleDateString("en-US", { weekday: "long" }), [bg, ink, card, line] = light() ? [pageColor(), "#1d1d1f", "#ffffffd0", "#0000001a"] : [pageColor(), "#f2f2f4", "#ffffff14", "#ffffff26"];
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><text x="567" y="160" text-anchor="middle" font-family="Georgia,serif" font-size="82" fill="${ink}">${day}</text><rect x="320" y="258" width="494" height="148" rx="22" fill="${card}" stroke="${line}"/><text x="358" y="355" font-family="Georgia,serif" font-size="26" fill="${ink}">Good to see you.</text><rect x="320" y="481" width="494" height="46" rx="23" fill="${card}" stroke="${line}"/><rect x="731" y="485" width="79" height="38" rx="19" fill="#0a84ff"/></svg>`);
 }
 
 function appPicture(t) {
-  const [bg, ink] = light() ? ["#fbfbfd", "#1d1d1f"] : ["#1c1c1f", "#f5f5f7"], q = String(t.title).slice(0, 30).replace(/[&<>]/g, " ");
+  const [bg, ink] = [pageColor(), light() ? "#1d1d1f" : "#f5f5f7"], q = String(t.title).slice(0, 30).replace(/[&<>]/g, " ");
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><text x="567" y="450" text-anchor="middle" font-family="Georgia,serif" font-size="76" fill="${ink}">${q}</text></svg>`);
 }
 function searchPicture(t) {
-  const [bg, ink, card] = light() ? ["#fbfbfd", "#1d1d1f", "#ececf0"] : ["#1c1c1f", "#f5f5f7", "#2a2a2e"], q = String(t.title).slice(0, 34).replace(/[&<>]/g, " ");
+  const [bg, ink, card] = light() ? [pageColor(), "#1d1d1f", "#ffffffc0"] : [pageColor(), "#f5f5f7", "#ffffff18"], q = String(t.title).slice(0, 34).replace(/[&<>]/g, " ");
   return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1134 840" width="1134" height="840"><rect width="1134" height="840" fill="${bg}"/><rect x="117" y="330" width="900" height="130" rx="65" fill="${card}"/><circle cx="196" cy="390" r="20" fill="none" stroke="#0a84ff" stroke-width="8"/><path d="M211 405l18 18" stroke="#0a84ff" stroke-width="8" stroke-linecap="round"/><text x="262" y="409" font-family="Segoe UI,sans-serif" font-size="44" fill="${ink}">${q}</text></svg>`);
 }
 

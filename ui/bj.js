@@ -49,7 +49,7 @@ const slot=(si,k)=>({x:homeX(si)+(k%2)*(W+G),y:Math.floor(k/2)*(H+RG)});
 let tabs=[],closed=[[],[],[]];
 const save=()=>posSave();
 load();
-const P={sv:'photos',gl:'clear',tm:'list',ntv:'2',bg:'sky',tr:'zoom',ag:false,mode:'dark'};
+const P={pc:'auto',sv:'photos',gl:'clear',tm:'list',ntv:'2',bg:'sky',tr:'zoom',ag:false,mode:'dark'};
 prefsLoad(P);
 const savePrefs=()=>prefsSave();
 P.ag=!!SET0.agents;
@@ -201,7 +201,7 @@ function side(){prevWas=$('prev').dataset.tab&&$('prev').offsetWidth?{id:$('prev
  const was=$('tabs')._h!==html&&seats(si);if(put($('tabs'),html)&&was)glideTabs(was);
  const cl=closed[si]||[];
  $('closed').innerHTML=cl.length?`<div class="clh">Recently closed</div>`+cl.slice(0,3).map((c,i)=>`<button class="trow gone" data-restore="${i}">${fav(c)}${esc(c.t)}</button>`).join(''):'';
- if(sideOf!==si){const first=sideOf<0;sideOf=si;if(!first&&!RM)[$('prev'),$('tabs')].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,delay:i*50,easing:EASE,fill:'backwards'}))}
+ if(sideOf!==si){tone();const first=sideOf<0;sideOf=si;if(!first&&!RM)[$('prev'),$('tabs')].forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,delay:i*50,easing:EASE,fill:'backwards'}))}
  requestAnimationFrame(sideFit)}
 function sideFit(){const sd=$('side'),cl=$('closed'),me=sd.querySelector('.me'),over=()=>{const r=sd.getBoundingClientRect(),k=r.height/sd.offsetHeight;return me.getBoundingClientRect().bottom>r.bottom-12*k};
  let rows=[...cl.querySelectorAll('.trow')];while(over()&&rows.length){rows.pop().remove();if(!cl.querySelector('.trow'))cl.innerHTML=''}
@@ -318,7 +318,7 @@ function setBody(c){
    row('Page pictures','Show a live picture of the top sites',sw('pics'))]),
   grp('THIS COMPUTER',[row('Optimize for this device',DEV?`Found ${esc(d.mem)} memory and ${esc(d.cores)} cores: ${d.tierN}`:'Blue Jay picks a setting for this computer',sg('device',[['auto','Auto'],['light','Light'],['balanced','Balanced'],['full','Full']]))]),
   grp('SAFETY',[row('Scam checker','Jay warns you on pages that look like scams',sw('scam'))])]}
- if(c=='spaces')return[grp('PICTURES',[row('Show Spaces as','At the top of the sidebar',sg('sv',[['photos','Pictures'],['marbles','Marbles']],P)),row('Sidebar','See-through takes its color from the picture',sg('gl',[['clear','See-through'],['solid','Solid']],P)),...S.map(picRow)]),grp('SPACES',[row('Spaces',esc(S.map(x=>x.name).join(', ')),`<button class="pill2" data-snew>New Space</button>`),
+ if(c=='spaces')return[grp('PICTURES',[row('Show Spaces as','At the top of the sidebar',sg('sv',[['photos','Pictures'],['marbles','Marbles']],P)),row('Sidebar','See-through takes its color from the picture',sg('gl',[['clear','See-through'],['solid','Solid']],P)),row('Main page color','The color of this Space\u2019s picture, or one you pick',`<div class="tns" data-sk="pc"><button class="auto" data-sv="auto" aria-pressed="${P.pc=='auto'}">From picture</button>${Object.entries(TONES).map(([k,[n,a,c]])=>`<button data-sv="${k}" style="--th:${a};--tc:${c}" aria-label="${n}" title="${n}" aria-pressed="${P.pc==k}"></button>`).join('')}</div>`),...S.map(picRow)]),grp('SPACES',[row('Spaces',esc(S.map(x=>x.name).join(', ')),`<button class="pill2" data-snew>New Space</button>`),
    row('Sleep tabs you are not using','Saves memory. They wake up when you open them',sg('sleep',[['10','10 min'],['30','30 min'],['60','1 hour'],['0','Never']]))]),
   grp('CANVAS',[row('Page positions','Pages stay where you drag them on the canvas',`<button class="pill2" data-sreset>Reset layout</button>`)])];
  if(c=='shield')return[grp('SHIELD',[row('Block trackers','Stops sites following you around the web',sw('track')),row('Block ads','Blocks almost every ad, including in videos',sw('ads')),
@@ -505,10 +505,20 @@ let cp=0,cv=0,ctg=0,craf=0,cdr=null,cUser=false,cLast=0,cWt=null;
 const glass=document.createElement('div');glass.className='sgl';glass.setAttribute('aria-hidden','true');glass.innerHTML=S.map(()=>'<img alt="">').join('');$('stage').prepend(glass);const GL=[...glass.children];
 /* Any picture works: how bright it is where words lie is measured, and it is shaded there just as much as they need. */
 const FIT=.44,shadeOf=(d,w,y0,y1)=>{const v=[];for(let y=y0;y<y1;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;v.push((.2126*d[k]+.7152*d[k+1]+.0722*d[k+2])/255)}v.sort((a,b)=>a-b);const top=v[Math.floor(v.length*.92)],busy=top-v[Math.floor(v.length*.2)];return Math.min(.78,Math.max(.16,1-FIT/Math.max(top,.01))+Math.max(0,busy-.3)*.45)};
+/* The color of the main page: the one a picture has most of, or one picked in Settings. [name, hue, how strong] */
+const TONES={blue:['Blue',262,.1],teal:['Teal',200,.075],green:['Green',155,.08],amber:['Amber',70,.075],rose:['Rose',12,.095],purple:['Purple',305,.1],gray:['Gray',265,.008]};
+const toneOf=S.map(()=>null);let toneWas='';
+function colorOf(d){const n=24,bin=Array.from({length:n},()=>[0,0,0]);let all=0;const lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+ for(let k=0;k<d.length;k+=16){const r=lin(d[k]),g=lin(d[k+1]),b=lin(d[k+2]),l=Math.cbrt(.4122*r+.5363*g+.0515*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b),A=1.978*l-2.4286*m+.4506*s,B=.026*l+.7828*m-.8087*s,c=Math.hypot(A,B),w=c<.015?0:c,t=bin[Math.floor((Math.atan2(B,A)/Math.PI/2+1)%1*n)%n];t[0]+=w;t[1]+=A*w;t[2]+=B*w;all+=c}
+ const near=i=>bin[i][0]+.6*(bin[(i+1)%n][0]+bin[(i+n-1)%n][0]);let top=0;for(let i=1;i<n;i++)if(near(i)>near(top))top=i;
+ const q=[-1,0,1].map(o=>bin[(top+o+n)%n]),A=q[0][1]+q[1][1]+q[2][1],B=q[0][2]+q[1][2]+q[2][2],mean=all/(d.length/16);
+ return mean<.008?[265,.008]:[(Math.atan2(B,A)*180/Math.PI+360)%360,Math.min(.1,Math.max(.035,mean*1.25))]}
+function tone(){const h=document.documentElement,t=P.pc=='auto'||!TONES[P.pc]?toneOf[st.sp]:TONES[P.pc].slice(1);if(!t)return;let[a,c]=t;if(a>45&&a<115)c=Math.min(c,isLight()?.06:.042);   // a dark yellow turns to mud
+ h.style.setProperty('--th',a.toFixed(0));h.style.setProperty('--tc',c.toFixed(3));const now=a.toFixed(0)+c.toFixed(3)+isLight();if(now!==toneWas){toneWas=now;picsSoon(60)}}
 const meanOf=d=>{let t=1;for(let k=0;k<d.length;k+=4)t+=.2126*d[k]+.7152*d[k+1]+.0722*d[k+2];return t/(d.length/4)/255};
 function glassOf(i,src){const g=GL[i];if(g.dataset.of===src)return;g.dataset.of=src;const im=new Image();im.src=src;im.decode().then(()=>{if(g.dataset.of!==src)return;
  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true}),W=c.width=160,H=c.height=100;x.drawImage(im,0,0,W,H);const d=x.getImageData(0,0,W,H).data,e=CI[i].el.style;
- const up=shadeOf(d,W,8,26),low=shadeOf(d,W,54,76);e.setProperty('--top',up.toFixed(2));e.setProperty('--mid',(Math.min(up,low)*.6).toFixed(2));e.setProperty('--low',low.toFixed(2));
+ toneOf[i]=colorOf(d);tone();const up=shadeOf(d,W,8,26),low=shadeOf(d,W,54,76);e.setProperty('--top',up.toFixed(2));e.setProperty('--mid',(Math.min(up,low)*.6).toFixed(2));e.setProperty('--low',low.toFixed(2));
  x.filter='blur(16px) saturate(1.4)';x.drawImage(im,-32,-32,224,164);x.filter='none';x.fillStyle=`rgba(12,14,20,${Math.max(0,1-.7/meanOf(d)).toFixed(2)})`;x.fillRect(0,0,W,H);
  g.src=c.toDataURL('image/jpeg',.9)}).catch(()=>{})}
 /* One small round picture for each Space: one click to go there. */
@@ -580,7 +590,7 @@ ask.addEventListener('blur',()=>setTimeout(srHide,120));
 function isLight(){return P.mode=='light'||(P.mode=='system'&&matchMedia('(prefers-color-scheme: light)').matches)}
 function apply(){const h=document.documentElement;h.classList.toggle('lm',isLight());h.dataset.ntv=P.ntv;h.dataset.bg=P.bg;h.dataset.tm=P.tm;
  document.querySelectorAll('#cz .seg').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',P[g.dataset.k]===b.dataset.v)));
- $('agsw').setAttribute('aria-checked',P.ag);if(pics!==null)carMake();side()}
+ $('agsw').setAttribute('aria-checked',P.ag);if(pics!==null)carMake();tone();side()}
 $('cz').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b){P[b.closest('.seg').dataset.k]=b.dataset.v;savePrefs();apply();return}
  if(e.target.closest('#agsw')){P.ag=!P.ag;apply();P.ag?agStart():agStop()}});
 $('gear').onclick=e=>{e.stopPropagation();const h=$('cz').classList.toggle('hide');$('gear').setAttribute('aria-expanded',!h)};
@@ -886,13 +896,14 @@ addEventListener("resize", () => { geoResize(); sendLayout(); ovSoon(); });
 function prefsLoad(p) {
   const lk = (SETS || SET0).look || {};
   if (lk.spaces) p.sv = lk.spaces == "marbles" ? "marbles" : "photos";
+  if (lk.page) p.pc = lk.page;
   if (lk.sidebar) p.gl = lk.sidebar == "solid" ? "solid" : "clear";
   if (lk.tabs) p.tm = ["title", "grid"].includes(lk.tabs) ? lk.tabs : "list";
   if (lk.change) p.tr = lk.change == "mist" ? "mist" : "zoom";
   if (lk.bg) p.bg = lk.bg; if (lk.ntv) p.ntv = String(lk.ntv);
   if (["dark", "light", "system"].includes(lk.mode)) p.mode = lk.mode;
 }
-function prefsSave() { const lk = { ...((SETS || SET0).look || {}), spaces: P.sv, sidebar: P.gl, tabs: P.tm, change: P.tr, bg: P.bg, ntv: P.ntv, mode: P.mode }; HOST.saveSettings({ look: lk, theme: P.mode }); }
+function prefsSave() { const lk = { ...((SETS || SET0).look || {}), spaces: P.sv, page: P.pc, sidebar: P.gl, tabs: P.tm, change: P.tr, bg: P.bg, ntv: P.ntv, mode: P.mode }; HOST.saveSettings({ look: lk, theme: P.mode }); }
 try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (P.mode == "system") apply(); }); } catch (e) {}
 function spSave() {
   const p = { bjSet: { ...SP }, searchLayout: +SP.layout || 1, searchPreviews: !!SP.pics, blocker: !!SP.ads, disguise: !!SP.disguise, vpn: !!SP.vpn, sleepAfter: Math.max(0, +SP.sleep || 0) };

@@ -165,7 +165,7 @@ html.lm .spm{--bg:#fff;color:#1d1d1f;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 24px
 .pcl{display:none}
 html[data-tm=list] .side .prev{outline:0;border:0!important;border-radius:16px;padding:6px 6px 0;flex:none;background:#2c2c31!important;box-shadow:0 12px 20px -14px rgba(0,0,0,.9)!important}html.lm[data-tm=list] .side .prev{background:#fff!important;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 12px 22px -16px rgba(0,0,0,.3)!important}
 html[data-tm=list].bj-glass .side .prev{background:rgba(255,255,255,.13)!important}html[data-tm=list].bj-glass.lm .side .prev{background:rgba(255,255,255,.78)!important}
-html[data-tm=list] .side .prev .pic{height:120px;border-radius:10px}html[data-tm=list] .prev .pic>div{transform:scale(.1785)}
+html[data-tm=list] .side .prev .pic{height:120px;border-radius:10px}html[data-tm=list] .prev .pic>div{transform:scale(.184)}
 html[data-tm=list] .prev .chip,html[data-tm=list] #pfav2{display:none}html[data-tm=list] .prev .cap{display:flex;height:38px;padding:0 0 0 8px;gap:4px}
 html[data-tm=list] #ptitle{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
 html[data-tm=list] .pcl{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:inherit;opacity:.75}.pcl:hover{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent)}
@@ -183,3 +183,12 @@ html.bj-glass.lm .side{background:linear-gradient(165deg,rgba(255,255,255,.55),r
 html.bj-pics.bj-glass .side::before{display:block!important;content:""!important;position:absolute;inset:0 0 auto;height:1px;z-index:3;border-radius:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55) 30%,rgba(255,255,255,.2) 70%,transparent)!important;opacity:1;animation:none;pointer-events:none}
 html.bj-pics .side .brand{text-shadow:0 1px 10px rgba(0,0,0,.5)}html.bj-pics .side .brand svg{filter:drop-shadow(0 1px 4px rgba(0,0,0,.35))}html.bj-pics .side .brand .logo svg{filter:none}
 .spm.hide{visibility:hidden}
+
+/* The main page has the color of its Space, and moves to the next one with it. */
+html{--th:265;--tc:.01;--page:oklch(.3 var(--tc) var(--th)/.8)}html.lm{--page:oklch(.93 calc(var(--tc)*.62) var(--th)/.82)}html:not(.bj-glass){--page:oklch(.27 calc(var(--tc)*.8) var(--th))}html.lm:not(.bj-glass){--page:oklch(.95 calc(var(--tc)*.5) var(--th))}
+#bj-page.own,[bj-light] #bj-page.own,html .set,html .lib,html.lm .set,html.lm .lib{background:var(--page)!important}#bj-page.own{transition:background-color .5s ease}
+.tns{display:flex;align-items:center;gap:10px}.tns button{width:28px;height:28px;border-radius:50%;background:oklch(.58 calc(var(--tc)*1.5) var(--th));transition:transform .15s}.tns button:hover{transform:scale(1.1)}.tns .auto{width:auto;height:30px;border-radius:15px;padding:0 13px;font-size:12.5px;background:color-mix(in srgb,var(--text) 12%,transparent)}.tns .auto:hover{transform:none}
+.tns [aria-pressed=true]{box-shadow:0 0 0 2px #26262b,0 0 0 4px var(--text)}html.lm .tns [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--text)}
+/* and so has all that lies around it */
+.sgl::after{background:oklch(.19 calc(var(--tc)*.75) var(--th)/.6);transition:background-color .5s ease}html.lm .sgl::after{background:oklch(.93 calc(var(--tc)*.7) var(--th)/.62)}
+html.bj-glass .side{background:linear-gradient(165deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(255,255,255,.07)),oklch(.3 var(--tc) var(--th)/.42)!important}html.bj-glass.lm .side{background:linear-gradient(165deg,rgba(255,255,255,.5),rgba(255,255,255,.15) 45%,rgba(255,255,255,.3)),oklch(.95 calc(var(--tc)*.6) var(--th)/.4)!important}
